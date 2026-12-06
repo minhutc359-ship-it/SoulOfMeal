@@ -1,0 +1,683 @@
+{
+  "tickets": [
+    {
+      "id": "M0-01",
+      "milestone": "M0",
+      "title": "Audit and branch",
+      "implementation": "Verify repository, run baseline and create safe branch",
+      "acceptance": "Git status/SHA and actual baseline test evidence; V3 untouched",
+      "dependsOn": [],
+      "priority": "P0",
+      "status": "DONE",
+      "evidence": [
+        "Isolated branch feature/soul-of-meal-v4-remake created from production main d40d2b253f1b7141b95f701cf696a61132e064a0, 64 commits ahead of master.",
+        "Existing GitHub Actions baseline https://github.com/minhutc359-ship-it/SoulOfMeal/actions/runs/43888699969: npm ci, Node and Python tests, typecheck, build, package validation passed.",
+        "Imported pack; reconciled actual source and verified 244 FX IDs and 52 ticket dependency DAG. Local clone unavailable; no new runtime benchmark."
+      ]
+    },
+    {
+      "id": "M0-02",
+      "milestone": "M0",
+      "title": "Renderer benchmark",
+      "implementation": "Compare Canvas Phaser Pixi with identical golden scene",
+      "acceptance": "Measured matrix or explicit blocker; provisional choice in ADR",
+      "dependsOn": [
+        "M0-01"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M0-03",
+      "milestone": "M0",
+      "title": "V4 scaffold",
+      "implementation": "Create separate V4 client build and typed core contracts",
+      "acceptance": "Boot/title scene builds; V3 runnable; no fake mode",
+      "dependsOn": [
+        "M0-02"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M0-04",
+      "milestone": "M0",
+      "title": "Save and mode lifecycle",
+      "implementation": "Implement migration, registry, commands and reward service",
+      "acceptance": "v2 backup, duplicate receipt, corrupt save tests",
+      "dependsOn": [
+        "M0-03"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M0-05",
+      "milestone": "M0",
+      "title": "Decisions and CI",
+      "implementation": "Record proposed ADRs, scripts and regression CI",
+      "acceptance": "Document commands, version pins and gate G0",
+      "dependsOn": [
+        "M0-04"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M1-01",
+      "milestone": "M1",
+      "title": "FX registry and license",
+      "implementation": "Pin upstream, compare 244 IDs, include MIT/NOTICE",
+      "acceptance": "Exact set match, excluded font, provenance",
+      "dependsOn": [
+        "M0-05"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M1-02",
+      "milestone": "M1",
+      "title": "FX bridge",
+      "implementation": "Implement lifecycle, pooled layers, palette, anchor and culling",
+      "acceptance": "Actual effect preview with stop/dispose and layer tests",
+      "dependsOn": [
+        "M1-01"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M1-03",
+      "milestone": "M1",
+      "title": "FX Studio",
+      "implementation": "Search all IDs, controls, actual rendering, export recipe",
+      "acceptance": "244 smoke renders, contact sheets, no fake previews",
+      "dependsOn": [
+        "M1-02"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M1-04",
+      "milestone": "M1",
+      "title": "Act adapter and atlas",
+      "implementation": "Read upstream timings, export atlas, actor integration",
+      "acceptance": "No stock actor leak, sim-authoritative hit test",
+      "dependsOn": [
+        "M1-03"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M1-05",
+      "milestone": "M1",
+      "title": "Budget and accessibility",
+      "implementation": "Implement quality caps, reduced motion, flash control",
+      "acceptance": "Stress and scene disposal tests, protected telegraphs",
+      "dependsOn": [
+        "M1-04"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M2-01",
+      "milestone": "M2",
+      "title": "Golden character",
+      "implementation": "Produce Bún Bò identity-lock and actual sprite clips",
+      "acceptance": "Strict validation and visual review; no placeholder release",
+      "dependsOn": [
+        "M1-05"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M2-02",
+      "milestone": "M2",
+      "title": "Action movement",
+      "implementation": "Implement keyboard/touch movement, collision and camera",
+      "acceptance": "Input/blur/resize, no wall penetration",
+      "dependsOn": [
+        "M2-01"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M2-03",
+      "milestone": "M2",
+      "title": "Combat commands",
+      "implementation": "State machine, buffered combo, heavy, dash/parry",
+      "acceptance": "Cooldown/cost/interrupt timing tests",
+      "dependsOn": [
+        "M2-02"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M2-04",
+      "milestone": "M2",
+      "title": "Hit and reaction engine",
+      "implementation": "Hitbox/projectile/status/reaction and unique hit IDs",
+      "acceptance": "Replay hash, no duplicated damage, bounded reaction",
+      "dependsOn": [
+        "M2-03"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M2-05",
+      "milestone": "M2",
+      "title": "Enemy and boss",
+      "implementation": "AI states, telegraph, phase/interrupt and death",
+      "acceptance": "Avoidable attacks, phase transition tests",
+      "dependsOn": [
+        "M2-04"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M2-06",
+      "milestone": "M2",
+      "title": "Starter roster and arena",
+      "implementation": "Implement five starter skills and party switch; test arena",
+      "acceptance": "All identities mapped, reviewed art or explicitly partial",
+      "dependsOn": [
+        "M2-05"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M3-01",
+      "milestone": "M3",
+      "title": "Village and forest maps",
+      "implementation": "Authored tiles/collision/NPCs/lighting/weather",
+      "acceptance": "Two reachable maps, no orphan FX, visual walkthrough",
+      "dependsOn": [
+        "M2-06"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M3-02",
+      "milestone": "M3",
+      "title": "Story and dialogue",
+      "implementation": "Prologue/chapter I, checkpoints, skip, quest flags",
+      "acceptance": "Full new save playthrough, skip doesn't change result",
+      "dependsOn": [
+        "M3-01"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M3-03",
+      "milestone": "M3",
+      "title": "Collection and evolution",
+      "implementation": "Recruitment/bond, T1→T2 golden sample",
+      "acceptance": "Stable IDs, legacy ownership retained, claim once",
+      "dependsOn": [
+        "M3-02"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M3-04",
+      "milestone": "M3",
+      "title": "Hub UX and unlock",
+      "implementation": "Building portals, locked reasons, shortcuts, settings",
+      "acceptance": "No fake playable modes; save and reload",
+      "dependsOn": [
+        "M3-03"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M4-01",
+      "milestone": "M4",
+      "title": "Tower Defense",
+      "implementation": "Implement full lane/wave economy/units and reward",
+      "acceptance": "Five waves, gate loss, placement cost, mobile",
+      "dependsOn": [
+        "M3-04"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M4-02",
+      "milestone": "M4",
+      "title": "Pinball",
+      "implementation": "Implement physics, flippers, score, drain and theme",
+      "acceptance": "Three balls, collision/score tests, free practice",
+      "dependsOn": [
+        "M4-01"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M4-03",
+      "milestone": "M4",
+      "title": "Shared progression review",
+      "implementation": "Connect two modes and tune rewards",
+      "acceptance": "No forced minigame; repeat caps and receipt tests",
+      "dependsOn": [
+        "M4-02"
+      ],
+      "priority": "P0",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M5-01",
+      "milestone": "M5",
+      "title": "Inventory and Cooking",
+      "implementation": "Items, recipes, reserve/commit, quality and buff",
+      "acceptance": "Five recipes, atomic consumption, cancel test",
+      "dependsOn": [
+        "M4-03"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M5-02",
+      "milestone": "M5",
+      "title": "Farming",
+      "implementation": "Plots, growth, assign, harvest, offline cap",
+      "acceptance": "Clock rollback, harvest idempotent",
+      "dependsOn": [
+        "M5-01"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M5-03",
+      "milestone": "M5",
+      "title": "Fishing",
+      "implementation": "Cast/hook/tension, fish catalog, recipe link",
+      "acceptance": "Five fish, accessibility assist, catch once",
+      "dependsOn": [
+        "M5-02"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M5-04",
+      "milestone": "M5",
+      "title": "Restaurant",
+      "implementation": "Orders, NPC, settlement and assignments",
+      "acceptance": "No negative inventory, offline cap, order receipt",
+      "dependsOn": [
+        "M5-03"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M5-05",
+      "milestone": "M5",
+      "title": "Progression and equipment",
+      "implementation": "XP/levels/skills/equipment and economy simulation",
+      "acceptance": "30/60/120-min path analysis and caps",
+      "dependsOn": [
+        "M5-04"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M6-01",
+      "milestone": "M6",
+      "title": "Boss Challenge",
+      "implementation": "Difficulty, scoring, replay and repeat rewards",
+      "acceptance": "Win/loss/timeout, phase and reward tests",
+      "dependsOn": [
+        "M5-05"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M6-02",
+      "milestone": "M6",
+      "title": "Survival",
+      "implementation": "Spawn waves, XP, upgrade choices and boss",
+      "acceptance": "Five minute run, deterministic seed, pooling",
+      "dependsOn": [
+        "M6-01"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M6-03",
+      "milestone": "M6",
+      "title": "Elemental Dojo",
+      "implementation": "Restrictions, trial roster, floors",
+      "acceptance": "Legal roster, three floors per available element",
+      "dependsOn": [
+        "M6-02"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M6-04",
+      "milestone": "M6",
+      "title": "Roguelike",
+      "implementation": "Seeded rooms, buffs, checkpoint and result",
+      "acceptance": "Valid DAG, room reward once, replay",
+      "dependsOn": [
+        "M6-03"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M7-01",
+      "milestone": "M7",
+      "title": "TCG rules",
+      "implementation": "Full legal grammar, mulligan, blockers, priority and bots",
+      "acceptance": "100 bot matches; hidden info and stack tests",
+      "dependsOn": [
+        "M6-04"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M7-02",
+      "milestone": "M7",
+      "title": "TCG presentation",
+      "implementation": "Deck builder, summon, traps, UI and replay",
+      "acceptance": "Complete bot match on mobile/desktop",
+      "dependsOn": [
+        "M7-01"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M7-03",
+      "milestone": "M7",
+      "title": "Chess tournament",
+      "implementation": "Pool, economy, pairing, elimination, all bot matches",
+      "acceptance": "100 seeded runs, pool conservation and ties",
+      "dependsOn": [
+        "M7-02"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M7-04",
+      "milestone": "M7",
+      "title": "Chess presentation",
+      "implementation": "Timeline and replay, drag/drop, shop and synergy",
+      "acceptance": "Full match visible, skip does not alter result",
+      "dependsOn": [
+        "M7-03"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M7-05",
+      "milestone": "M7",
+      "title": "Arena",
+      "implementation": "4v4 formations, normalized stats, bot league",
+      "acceptance": "Replay and independent stats",
+      "dependsOn": [
+        "M7-04"
+      ],
+      "priority": "P1",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M8-01",
+      "milestone": "M8",
+      "title": "Match3",
+      "implementation": "Grid, swaps, cascades, specials and objectives",
+      "acceptance": "No dead board or infinite cascades",
+      "dependsOn": [
+        "M7-05"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M8-02",
+      "milestone": "M8",
+      "title": "Treasure",
+      "implementation": "Clue grid, dig and relic",
+      "acceptance": "Seeded placement, reward once",
+      "dependsOn": [
+        "M8-01"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M8-03",
+      "milestone": "M8",
+      "title": "Racing",
+      "implementation": "Track, checkpoints, boosts and finish",
+      "acceptance": "Checkpoint order, pause and touch",
+      "dependsOn": [
+        "M8-02"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M8-04",
+      "milestone": "M8",
+      "title": "Shooter",
+      "implementation": "Waves, projectile pools, mini boss",
+      "acceptance": "Complete run, collision dedup and performance",
+      "dependsOn": [
+        "M8-03"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M8-05",
+      "milestone": "M8",
+      "title": "Expedition",
+      "implementation": "Assign, clock, cancellation and claim",
+      "acceptance": "No duplicate actor/job rewards",
+      "dependsOn": [
+        "M8-04"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M8-06",
+      "milestone": "M8",
+      "title": "Soul Care and Village",
+      "implementation": "Bond interactions, decor placement and upgrades",
+      "acceptance": "No blocked critical paths, persist layout",
+      "dependsOn": [
+        "M8-05"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M9-01",
+      "milestone": "M9",
+      "title": "Territory War",
+      "implementation": "Bot map conquest, resources and turns",
+      "acceptance": "Adjacency, stable conflicts, result",
+      "dependsOn": [
+        "M8-06"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M9-02",
+      "milestone": "M9",
+      "title": "Chapters II–VII",
+      "implementation": "Deliver region-specific story/quests/bosses sequentially",
+      "acceptance": "Each chapter independently gated; no placeholder",
+      "dependsOn": [
+        "M9-01"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M9-03",
+      "milestone": "M9",
+      "title": "Roster and elements",
+      "implementation": "Expand identities, forms, Băng/Lôi/Linh by ADR",
+      "acceptance": "Unique skills, approved sprite and balance",
+      "dependsOn": [
+        "M9-02"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M10-01",
+      "milestone": "M10",
+      "title": "Audio and UX polish",
+      "implementation": "Licensed audio buses and all responsive flows",
+      "acceptance": "No clipping, autoplay gesture, input/accessibility tests",
+      "dependsOn": [
+        "M9-03"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M10-02",
+      "milestone": "M10",
+      "title": "PWA and build",
+      "implementation": "Hashed assets, atomic update, offline and recovery",
+      "acceptance": "Offline smoke, rollback, no secrets",
+      "dependsOn": [
+        "M10-01"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M10-03",
+      "milestone": "M10",
+      "title": "Performance",
+      "implementation": "Profile devices and scene switching",
+      "acceptance": "Actual benchmark vs targets or blocked",
+      "dependsOn": [
+        "M10-02"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M10-04",
+      "milestone": "M10",
+      "title": "Asset and FX review",
+      "implementation": "Review each effect mapping, provenance, release art",
+      "acceptance": "244 statuses reviewed; deferred rationale; licenses",
+      "dependsOn": [
+        "M10-03"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M10-05",
+      "milestone": "M10",
+      "title": "Full regression",
+      "implementation": "Execute QA matrix, all included mode gates",
+      "acceptance": "Evidence, no critical bugs, release report",
+      "dependsOn": [
+        "M10-04"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    },
+    {
+      "id": "M11-01",
+      "milestone": "M11",
+      "title": "Stage and release",
+      "implementation": "Staging verification, rollback and docs",
+      "acceptance": "Owner release authorization; actual build evidence",
+      "dependsOn": [
+        "M10-05"
+      ],
+      "priority": "P2",
+      "status": "TODO",
+      "evidence": []
+    }
+  ],
+  "dependencyPolicy": "sequential default; independent work may parallelize only after documented contract and dependency review"
+}
