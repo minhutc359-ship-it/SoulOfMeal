@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d1914">
+  <title>Soul of Meal — Vạn Vị Chi Giới</title>
+</head>
+<body>
+  <main id="game" data-scene="title">
+    <section class="panel" aria-labelledby="scene-title">
+      <p class="edition">Soul of Meal · V4</p>
+      <h1 id="scene-title" tabindex="-1">Vạn Vị Chi Giới</h1>
+      <p id="scene-detail">Đang kiểm tra hồ sơ trên thiết bị…</p>
+      <dl id="profile" hidden></dl>
+      <p id="feedback" role="status" hidden></p>
+      <div class="actions" id="title-actions">
+        <button id="open-save" type="button" disabled>Đang tải…</button>
+        <button id="export-save" class="secondary" type="button" hidden>Tải bản sao lưu</button>
+        <button id="reset-save" class="secondary" type="button" hidden>Tạo lại hồ sơ V4</button>
+        <button id="retry-save" class="secondary" type="button" hidden>Thử lại</button>
+      </div>
+      <div class="actions" id="hub-actions" hidden>
+        <button id="back-to-title" class="secondary" type="button">Về màn hình chính</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <h2 id="reset-title">Tạo lại hồ sơ V4?</h2>
+    <p>Hồ sơ V4 đang dùng trên thiết bị sẽ được thay bằng hồ sơ mới.</p>
+    <form method="dialog" class="actions">
+      <button class="secondary" value="cancel" autofocus>Hủy</button>
+      <button value="reset">Tạo lại</button>
+    </form>
+  </dialog>
+  <script type="module" src="./src/main.ts"></script>
+</body>
+</html>

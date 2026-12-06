@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Soul of Meal · FX Studio</title>
+  <link rel="stylesheet" href="./studio.css">
+</head>
+<body>
+<main>
+  <header><div><a href="../../">Soul of Meal V4</a><h1>FX Studio</h1></div><span id="catalog-count"></span></header>
+  <div class="layout">
+    <aside>
+      <label>Tìm hiệu ứng <input id="search" type="search" placeholder="Tên hoặc ID"></label>
+      <label>Danh mục <select id="category"><option value="">Tất cả</option></select></label>
+      <label>Loại hiệu ứng <select id="filter"><option value="">Tất cả</option><option value="loop">Lặp</option>
+        <option value="once">Một lần</option><option value="actor">Theo nhân vật</option></select></label>
+      <label>Kết quả <select id="effects" size="11"></select></label>
+    </aside>
+    <section aria-labelledby="effect-name">
+      <h2 id="effect-name">Chọn một hiệu ứng</h2>
+      <p id="description" role="status"></p>
+      <div class="preview"><canvas id="preview" width="480" height="270" aria-label="Xem trước hiệu ứng"></canvas></div>
+      <div class="transport">
+        <button id="play">Phát</button><button id="step">+1 khung</button><button id="restart">Về đầu</button>
+        <label>Thời điểm <input id="seek" type="range" min="0" max="1" value="0" step="any"></label>
+        <span id="time">0.00 s</span>
+      </div>
+      <div class="settings">
+        <label>Tốc độ <select id="speed"><option>.25</option><option>.5</option><option selected>1</option><option>1.5</option><option>2</option></select></label>
+        <label>Seed <input id="seed" type="number" min="0" max="4294967295" value="1"></label>
+        <label>Góc <input id="angle" type="number" min="-180" max="180" value="0"></label>
+        <label>Tỉ lệ <select id="scale"><option>.5</option><option selected>1</option><option>1.25</option><option>1.5</option></select></label>
+        <label>Ánh sáng <input id="light" type="range" min="0" max="1.5" step=".05" value="1"></label>
+        <label>Chất lượng <select id="quality"><option value="high">Cao</option><option value="low">Thấp</option></select></label>
+        <label>Bảng màu <input id="palette" placeholder="#5e2534, #ffb263"></label>
+        <label>Lớp <select id="layer"><option value="both">Cả hai</option><option value="back">Sau</option><option value="front">Trước</option></select></label>
+      </div>
+      <div class="toggles">
+        <label><input id="actor" type="checkbox" checked> Vị Linh</label>
+        <label><input id="target" type="checkbox"> Mục tiêu</label>
+        <label><input id="flip" type="checkbox"> Lật ngang</label>
+        <label><input id="pivot" type="checkbox"> Tâm và socket</label>
+        <label><input id="reduced" type="checkbox"> Giảm chuyển động</label>
+        <label><input id="flash" type="checkbox"> Giảm lóe</label>
+      </div>
+      <div class="transport"><button id="cue">Thêm mốc</button><button id="clear-cues">Xóa mốc</button>
+        <button id="recipe">Tải JSON</button><button id="atlas">Tải atlas PNG</button></div>
+      <ol id="timeline" aria-label="Các mốc hiệu ứng"></ol>
+      <p id="act-metadata" hidden></p>
+      <p id="metrics"></p>
+      <footer>PixelFX 0.3.1 · MIT ·
+        <a href="../../licenses/PixelFX-LICENSE.txt">Giấy phép</a> ·
+        <a href="../../licenses/PixelFX-NOTICE.md">Tác giả và ghi công</a></footer>
+    </section>
+  </div>
+</main>
+<script type="module" src="./studio.js"></script>
+</body>
+</html>

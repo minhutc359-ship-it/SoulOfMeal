@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soul of Meal · Renderer benchmark</title>
+<style>
+  body { margin: 1rem; font: 1rem system-ui; color: #fff3df; background: #20180f; }
+  main { position: relative; width: min(100%, 960px); }
+  canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+  output { position: absolute; top: 12px; left: 12px; padding: .35rem .65rem; background: #291b10; }
+  a { color: #ffd398; }
+</style>
+<nav><a href="?engine=canvas">Canvas2D</a> · <a href="?engine=phaser">Phaser</a> · <a href="?engine=pixi">PixiJS</a></nav>
+<h1>Renderer benchmark</h1>
+<main><div id="stage"></div><output id="hud">Làng Khởi Vị</output></main>
+<p id="status" aria-live="polite">Đang tải cảnh thử…</p>
+<script type="module" src="./scene.js"></script>
+</html>

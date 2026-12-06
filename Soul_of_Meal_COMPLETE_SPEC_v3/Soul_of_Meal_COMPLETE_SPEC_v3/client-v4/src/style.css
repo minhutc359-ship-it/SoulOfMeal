@@ -1,0 +1,61 @@
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #fff4df;
+  background: #1d1914;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+main {
+  --scene-art: url('../../client/assets/original/scenes/title.webp');
+  display: grid;
+  align-items: center;
+  justify-items: start;
+  min-height: 100svh;
+  padding: max(env(safe-area-inset-top), 1.25rem) max(env(safe-area-inset-right), 5vw)
+    max(env(safe-area-inset-bottom), 1.25rem) max(env(safe-area-inset-left), 5vw);
+  background: linear-gradient(90deg, #1b120cd6 0%, #21170c9c 40%, transparent 82%), var(--scene-art) 60% center / cover;
+}
+main[data-scene='village'] {
+  --scene-art: url('../../client/assets/original/scenes/village.webp');
+}
+.panel, dialog {
+  width: min(100%, 31rem);
+  padding: clamp(1.25rem, 4vw, 2.75rem);
+  border: 1px solid #e3b6738c;
+  border-radius: .75rem;
+  background: #211a14ec;
+  box-shadow: 0 1.25rem 3rem #120d09a8;
+}
+.edition { margin: 0; font-weight: 650; color: #f4c681; }
+h1, h2 { font-family: Georgia, serif; font-weight: 650; line-height: 1.1; text-wrap: balance; }
+h1 { font-size: clamp(2.25rem, 6vw, 4.65rem); margin: .42em 0 .27em; }
+p { color: #f2dfc1; line-height: 1.6; }
+.actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.4rem; }
+button {
+  min-height: 44px;
+  padding: .58rem 1.15rem;
+  border: 1px solid #f9d49a;
+  border-radius: .4rem;
+  color: #211407;
+  background: #f4bd73;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+button.secondary { color: #fff1da; background: #533b26; border-color: #e9bd8599; }
+button:not(:disabled):hover { filter: brightness(1.14); }
+button:disabled { cursor: wait; opacity: .68; }
+:focus-visible { outline: 3px solid #ffdd93; outline-offset: 4px; }
+dialog::backdrop { background: #130d09b5; }
+dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
+dl div { background: #46301e; border-radius: .35rem; padding: .7rem .85rem; }
+dt { color: #f3d6ad; }
+dd { margin: .2rem 0 0; font-size: 1.25rem; font-weight: 680; }
+#feedback { padding: .65rem .85rem; border-left: 2px solid #eab875; background: #39291d; }
+@media (max-width: 42rem) {
+  main { align-items: end; justify-items: center; background-position: 67% center; }
+  .panel { margin-top: 24svh; }
+}

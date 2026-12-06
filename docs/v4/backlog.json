@@ -12,7 +12,8 @@
       "evidence": [
         "Isolated branch feature/soul-of-meal-v4-remake created from production main d40d2b253f1b7141b95f701cf696a61132e064a0, 64 commits ahead of master.",
         "Existing GitHub Actions baseline https://github.com/minhutc359-ship-it/SoulOfMeal/actions/runs/43888699969: npm ci, Node and Python tests, typecheck, build, package validation passed.",
-        "Imported pack; reconciled actual source and verified 244 FX IDs and 52 ticket dependency DAG. Local clone unavailable; no new runtime benchmark."
+        "Imported pack; reconciled actual source and verified 244 FX IDs and 52 ticket dependency DAG. Local clone unavailable; no new runtime benchmark.",
+        "Local checkout bb64a6e succeeded and V3.2 build, 219 Node tests, 66 Python tests, package validation and Chromium title smoke passed."
       ]
     },
     {
@@ -25,8 +26,11 @@
         "M0-01"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Measured nine golden and three stress runs in Linux Chromium/SwiftShader. See 12_RENDERER_BENCHMARK.md.",
+        "Target-device browser measurements remain open. Renderer choice is PROPOSED."
+      ]
     },
     {
       "id": "M0-03",
@@ -38,8 +42,10 @@
         "M0-02"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Nested client-v4 builds independently and title/profile load in Chromium desktop and mobile emulation. V3.2 title smoke passed. Formal acceptance depends on M0-02."
+      ]
     },
     {
       "id": "M0-04",
@@ -51,8 +57,10 @@
         "M0-03"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "V4 mode and reward core, read-only V3.2 import, recoverable v3 envelope and tests for concurrent/retried claims, corrupt saves and quota failure. Formal acceptance depends on M0-02."
+      ]
     },
     {
       "id": "M0-05",
@@ -64,8 +72,10 @@
         "M0-04"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Pinned package lock, renderer and offline save ADRs, and reproducible typecheck, unit, e2e and build commands. G0 device benchmark pending."
+      ]
     },
     {
       "id": "M1-01",
@@ -77,8 +87,10 @@
         "M0-05"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Pinned PixelFX 0.3.1 exact upstream commit and integrity; 244 catalog IDs and notices match. Patch Pixel font is absent from the build. Formal acceptance depends on M0."
+      ]
     },
     {
       "id": "M1-02",
@@ -90,8 +102,10 @@
         "M1-01"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Actual PixelFX bridge uses actor anchor, camera culling and shared back/front render surfaces. Layer, lifecycle and disposal tests passed. Gameplay binding pending."
+      ]
     },
     {
       "id": "M1-03",
@@ -103,8 +117,10 @@
         "M1-02"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "FX Studio searches 244 effects, previews real pixels, exports recipe and atlases, and passes desktop/mobile-emulated browser tests. Contact sheet generator produced 21 sheets."
+      ]
     },
     {
       "id": "M1-04",
@@ -116,8 +132,10 @@
         "M1-03"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Existing Bún Bò sprite mask and upstream act hints in FX Studio. Presentation retiming tests preserve simulation ticks. Combat-scene event binding, reviewed poses and replay evidence pending."
+      ]
     },
     {
       "id": "M1-05",
@@ -129,8 +147,10 @@
         "M1-04"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Low/high limits, critical cue priority and reduced-motion/flash controls in FX bridge and developer preview. Stress unit test passed. Target-device and gameplay tell evidence pending."
+      ]
     },
     {
       "id": "M2-01",

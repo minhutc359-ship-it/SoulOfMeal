@@ -1,0 +1,70 @@
+import { checksum, isCount, isId, isJsonObject } from './contracts.ts';
+import type { JsonObject } from './contracts.ts';
+import { CONTENT_VERSION, isPositiveCount, isRewardLine } from './save.ts';
+import type { Receipt, RewardLine, SaveStore } from './save.ts';
+
+type RewardTable = (outcome: Readonly<JsonObject>) => readonly RewardLine[];
+type Claim = Pick<Receipt, 'attemptId' | 'outcomeHash' | 'rewardTableId' | 'rulesVersion'>;
+
+export class RewardService {
+  private readonly tables: ReadonlyMap<string, RewardTable>;
+
+  private readonly saves: SaveStore;
+
+  constructor(saves: SaveStore, tables: ReadonlyMap<string, RewardTable>) {
+    this.saves = saves;
+    this.tables = new Map(tables);
+  }
+
+  begin({ id, modeId, seed, rulesVersion, rewardTableId }: {
+    id: string; modeId: string; seed: number; rulesVersion: number; rewardTableId: string;
+  }) {
+    if (!isId(id) || !isId(modeId) || !isCount(seed) || !isPositiveCount(rulesVersion) ||
+        !isId(rewardTableId) || !this.tables.has(rewardTableId)) throw new Error('Invalid attempt');
+    return this.saves.transact(draft => {
+      if (Object.hasOwn(draft.attempts, id)) throw new Error('Attempt already exists');
+      draft.attempts[id] = { modeId, seed, rulesVersion, rewardTableId, contentVersion: CONTENT_VERSION, status: 'active' };
+      return { changed: true, value: id };
+    });
+  }
+
+  finish(id: string, rulesVersion: number, outcome: JsonObject) {
+    if (!isId(id) || !isJsonObject(outcome)) throw new Error('Invalid outcome');
+    const snapshot = structuredClone(outcome);
+    const resultHash = checksum(snapshot);
+    return this.saves.transact(draft => {
+      const attempt = draft.attempts[id];
+      if (!attempt || attempt.rulesVersion !== rulesVersion) throw new Error('Unknown attempt or rules version');
+      if (attempt.status === 'finished') {
+        if (attempt.resultHash !== resultHash) throw new Error('Attempt already finished with a different outcome');
+        return { changed: false, value: resultHash };
+      }
+      Object.assign(attempt, { status: 'finished', outcome: snapshot, resultHash });
+      return { changed: true, value: resultHash };
+    });
+  }
+
+  grantReward({ attemptId, rewardTableId, rulesVersion, outcomeHash }: Claim): Promise<Receipt> {
+    if (!isId(attemptId) || !isId(rewardTableId)) throw new Error('Invalid receipt request');
+    return this.saves.transact(draft => {
+      const attempt = draft.attempts[attemptId];
+      if (!attempt || attempt.status !== 'finished' || !attempt.outcome ||
+          attempt.rulesVersion !== rulesVersion || attempt.rewardTableId !== rewardTableId ||
+          attempt.resultHash !== outcomeHash) throw new Error('Reward does not match the finished attempt');
+      const key = `${attemptId}:${rewardTableId}`;
+      const existing = draft.ledger[key];
+      if (existing) return { changed: false, value: existing };
+      const table = this.tables.get(rewardTableId);
+      if (!table) throw new Error('Reward table unavailable');
+      const lines = structuredClone([...table(structuredClone(attempt.outcome))]);
+      if (!lines.every(isRewardLine)) throw new Error('Invalid reward table result');
+      for (const line of lines) {
+        if (line.kind === 'item') draft.inventory.stacks[line.id] = (draft.inventory.stacks[line.id] ?? 0) + line.amount;
+        else draft.profile[line.kind] += line.amount;
+      }
+      const receipt = { attemptId, rewardTableId, rulesVersion, outcomeHash, lines };
+      draft.ledger[key] = receipt;
+      return { changed: true, value: receipt };
+    });
+  }
+}
