@@ -1,0 +1,42 @@
+name: Soul of Meal V4 checks
+
+on:
+  push:
+    branches: ['feature/soul-of-meal-v4-remake']
+  pull_request:
+    branches: ['feature/soul-of-meal-v4-remake']
+
+permissions:
+  contents: read
+
+jobs:
+  v4:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4/package-lock.json
+      - name: Validate V4 pack
+        working-directory: .
+        run: node scripts/v4/validate-pack.mjs
+      - run: npm ci
+      - run: npm run fx:catalog
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - run: npm run fx:contact-sheets
+      - name: Upload test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: soul-of-meal-v4-qa
+          path: Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4/test-results/
+          if-no-files-found: ignore
