@@ -21,6 +21,7 @@ def update_index(root: Path) -> int:
         and "__pycache__" not in path.parts
         and ".git" not in path.parts
         and ".vite" not in path.parts
+        and path.relative_to(root).parts[0] != "client-v4"
         and path.relative_to(root).parts[:2] not in {
             ("client", "node_modules"), ("client", "dist"), ("server", "bin"), ("server", "obj")
         }

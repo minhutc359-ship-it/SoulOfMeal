@@ -629,8 +629,8 @@
     },
     {
       "path": "scripts/validate_package.py",
-      "bytes": 4693,
-      "sha256": "a42b18be7ee99bc836f5c8e89065238fbc4f1e5a8287eea8f1be36e247931b01"
+      "bytes": 4876,
+      "sha256": "d609b6a2d2fb76155c90b6f5ea745f716a2ae70b5ae9a4538eeb889b1ec25230"
     },
     {
       "path": "game_rules/auto_chess.py",
@@ -649,8 +649,8 @@
     },
     {
       "path": "scripts/update_file_index.py",
-      "bytes": 1722,
-      "sha256": "8441c05bf6d9acd9fe081e3be85c6be60ebca201cb25b9125e9149ebe8ba01a0"
+      "bytes": 1781,
+      "sha256": "c2479029aa06b24f47634f1171c1831c1aa0b4f7011a5f8cf80307f9a554f90e"
     },
     {
       "path": "docs/03_engineering/TCG_RULES_REFERENCE.md",
