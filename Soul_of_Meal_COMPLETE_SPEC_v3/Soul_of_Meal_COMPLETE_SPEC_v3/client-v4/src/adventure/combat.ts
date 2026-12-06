@@ -1,5 +1,5 @@
 import { createSeededRng } from '../core/clock.ts';
-import { checksum } from '../core/contracts.ts';
+import { checksum, isCount, isRecord } from '../core/contracts.ts';
 import type { Json } from '../core/contracts.ts';
 import { ADVENTURE_RULES, ENCOUNTERS, ENEMIES, FIELD, HEAVY, OBSTACLES, SPIRITS, TIME_LIMIT, isSpirit } from './content.ts';
 import type { Ability, Action, Encounter, EnemyKind, Point, Shape, SpiritId, Status } from './content.ts';
@@ -20,7 +20,7 @@ export type ArenaInput =
 type Effect = { kind: Status; until: number; strength: number; nextTick: number };
 type Cast = { id: string; action: Action; started: number; ends: number; dir: Point; ability: Ability | null };
 type Fighter = {
-  id: SpiritId; hp: number; energy: number; stamina: number; lastSpend: number;
+  id: SpiritId; hp: number; maxHp?: number; energy: number; stamina: number; lastSpend: number;
   cooldowns: Partial<Record<Action, number>>; shield: Effect | null;
 };
 type Tell = { origin: Point; direction: Point; shape: Shape; range: number; resolves: number; parryable: boolean };
@@ -45,7 +45,9 @@ export type CombatEvent =
   | { type: 'defeat'; tick: number; target: string; point: Point }
   | { type: 'wave'; tick: number; wave: number };
 type Outcome = 'won' | 'lost' | 'timeout';
+export type CombatLoadout = Record<string, { hp: number; energy: number; attack: number; defense: number; rank: number }>;
 type Replay = {
+  loadout?: CombatLoadout;
   version: number; seed: number; encounter: Encounter; party: SpiritId[];
   commands: { tick: number; input: ArenaInput }[]; ticks: number; hash: string;
 };
@@ -135,6 +137,8 @@ export class Combat {
   private readonly seed: number;
   private readonly encounter: Encounter;
   private readonly rng: () => number;
+  private readonly loadout: CombatLoadout;
+  private readonly rulesVersion: number;
   private readonly records: Replay['commands'] = [];
   private readonly events: CombatEvent[] = [];
   private readonly hitIds = new Set<string>();
@@ -156,7 +160,8 @@ export class Combat {
   private damageTaken = 0;
   private defeated = 0;
 
-  constructor(seed: number, encounter: Encounter, roster: readonly string[]) {
+  constructor(seed: number, encounter: Encounter, roster: readonly string[], loadout: CombatLoadout = {},
+    rulesVersion = ADVENTURE_RULES) {
     if (!Number.isSafeInteger(seed) || seed < 0 || !Object.hasOwn(ENCOUNTERS, encounter)) {
       throw new Error('Invalid encounter');
     }
@@ -165,8 +170,14 @@ export class Combat {
     this.seed = seed;
     this.encounter = encounter;
     this.rng = createSeededRng(seed);
-    this.party = ids.map(id => ({ id, hp: SPIRITS[id].maxHp, energy: 0, stamina: MAX_STAMINA,
-      lastSpend: -REGEN_DELAY, cooldowns: {}, shield: null }));
+    this.rulesVersion = rulesVersion;
+    this.loadout = structuredClone(loadout);
+    this.party = ids.map(id => {
+      const bonus = this.loadout[id];
+      const hp = SPIRITS[id].maxHp + (bonus?.hp ?? 0);
+      return { id, hp, ...(bonus?.hp ? { maxHp: hp } : {}), energy: bonus?.energy ?? 0,
+        stamina: MAX_STAMINA, lastSpend: -REGEN_DELAY, cooldowns: {}, shield: null };
+    });
     this.spawnWave();
   }
 
@@ -209,7 +220,8 @@ export class Combat {
   }
 
   replay(): Replay {
-    return { seed: this.seed, version: ADVENTURE_RULES, encounter: this.encounter, party: this.party.map(fighter => fighter.id),
+    return { seed: this.seed, version: this.rulesVersion,
+      ...(Object.keys(this.loadout).length ? { loadout: structuredClone(this.loadout) } : {}), encounter: this.encounter, party: this.party.map(fighter => fighter.id),
       commands: structuredClone(this.records), ticks: this.tick, hash: checksum(this.snapshot() as unknown as Json) };
   }
 
@@ -304,20 +316,22 @@ export class Combat {
     }
     if (ability && ability.hits.includes(elapsed)) {
       const source = this.active;
-      if (ability.heal) source.hp = Math.min(SPIRITS[source.id].maxHp, source.hp + ability.heal);
+      const maxHp = source.maxHp ?? SPIRITS[source.id].maxHp;
+      const attack = SPIRITS[source.id].attack + (this.loadout[source.id]?.attack ?? 0);
+      if (ability.heal) source.hp = Math.min(maxHp, source.hp + ability.heal);
       if (ability.status === 'shield') {
-        source.shield = { kind: 'shield', until: this.tick + 110, strength: Math.round(SPIRITS[source.id].maxHp * .30), nextTick: 0 };
+        source.shield = { kind: 'shield', until: this.tick + 110, strength: Math.round(maxHp * .30), nextTick: 0 };
       }
       if (ability.shape === 'projectile') {
         const id = `${cast.id}-${elapsed}`;
         this.projectiles.push({ id, position: this.position, direction: cast.dir, remaining: ability.range,
-          source: source.id, ability, action: cast.action, attack: SPIRITS[source.id].attack });
+          source: source.id, ability, action: cast.action, attack });
         this.events.push({ type: 'projectile', tick: this.tick, id });
       } else {
         for (const enemy of this.enemies) {
           if (enemy.hp > 0 && insideShape(this.position, cast.dir, ability.shape, ability.range, enemy.position,
             ENEMIES[enemy.kind].size) && !covered(this.position, enemy.position)) {
-            this.hit(enemy, `${cast.id}-${elapsed}`, SPIRITS[source.id].attack, source.id, cast.action, ability);
+            this.hit(enemy, `${cast.id}-${elapsed}`, attack, source.id, cast.action, ability);
           }
         }
       }
@@ -355,7 +369,9 @@ export class Combat {
     this.hitIds.add(hitId);
     const crit = this.rng() < .12;
     const marked = enemy.statuses.some(status => status.kind === 'curse');
-    const damage = Math.max(1, Math.floor(attack * ability.power / 10000 * 100 /
+    const rankScale = action === 'skill1' || action === 'skill2' || action === 'ultimate'
+      ? 1 + ((this.loadout[source]?.rank ?? 1) - 1) * .075 : 1;
+    const damage = Math.max(1, Math.floor(attack * ability.power / 10000 * 100 * rankScale /
       (100 + ENEMIES[enemy.kind].defense) * (crit ? 1.5 : 1) * (marked ? 1.12 : 1)));
     this.damage(enemy, hitId, damage, crit);
     const fighter = this.party.find(member => member.id === source)!;
@@ -464,7 +480,7 @@ export class Combat {
     }
     const fighter = this.active;
     let amount = Math.max(1, Math.floor((ENEMIES[enemy.kind].attack + (enemy.phase - 1) * 5) *
-      100 / (100 + SPIRITS[fighter.id].defense)));
+      100 / (100 + SPIRITS[fighter.id].defense + (this.loadout[fighter.id]?.defense ?? 0))));
     if (fighter.shield) {
       const absorbed = Math.min(amount, fighter.shield.strength);
       fighter.shield.strength -= absorbed;
@@ -486,10 +502,17 @@ export class Combat {
 }
 
 export function replayCombat(log: Replay) {
-  if (log.version !== ADVENTURE_RULES || !Number.isSafeInteger(log.ticks) || log.ticks > TIME_LIMIT || log.ticks < 0) {
+  if ((log.version !== ADVENTURE_RULES && log.version !== 1) ||
+      !Number.isSafeInteger(log.ticks) || log.ticks > TIME_LIMIT || log.ticks < 0) {
     throw new Error('Unsupported combat replay');
   }
-  const battle = new Combat(log.seed, log.encounter, log.party);
+  const loadout = log.version === 1 ? {} : log.loadout ?? {};
+  if (!isRecord(loadout) || !Object.entries(loadout).every(([id, item]) => isSpirit(id) && log.party.includes(id) &&
+      isRecord(item) && [item.hp, item.energy, item.attack, item.defense, item.rank].every(isCount) &&
+      item.hp <= 100 && item.energy <= 100 && item.attack <= 35 && item.defense <= 40 && item.rank >= 1 && item.rank <= 5)) {
+    throw new Error('Invalid combat loadout');
+  }
+  const battle = new Combat(log.seed, log.encounter, log.party, loadout, log.version);
   let tick = 0;
   for (const command of log.commands) {
     if (command.tick < tick || command.tick > log.ticks) throw new Error('Invalid command order');

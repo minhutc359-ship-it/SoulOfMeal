@@ -359,8 +359,10 @@
         "M4-03"
       ],
       "priority": "P1",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Five recipes and three grades with conserved ingredients, cancellation, idempotent settlement and inventory overflow. Browser tests cook and reload the bag. Earlier milestone acceptance remains open."
+      ]
     },
     {
       "id": "M5-02",
@@ -372,8 +374,10 @@
         "M5-01"
       ],
       "priority": "P1",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Six plots and five species with seed costs, watering, assistants, an eight-hour logical clock and idempotent harvest. Rollback, exclusivity and each harvest write tested."
+      ]
     },
     {
       "id": "M5-03",
@@ -385,8 +389,10 @@
         "M5-02"
       ],
       "priority": "P1",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Two spots and five seeded species. Free casts, optional bait, visible bite cue, tension, accessible assistance and one settlement. Browser and deterministic tests pass."
+      ]
     },
     {
       "id": "M5-04",
@@ -398,8 +404,10 @@
         "M5-03"
       ],
       "priority": "P1",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Three tables, three customer types and staff roles. Stocked dishes and gold settle atomically within the capped clock; browser tests reload during a shift."
+      ]
     },
     {
       "id": "M5-05",
@@ -411,8 +419,10 @@
         "M5-04"
       ],
       "priority": "P1",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Inventory, cumulative XP, equipment slots, ranks and prepared meals feed the forest encounter. Replay v1/v2 and the 30/60/120-minute balance fixtures pass. Balance and release review remain pending."
+      ]
     },
     {
       "id": "M6-01",

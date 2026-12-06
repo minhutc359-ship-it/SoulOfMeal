@@ -38,7 +38,7 @@ export interface Save {
   revision: number;
   profile: { name: string; level: number; gold: number; essence: number; experience: number };
   collection: string[];
-  inventory: { stacks: Record<string, number>; gear: JsonObject };
+  inventory: { stacks: Record<string, number>; gear: JsonObject; inbox?: Record<string, number> };
   quest: JsonObject;
   village: JsonObject;
   modes: JsonObject;
@@ -83,6 +83,10 @@ function isReceipt(receipt: unknown, key: string, attempts: Record<string, Attem
     attempt.rulesVersion === receipt.rulesVersion && attempt.resultHash === receipt.outcomeHash;
 }
 
+function validStacks(value: unknown) {
+  return isRecord(value) && Object.entries(value).every(([id, count]) => isId(id) && isPositiveCount(count));
+}
+
 export function isSave(value: unknown): value is Save {
   if (!isJsonObject(value) || value.schemaVersion !== 3 || value.contentVersion !== CONTENT_VERSION ||
       !isCount(value.revision) || !isRecord(value.profile) ||
@@ -91,7 +95,8 @@ export function isSave(value: unknown): value is Save {
       !Array.isArray(value.collection) || !value.collection.every(isId) ||
       new Set(value.collection).size !== value.collection.length ||
       !isRecord(value.inventory) || !isRecord(value.inventory.stacks) || !isJsonObject(value.inventory.gear) ||
-      !Object.entries(value.inventory.stacks).every(([id, count]) => isId(id) && isPositiveCount(count)) ||
+      !validStacks(value.inventory.stacks) ||
+      (value.inventory.inbox !== undefined && !validStacks(value.inventory.inbox)) ||
       ![value.quest, value.village, value.modes, value.settings].every(isJsonObject) ||
       (value.legacyArchive !== undefined && !isJsonObject(value.legacyArchive)) ||
       !isRecord(value.attempts) || !isRecord(value.ledger)) return false;

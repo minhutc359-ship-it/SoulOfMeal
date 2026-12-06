@@ -6,6 +6,8 @@ This client opens a local V4 profile, imports a V3.2 guest profile when both bui
 - **Luyện tập** opens the action arena. Use WASD, arrow keys or the direction pad to move. J/K attack, Q/E use skills, R uses the ultimate, Space dodges, L parries and 1–4 switches spirits.
 - **Lễ hội** offers five-wave village defense and three-ball Pinball Hỏa Linh. Practice is available from a new profile. Rewarded runs open after Chapter I and have a three-per-day cap per game.
 
+- **Sinh hoạt làng** gives access to the garden, five-recipe kitchen, fishing, shared bag and gear. Finish Chapter I to open the restaurant and Suối Diệp. Cooked dishes can fill orders or prepare a boost for the next forest fight.
+
 ## Run locally
 
 From this directory with Node 24:
@@ -31,7 +33,7 @@ npm run fx:contact-sheets
 npm run build
 ```
 
-The V4 build contains the title, profile, Adventure and festival games. Vite serves FX Studio and the renderer benchmark only in development. The pinned license and attribution are available in [licenses](licenses/). See [the live V4 handoff](../../../docs/v4/10_HANDOFF.md) and [benchmark notes](../../../docs/v4/12_RENDERER_BENCHMARK.md) for current acceptance evidence.
+The V4 build contains the title, profile, Adventure, festival games and village activities. Vite serves FX Studio and the renderer benchmark only in development. The pinned license and attribution are available in [licenses](licenses/). See [the live V4 handoff](../../../docs/v4/10_HANDOFF.md) and [benchmark notes](../../../docs/v4/12_RENDERER_BENCHMARK.md) for current acceptance evidence.
 
 ## Vercel Preview
 

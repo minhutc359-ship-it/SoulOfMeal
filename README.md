@@ -23,7 +23,7 @@ Mở [http://localhost:4173/client/](http://localhost:4173/client/).
 
 ## Remake V4
 
-Client V4 gồm Phiêu lưu Chương I, Võ đường, phòng thủ cổng làng và Pinball. FX Studio chạy trong máy chủ phát triển ở cổng 4174. Xem [lệnh chạy V4](Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4/README.md) và [tiến độ theo đặc tả](docs/v4/10_HANDOFF.md).
+Client V4 gồm Phiêu lưu Chương I, Võ đường, phòng thủ cổng làng, Pinball và sinh hoạt làng. FX Studio chạy trong máy chủ phát triển ở cổng 4174. Xem [lệnh chạy V4](Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4/README.md) và [tiến độ theo đặc tả](docs/v4/10_HANDOFF.md).
 
 ## Production trên Vercel
 

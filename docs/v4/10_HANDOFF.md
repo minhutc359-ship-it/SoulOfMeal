@@ -5,8 +5,8 @@ Initial state: plan authored, no source code changes, no tests or benchmark exec
 ## Current state
 - Branch: feature/soul-of-meal-v4-remake
 - Baseline main: d40d2b253f1b7141b95f701cf696a61132e064a0; existing CI 43888699969 passed
-- Current preview: V4 Adventure and festival games built from the remake branch.
-- Active acceptance: M0-02 hardware measurements, M2–M4 art and full-mode QA.
+- Current preview: Adventure, festival games, and M5 village activities on the remake branch.
+- Active acceptance: target-device measurements, art review, and M5 tuning. M6 challenge modes are the next implementation group.
 - V4 runs from the nested client-v4/ directory. The V3.2 client runs from client/.
 - Known blockers for full release: target-device measurements, owner review of reused sprite assets, and remaining mode and campaign implementation. ADRs and tuning remain proposed.
 
@@ -58,3 +58,14 @@ Never overwrite prior session evidence. If user changes direction, record new AD
 - M4: five-lane defense has five waves, five roles, upgrades, selling, two difficulties, gate damage and win/loss. Pinball has three balls, a plunger and flippers, seeded bumpers, bounded 60 Hz physics, combos and score milestones. Both allow free practice and reward after Chapter I. Daily receipt cap is proposed at three per mode. Art, audio/FX polish and device acceptance remain open.
 - Evidence: 20 V4 Node tests and 12 Playwright tests across desktop and mobile emulation, plus TypeScript and the production V4 build. Browser captures include Adventure, defense and Pinball. The 52-ticket pack validator passes. Replay rewards, migration and starter save compatibility have dedicated fixtures.
 - M5–M11 remain pending. The preview is a development checkpoint for testing the implemented loops and branch deployment. It is not full-release sign-off.
+
+## Session 2026-12-07 — M5 village activities
+
+- Start commit 1f67db72394461eb7324dad426489ecadf704cfb. The profile adds Sinh hoạt làng with garden, kitchen, fishing, restaurant and shared bag.
+- M5-01: five recipes, repeatable preparation/heat/seasoning, three grades, a saved ingredient reservation and safe cancel/commit. One stack cap with overflow recovery. Story cooking still uses its existing quest flow.
+- M5-02: six plots, five crops, seed gold costs, optional exclusive assistant, watering, capped offline growth and once-only harvests.
+- M5-03: two fishing spots, five species, free casting, optional bait, bite/tension minigame, assistance, and a saved active attempt. Rare species are in Suối Diệp after Chapter I.
+- M5-04: three restaurant tables and guest types, menu selection, cook and server roles, stock checks and atomic offline service. Gold receipts survive reload and repeat sync.
+- M5-05: cumulative XP thresholds, three equipment slots, ranks 1–5 and a prepared meal boost feed combat. Replay v2 captures the loadout and reads v1. Economy scenarios at 30/60/120 minutes use actual reward and inventory transactions. See [14_VILLAGE_ECONOMY.md](14_VILLAGE_ECONOMY.md).
+- Verification: typecheck, 26 Node tests, 18 Chromium Playwright cases across desktop and mobile emulation, V4 build and the 52-ticket pack. Added evidence covers save failure/retry, clock rollback, duplicate harvest/claims, offline orders and gear/buff replay.
+- M5 ticket acceptance stays partial while previous device and asset gates remain open. Final balance and OS/device playtesting are pending. M6–M11 are still open.

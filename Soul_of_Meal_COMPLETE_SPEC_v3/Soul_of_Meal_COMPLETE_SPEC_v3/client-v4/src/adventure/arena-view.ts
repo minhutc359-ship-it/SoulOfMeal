@@ -126,7 +126,7 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], fore
             ctx.arc(state.position.x, state.position.y - 18, 17, 0, 2 * Math.PI);
             ctx.stroke();
           }
-          healthBar(ctx, state.position.x, state.position.y - 52, active.hp / SPIRITS[active.id].maxHp, 32, '#a6db83');
+          healthBar(ctx, state.position.x, state.position.y - 52, active.hp / (active.maxHp ?? SPIRITS[active.id].maxHp), 32, '#a6db83');
         } },
         ...state.enemies.filter(enemy => enemy.hp > 0 || state.tick - (down.get(enemy.id) ?? -100) < 14).map(enemy => ({
           id: enemy.id, point: enemy.position, draw: () => {

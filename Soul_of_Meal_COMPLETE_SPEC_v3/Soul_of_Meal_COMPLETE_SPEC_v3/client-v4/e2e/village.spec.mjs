@@ -1,0 +1,95 @@
+import { test, expect } from '@playwright/test';
+
+async function tab(page, name) {
+  await page.getByRole('navigation', { name: 'Sinh hoạt làng' }).getByRole('button', { name, exact: true }).click();
+}
+
+test('grow and harvest crops, cook a meal and reload the shared bag', async ({ page }, info) => {
+  test.setTimeout(45_000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.clock.install({ time: new Date(2026, 11, 7, 10) });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+  await page.getByRole('button', { name: 'Sinh hoạt làng' }).click();
+  await expect(page.getByRole('heading', { name: 'Vườn làng' })).toBeVisible();
+  const seeds = page.locator('select').first();
+  await seeds.selectOption('red_rice');
+  await page.getByRole('button', { name: 'Gieo luống 1' }).click();
+  await page.getByRole('button', { name: 'Tưới luống 1' }).click();
+  await seeds.selectOption('ginger');
+  await page.getByRole('button', { name: 'Gieo luống 2' }).click();
+  await page.getByRole('button', { name: 'Tưới luống 2' }).click();
+  await expect(page.getByRole('button', { name: 'Thu hoạch luống 2' })).toBeDisabled();
+  await page.clock.fastForward(37_000);
+  await page.getByRole('button', { name: 'Thu hoạch luống 1' }).click();
+  await page.getByRole('button', { name: 'Thu hoạch luống 2' }).click();
+  await page.screenshot({ path: info.outputPath('garden.png'), fullPage: true });
+  await tab(page, 'Bếp làng');
+  await page.getByText('Bật hỗ trợ canh thời điểm và giữ lửa').click();
+  await page.getByRole('button', { name: 'Nấu Cơm gừng' }).click();
+  const chop = page.getByRole('button', { name: 'Sơ chế', exact: true });
+  for (let i = 0; i < 3; i++) await chop.click();
+  const instructions = page.getByText(/^Nêm theo thứ tự/);
+  await expect(instructions).toBeVisible();
+  const spices = (await instructions.innerText()).match(/^Nêm theo thứ tự (.*)\. Đã nêm/)[1].split(' → ');
+  for (const spice of spices) await page.getByRole('button', { name: spice, exact: true }).click();
+  await expect(page.getByText('Chất lượng Tuyệt phẩm.')).toBeVisible();
+  await page.getByRole('button', { name: 'Cất món vào túi' }).click();
+  await tab(page, 'Túi đồ');
+  await expect(page.getByText(/Cơm gừng · Tuyệt phẩm/).first()).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await page.getByRole('button', { name: 'Sinh hoạt làng' }).click();
+  await tab(page, 'Túi đồ');
+  await expect(page.getByText(/Cơm gừng · Tuyệt phẩm/).first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('assisted fishing catches and stores a fish using standard controls', async ({ page }, info) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+  await page.getByRole('button', { name: 'Sinh hoạt làng' }).click();
+  await tab(page, 'Bến cá');
+  await page.getByText('Bật hỗ trợ móc câu và kéo dây').click();
+  await page.getByRole('button', { name: 'Chuẩn bị cần câu' }).click();
+  await page.getByRole('button', { name: 'Thả phao' }).click();
+  await page.getByRole('button', { name: 'Móc câu' }).click();
+  const reel = page.getByRole('button', { name: 'Giữ để kéo dây' });
+  await reel.focus();
+  await page.keyboard.down('Space');
+  await expect(page.getByText(/^Đã câu được/)).toBeVisible();
+  await page.keyboard.up('Space');
+  await page.screenshot({ path: info.outputPath('fishing.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Cất cá vào túi' }).click();
+  await expect(page.getByText('Đã câu 1', { exact: true })).toBeVisible();
+});
+
+test('restaurant serves stocked food and updates coins after a reload', async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 11, 7, 10) });
+  await page.goto('/');
+  await page.evaluate(async () => {
+    const { browserSaveStore } = await import('/src/core/save.ts');
+    const store = browserSaveStore();
+    await store.open('new');
+    await store.transact(draft => {
+      draft.quest.forestMemory = 'completed';
+      draft.inventory.stacks.ginger_rice = 3;
+      return { changed: true, value: null };
+    });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await page.getByRole('button', { name: 'Sinh hoạt làng' }).click();
+  await tab(page, 'Quán Vạn Vị');
+  await page.getByText('Cơm gừng · 3 phần', { exact: true }).click();
+  await page.getByRole('button', { name: 'Mở ca ba bàn' }).click();
+  await expect(page.getByText('Bàn 1', { exact: false }).first()).toBeVisible();
+  await page.reload();
+  await page.clock.fastForward(42_000);
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await page.getByRole('button', { name: 'Sinh hoạt làng' }).click();
+  await tab(page, 'Quán Vạn Vị');
+  await expect(page.getByText('Đã phục vụ', { exact: true })).toHaveCount(3);
+  await expect(page.locator('.village-cover p')).toHaveText('171 vàng');
+});

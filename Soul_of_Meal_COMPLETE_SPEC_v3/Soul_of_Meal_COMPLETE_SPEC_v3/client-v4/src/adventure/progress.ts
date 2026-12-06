@@ -1,4 +1,5 @@
 import type { JsonObject } from '../core/contracts.ts';
+import { addItems, spendItems } from '../core/inventory.ts';
 import { RewardService } from '../core/rewards.ts';
 import type { RewardLine, Save, SaveStore } from '../core/save.ts';
 
@@ -33,11 +34,8 @@ export function advanceQuest(saves: SaveStore, from: Stage, to: Stage) {
 
 export function cookMemory(saves: SaveStore) {
   return saves.transact(draft => {
-    const herbs = draft.inventory.stacks[HERB] ?? 0;
-    if (stage(draft) !== 'recovered' || herbs < 2) return { changed: false, value: false };
-    if (herbs === 2) delete draft.inventory.stacks[HERB];
-    else draft.inventory.stacks[HERB] = herbs - 2;
-    draft.inventory.stacks[MEAL] = (draft.inventory.stacks[MEAL] ?? 0) + 1;
+    if (stage(draft) !== 'recovered' || !spendItems(draft, { [HERB]: 2 })) return { changed: false, value: false };
+    addItems(draft, { [MEAL]: 1 });
     draft.quest[QUEST] = 'cooked';
     return { changed: true, value: true };
   });

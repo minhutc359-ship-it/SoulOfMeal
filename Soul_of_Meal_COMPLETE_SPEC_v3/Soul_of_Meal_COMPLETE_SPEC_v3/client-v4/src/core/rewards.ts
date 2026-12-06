@@ -1,9 +1,11 @@
 import { checksum, isCount, isId, isJsonObject } from './contracts.ts';
 import type { JsonObject } from './contracts.ts';
+import { applyRewardLines } from './inventory.ts';
 import { CONTENT_VERSION, isPositiveCount, isRewardLine } from './save.ts';
 import type { Receipt, RewardLine, Save, SaveStore } from './save.ts';
 
 type RewardTable = (outcome: Readonly<JsonObject>, draft: Save) => readonly RewardLine[];
+type AttemptStart = { id: string; modeId: string; seed: number; rulesVersion: number; rewardTableId: string };
 type Claim = Pick<Receipt, 'attemptId' | 'outcomeHash' | 'rewardTableId' | 'rulesVersion'>;
 
 export class RewardService {
@@ -16,15 +18,15 @@ export class RewardService {
     this.tables = new Map(tables);
   }
 
-  begin({ id, modeId, seed, rulesVersion, rewardTableId }: {
-    id: string; modeId: string; seed: number; rulesVersion: number; rewardTableId: string;
-  }) {
+  begin(input: AttemptStart): Promise<string>;
+  begin<T>(input: AttemptStart, prepare: (draft: Save) => T): Promise<T>;
+  begin<T>({ id, modeId, seed, rulesVersion, rewardTableId }: AttemptStart, prepare?: (draft: Save) => T) {
     if (!isId(id) || !isId(modeId) || !isCount(seed) || !isPositiveCount(rulesVersion) ||
         !isId(rewardTableId) || !this.tables.has(rewardTableId)) throw new Error('Invalid attempt');
-    return this.saves.transact(draft => {
+    return this.saves.transact<T | string>(draft => {
       if (Object.hasOwn(draft.attempts, id)) throw new Error('Attempt already exists');
       draft.attempts[id] = { modeId, seed, rulesVersion, rewardTableId, contentVersion: CONTENT_VERSION, status: 'active' };
-      return { changed: true, value: id };
+      return { changed: true, value: prepare ? prepare(draft) : id };
     });
   }
 
@@ -67,10 +69,7 @@ export class RewardService {
       if (!table) throw new Error('Reward table unavailable');
       const lines = structuredClone([...table(structuredClone(attempt.outcome), draft)]);
       if (!lines.every(isRewardLine)) throw new Error('Invalid reward table result');
-      for (const line of lines) {
-        if (line.kind === 'item') draft.inventory.stacks[line.id] = (draft.inventory.stacks[line.id] ?? 0) + line.amount;
-        else draft.profile[line.kind] += line.amount;
-      }
+      applyRewardLines(draft, lines);
       const receipt = { attemptId, rewardTableId, rulesVersion, outcomeHash, lines };
       draft.ledger[key] = receipt;
       return { changed: true, value: receipt };

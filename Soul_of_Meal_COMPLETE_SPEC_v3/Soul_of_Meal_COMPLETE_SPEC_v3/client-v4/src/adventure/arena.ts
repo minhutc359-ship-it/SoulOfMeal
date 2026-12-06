@@ -1,3 +1,4 @@
+import { takeCombatLoadout } from '../village/loadout.ts';
 import { FixedClock } from '../core/clock.ts';
 import type { Receipt, SaveStore } from '../core/save.ts';
 import { combatAudio } from './audio.ts';
@@ -163,7 +164,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     get('arena-wave').textContent = `Đợt ${state.wave}/${state.totalWaves}`;
     get('arena-time').textContent = `${Math.ceil((TIME_LIMIT - state.tick) / 30)} giây`;
     get('fighter-name').textContent = spirit.name;
-    get('fighter-vitals').textContent = `HP ${fighter.hp}/${spirit.maxHp} · Thể lực ${Math.floor(fighter.stamina)} · Năng lượng ${fighter.energy}%`;
+    get('fighter-vitals').textContent = `HP ${fighter.hp}/${fighter.maxHp ?? spirit.maxHp} · Thể lực ${Math.floor(fighter.stamina)} · Năng lượng ${fighter.energy}%`;
     for (const button of actionButtons) {
       const action = button.dataset.action as Action;
       const left = (fighter.cooldowns[action] ?? 0) - state.tick;
@@ -247,10 +248,12 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
         matchMedia('(prefers-reduced-motion: reduce)').matches);
       if (signal.aborted) { loaded.dispose(); return; }
       view = loaded;
-      await rewards.begin({ id, seed, modeId: encounter, rewardTableId, rulesVersion: ADVENTURE_RULES });
+      back.disabled = true;
+      const loadout = await rewards.begin({ id, seed, modeId: encounter, rewardTableId, rulesVersion: ADVENTURE_RULES },
+        draft => encounter === 'forest' ? takeCombatLoadout(draft, ids) : {});
       if (signal.aborted) { await rewards.abandon(id); return; }
       attemptId = id;
-      const match = new Combat(seed, encounter, ids);
+      const match = new Combat(seed, encounter, ids, loadout);
       battle = match;
       party.replaceChildren(...ids.map((spiritId, index) => {
         const button = document.createElement('button');
@@ -292,6 +295,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
       audio?.dispose();
     } finally {
       start.disabled = chosen.size === 0;
+      back.disabled = false;
     }
   }
 

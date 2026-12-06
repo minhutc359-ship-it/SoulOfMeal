@@ -106,7 +106,7 @@ export const ENEMIES = {
 
 export const FIELD = { w: 480, h: 270, x1: 18, x2: 462, y1: 72, y2: 251 };
 export const OBSTACLES = [{ x: 185, y: 170, w: 31, h: 20 }, { x: 320, y: 89, w: 27, h: 19 }];
-export const ADVENTURE_RULES = 1;
+export const ADVENTURE_RULES = 2;
 export const TIME_LIMIT = 30 * 180;
 
 export const ENCOUNTERS = {

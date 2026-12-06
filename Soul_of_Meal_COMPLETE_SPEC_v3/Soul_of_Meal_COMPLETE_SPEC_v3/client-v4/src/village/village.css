@@ -1,0 +1,52 @@
+.village-life { padding: 0; overflow: hidden; }
+.village-cover {
+  min-height: 185px; padding: 1.3rem clamp(1rem, 3vw, 2rem);
+  display: flex; flex-direction: column; justify-content: flex-end;
+  background-position: center 55%; background-size: cover;
+}
+.village-cover-actions { display: flex; align-items: start; justify-content: space-between; gap: .7rem; margin-bottom: auto; }
+.village-cover h2 { font-size: clamp(1.8rem, 6vw, 3.2rem); margin: .55rem 0 .25rem; }
+.village-cover p { margin: 0; }
+.village-nav { display: flex; flex-wrap: wrap; gap: .45rem; padding: .8rem clamp(.7rem, 3vw, 1.4rem); border-bottom: 1px solid #66513a; }
+.village-nav button { padding: .46rem .66rem; }
+.village-nav [aria-current] { color: #22180f; background: #f2c888; }
+.village-content { padding: .25rem clamp(.7rem, 3vw, 1.4rem) 1.4rem; }
+.village-note { margin: .7rem clamp(.7rem, 3vw, 1.4rem) .25rem; color: #fee1a4; }
+.village-note:empty { display: none; }
+.village-tools, .village-summary {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1rem; margin: .7rem 0 1rem;
+}
+.village-label { display: grid; gap: .3rem; max-width: 100%; }
+.village-label select, .village-check {
+  min-height: 44px; color: #fff2dc; background: #4b3624; border: 1px solid #9c784e; border-radius: .38rem;
+}
+.village-label select { padding: .45rem; font: inherit; }
+.village-check {
+  display: inline-flex; gap: .48rem; align-items: center; padding: .38rem .62rem; margin-block: .35rem;
+}
+.village-check input { width: 1.08rem; height: 1.08rem; accent-color: #ffcf86; }
+.garden-grid, .village-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: .7rem; margin: .6rem 0 1rem; }
+.garden-card, .village-card {
+  display: grid; gap: .52rem; align-content: start; background: #3a2d22; border: 1px solid #82674a; padding: .8rem; border-radius: .55rem;
+}
+.garden-card { background: linear-gradient(150deg, #465237, #302c1f 75%); min-height: 138px; }
+.garden-card[data-planted='true'] { border-color: #a4a369; }
+.garden-card h3, .village-card h3, .village-card h4, .village-card p, .garden-card p { margin: 0; }
+.garden-crop { color: #f8e1ac; font-weight: 700; }
+.garden-card small, .village-card small { color: #e0c6a3; }
+.activity-card { max-width: 34rem; margin: 1rem auto; }
+.village-gauge { display: grid; grid-template-columns: auto 1fr 3em; gap: .55rem; align-items: center; }
+.village-gauge meter { width: 100%; min-height: 1.35rem; accent-color: #93b790; }
+.activity-card button { touch-action: manipulation; }
+.fishing-activity button { touch-action: none; }
+.pond-ripple {
+  height: 4rem; border-radius: .42rem;
+  background: radial-gradient(ellipse 2rem 1rem at center, #f2b881 0 11%, #719899 12% 15%, #397477 16% 30%, #719899 31% 33%, #27575b 35% 59%, #4a7e80 60% 62%, #20464d 64%);
+}
+.fishing-activity[data-phase='bite'] .pond-ripple { box-shadow: inset 0 0 0 3px #ffd481; }
+.item-card { display: flex; justify-content: space-between; align-items: center; }
+@media (max-width: 36rem) {
+  .garden-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .garden-grid button { padding-inline: .4rem; }
+  .village-cover { min-height: 168px; }
+}
