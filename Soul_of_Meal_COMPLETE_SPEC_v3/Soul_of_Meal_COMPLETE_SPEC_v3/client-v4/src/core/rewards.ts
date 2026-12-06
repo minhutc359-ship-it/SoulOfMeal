@@ -1,9 +1,9 @@
 import { checksum, isCount, isId, isJsonObject } from './contracts.ts';
 import type { JsonObject } from './contracts.ts';
 import { CONTENT_VERSION, isPositiveCount, isRewardLine } from './save.ts';
-import type { Receipt, RewardLine, SaveStore } from './save.ts';
+import type { Receipt, RewardLine, Save, SaveStore } from './save.ts';
 
-type RewardTable = (outcome: Readonly<JsonObject>) => readonly RewardLine[];
+type RewardTable = (outcome: Readonly<JsonObject>, draft: Save) => readonly RewardLine[];
 type Claim = Pick<Receipt, 'attemptId' | 'outcomeHash' | 'rewardTableId' | 'rulesVersion'>;
 
 export class RewardService {
@@ -44,6 +44,15 @@ export class RewardService {
     });
   }
 
+  abandon(id: string) {
+    if (!isId(id)) throw new Error('Invalid attempt');
+    return this.saves.transact(draft => {
+      if (draft.attempts[id]?.status !== 'active') return { changed: false, value: false };
+      delete draft.attempts[id];
+      return { changed: true, value: true };
+    });
+  }
+
   grantReward({ attemptId, rewardTableId, rulesVersion, outcomeHash }: Claim): Promise<Receipt> {
     if (!isId(attemptId) || !isId(rewardTableId)) throw new Error('Invalid receipt request');
     return this.saves.transact(draft => {
@@ -56,7 +65,7 @@ export class RewardService {
       if (existing) return { changed: false, value: existing };
       const table = this.tables.get(rewardTableId);
       if (!table) throw new Error('Reward table unavailable');
-      const lines = structuredClone([...table(structuredClone(attempt.outcome))]);
+      const lines = structuredClone([...table(structuredClone(attempt.outcome), draft)]);
       if (!lines.every(isRewardLine)) throw new Error('Invalid reward table result');
       for (const line of lines) {
         if (line.kind === 'item') draft.inventory.stacks[line.id] = (draft.inventory.stacks[line.id] ?? 0) + line.amount;

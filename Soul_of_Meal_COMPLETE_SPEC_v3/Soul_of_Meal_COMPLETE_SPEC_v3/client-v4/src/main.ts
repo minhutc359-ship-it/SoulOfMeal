@@ -20,6 +20,8 @@ const retry = element<HTMLButtonElement>('retry-save');
 const dialog = element<HTMLDialogElement>('reset-dialog');
 const titleActions = element('title-actions');
 const hubActions = element('hub-actions');
+const adventure = element('adventure-screen');
+let disposeScene: (() => void) | undefined;
 
 let store: SaveStore | undefined;
 let current: SaveLoad | undefined;
@@ -126,3 +128,38 @@ exportButton.addEventListener('click', () => {
   }
 });
 showTitle();
+
+async function enterMode(mode: 'village' | 'practice' | 'festival') {
+  if (!store || busy) return;
+  const saves = store;
+  busy = true;
+  message('Đang tải khu vực…');
+  function returnToHub(save: Save) {
+    disposeScene?.();
+    disposeScene = undefined;
+    adventure.hidden = true;
+    game.hidden = false;
+    showHub(save, '');
+  }
+  try {
+    if (mode === 'festival') {
+      const { mountArcade } = await import('./arcade/entry.ts');
+      game.hidden = true;
+      adventure.hidden = false;
+      disposeScene = mountArcade(adventure, saves, returnToHub);
+    } else {
+      const { mountAdventure } = await import('./adventure/entry.ts');
+      game.hidden = true;
+      adventure.hidden = false;
+      disposeScene = mountAdventure(adventure, saves, mode === 'practice', returnToHub);
+    }
+  } catch {
+    adventure.hidden = true;
+    game.hidden = false;
+    message('Chưa tải được khu vực. Hãy thử mở lại.');
+  } finally { busy = false; }
+}
+
+element('enter-village').addEventListener('click', () => void enterMode('village'));
+element('enter-practice').addEventListener('click', () => void enterMode('practice'));
+element('enter-festival').addEventListener('click', () => void enterMode('festival'));

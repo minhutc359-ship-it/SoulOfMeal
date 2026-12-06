@@ -1,0 +1,33 @@
+.arcade-score { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .45rem; margin-block: .5rem; }
+.arcade-toolbar { display: flex; justify-content: end; margin-block: .25rem; }
+.festival-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .8rem; }
+.festival-modes article { background: #382a1d; border: 1px solid #89694a; padding: .9rem; border-radius: .6rem; }
+.festival-modes h3 { margin: 0; }
+.festival-modes label { display: block; margin: .55rem 0; }
+.festival-modes select { min-height: 44px; color: #ffefdc; background: #4f3623; border: 1px solid #ad8458; border-radius: .3rem; padding: .36rem; }
+#defense-shop { display: flex; flex-wrap: wrap; gap: .4rem; margin: .6rem 0; }
+#defense-shop [aria-pressed='true'] { outline: 2px solid #f6cb8e; outline-offset: -3px; }
+.defense-board { position: relative; }
+#defense-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .17rem; }
+.defense-tile {
+  position: relative; min-height: 44px; aspect-ratio: 1.45; padding: 0; overflow: hidden;
+  background: #3c4a32; border-color: #729066; border-radius: .24rem;
+}
+.defense-tile:nth-child(2n) { background: #424e35; }
+.defense-tile img { height: 100%; width: 100%; max-height: 74px; object-fit: contain; }
+.defense-tile[data-selected] { border-color: #ffda9f; box-shadow: inset 0 0 0 1px #ffda9f; }
+.defense-tile[data-level]::after {
+  content: attr(data-level); position: absolute; bottom: .18rem; left: .22rem; color: #fff5df;
+  background: #2c2119dd; border-radius: .25rem; padding: 0 .2rem; font-size: .72rem;
+}
+#defense-markers { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.enemy, .defense-spark { position: absolute; transform: translate(-50%, -50%); }
+.enemy { width: min(9%, 55px); height: 92%; max-height: 85px; object-fit: contain; filter: drop-shadow(0 1px 1px #201b16); }
+.enemy.elite { width: min(12%, 82px); filter: drop-shadow(0 0 4px #ffb06e); }
+.enemy.slowed { filter: drop-shadow(0 0 4px #acbefd); }
+.defense-spark { width: .58rem; height: .19rem; border-radius: 50%; background: #fff8cf; box-shadow: 0 0 .3rem #ffae68; }
+.adventure #pinball-board { width: auto; max-width: 100%; max-height: 56svh; margin: auto; touch-action: none; }
+#pinball-input { display: flex; justify-content: center; gap: .55rem; margin-top: .55rem; }
+#pinball-input button { touch-action: none; }
+#pinball-power { text-align: center; }
+#arcade-result { margin-top: .55rem; border: 1px solid #ac8154; background: #463223; border-radius: .4rem; padding: .7rem; }

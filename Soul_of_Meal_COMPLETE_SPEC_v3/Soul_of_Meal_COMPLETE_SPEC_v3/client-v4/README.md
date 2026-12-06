@@ -1,6 +1,10 @@
 # Soul of Meal V4
 
-This client runs separately from the existing V3.2 game. It opens a local V4 profile, imports a V3.2 guest profile when both builds share an origin, and recovers the last valid V4 envelope. V4 records rewards and their receipts in the local save. Its title can be built and previewed without loading the developer tools.
+This client opens a local V4 profile, imports a V3.2 guest profile when both builds share an origin, and recovers the last valid V4 envelope.
+
+- **Phiêu lưu** starts in Làng Khởi Vị. Talk to Lilia, open the chest, follow clues into Rừng Nguyên Liệu and defeat Nấm Vương. Bring the recipe back to the village kitchen and complete the chapter with Diệp Nhi.
+- **Luyện tập** opens the action arena. Use WASD, arrow keys or the direction pad to move. J/K attack, Q/E use skills, R uses the ultimate, Space dodges, L parries and 1–4 switches spirits.
+- **Lễ hội** offers five-wave village defense and three-ball Pinball Hỏa Linh. Practice is available from a new profile. Rewarded runs open after Chapter I and have a three-per-day cap per game.
 
 ## Run locally
 
@@ -27,4 +31,8 @@ npm run fx:contact-sheets
 npm run build
 ```
 
-The production build contains the title and profile view. Vite serves FX Studio and the renderer benchmark only in development. The pinned license and attribution are available in [licenses](licenses/). See [the live V4 handoff](../../../docs/v4/10_HANDOFF.md) and [benchmark notes](../../../docs/v4/12_RENDERER_BENCHMARK.md) for current acceptance evidence.
+The V4 build contains the title, profile, Adventure and festival games. Vite serves FX Studio and the renderer benchmark only in development. The pinned license and attribution are available in [licenses](licenses/). See [the live V4 handoff](../../../docs/v4/10_HANDOFF.md) and [benchmark notes](../../../docs/v4/12_RENDERER_BENCHMARK.md) for current acceptance evidence.
+
+## Vercel Preview
+
+The remake branch uses the repository root Vercel configuration to build this client at the preview root. See [the V4 handoff](../../../docs/v4/10_HANDOFF.md) for remaining acceptance gates. The preview is a development build. The production project uses main.

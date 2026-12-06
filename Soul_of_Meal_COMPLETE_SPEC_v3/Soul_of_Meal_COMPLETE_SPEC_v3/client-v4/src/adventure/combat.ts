@@ -1,0 +1,503 @@
+import { createSeededRng } from '../core/clock.ts';
+import { checksum } from '../core/contracts.ts';
+import type { Json } from '../core/contracts.ts';
+import { ADVENTURE_RULES, ENCOUNTERS, ENEMIES, FIELD, HEAVY, OBSTACLES, SPIRITS, TIME_LIMIT, isSpirit } from './content.ts';
+import type { Ability, Action, Encounter, EnemyKind, Point, Shape, SpiritId, Status } from './content.ts';
+
+const ZERO: Point = { x: 0, y: 0 };
+const RIGHT: Point = { x: 1, y: 0 };
+const MAX_STAMINA = 100;
+const REGEN_DELAY = 21;
+const PLAYER_RADIUS = 9;
+const PROJECTILE_SPEED = 8;
+const actions = new Set<string>(['attack', 'heavy', 'skill1', 'skill2', 'ultimate', 'dash', 'parry']);
+
+export type ArenaInput =
+  | { type: 'move' | 'aim'; direction: Point }
+  | { type: 'action'; action: Action }
+  | { type: 'switch'; slot: number };
+
+type Effect = { kind: Status; until: number; strength: number; nextTick: number };
+type Cast = { id: string; action: Action; started: number; ends: number; dir: Point; ability: Ability | null };
+type Fighter = {
+  id: SpiritId; hp: number; energy: number; stamina: number; lastSpend: number;
+  cooldowns: Partial<Record<Action, number>>; shield: Effect | null;
+};
+type Tell = { origin: Point; direction: Point; shape: Shape; range: number; resolves: number; parryable: boolean };
+type Enemy = {
+  id: string; kind: EnemyKind; position: Point; direction: Point; hp: number; phase: number;
+  tell: Tell | null; ready: number; statuses: Effect[]; nextReaction: number;
+};
+type Projectile = {
+  id: string; source: string; position: Point; direction: Point; remaining: number;
+  ability: Ability; action: Action; attack: number;
+};
+export type CombatEvent =
+  | { type: 'cast'; tick: number; id: string; ability: Ability; point: Point }
+  | { type: 'release'; tick: number; id: string; point: Point; dir: Point; ability: Ability }
+  | { type: 'projectile'; tick: number; id: string }
+  | { type: 'hit'; tick: number; id: string; target: string; amount: number; crit: boolean; point: Point }
+  | { type: 'reaction'; tick: number; point: Point; name: string }
+  | { type: 'tell'; tick: number; enemy: string; tell: Tell }
+  | { type: 'phase'; tick: number; enemy: string; phase: number }
+  | { type: 'defense'; tick: number; action: 'dash' | 'parry'; point: Point }
+  | { type: 'switch'; tick: number; id: SpiritId }
+  | { type: 'defeat'; tick: number; target: string; point: Point }
+  | { type: 'wave'; tick: number; wave: number };
+type Outcome = 'won' | 'lost' | 'timeout';
+type Replay = {
+  version: number; seed: number; encounter: Encounter; party: SpiritId[];
+  commands: { tick: number; input: ArenaInput }[]; ticks: number; hash: string;
+};
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+const dot = (a: Point, b: Point) => a.x * b.x + a.y * b.y;
+const plus = (a: Point, b: Point, steps: number): Point => ({ x: a.x + b.x * steps, y: a.y + b.y * steps });
+
+export function direction(vector: Point): Point {
+  const magnitude = Math.hypot(vector.x, vector.y);
+  return magnitude > 0 && Number.isFinite(magnitude)
+    ? { x: vector.x / magnitude, y: vector.y / magnitude } : ZERO;
+}
+
+export function insideShape(origin: Point, aim: Point, shape: Shape, range: number, target: Point, radius = 0) {
+  const span = distance(origin, target);
+  if (shape === 'circle') return span <= range + radius;
+  if (shape === 'cone') return span <= range + radius &&
+    (span <= radius || dot(direction({ x: target.x - origin.x, y: target.y - origin.y }), aim) >= .42);
+  const gap = { x: target.x - origin.x, y: target.y - origin.y };
+  const along = dot(gap, aim);
+  return along >= -radius && along <= range + radius && Math.abs(gap.x * aim.y - gap.y * aim.x) <= radius + 8;
+}
+
+function blocked(position: Point, radius: number) {
+  return OBSTACLES.some(rect => position.x + radius > rect.x && position.x - radius < rect.x + rect.w &&
+    position.y + radius > rect.y && position.y - radius < rect.y + rect.h);
+}
+
+export function moveInside(position: Point, vector: Point, steps: number, radius: number): Point {
+  // Substeps protect thin geometry during dash and keep axis sliding deterministic.
+  const count = Math.max(1, Math.ceil(steps / 4));
+  let x = position.x;
+  let y = position.y;
+  for (let i = 0; i < count; i++) {
+    const nextX = Math.max(FIELD.x1 + radius, Math.min(FIELD.x2 - radius, x + vector.x * steps / count));
+    if (!blocked({ x: nextX, y }, radius)) x = nextX;
+    const nextY = Math.max(FIELD.y1 + radius, Math.min(FIELD.y2 - radius, y + vector.y * steps / count));
+    if (!blocked({ x, y: nextY }, radius)) y = nextY;
+  }
+  return { x, y };
+}
+
+export function covered(from: Point, to: Point, radius = 0) {
+  const steps = Math.ceil(distance(from, to) / 4);
+  for (let i = 1; i <= steps; i++) {
+    if (blocked({ x: from.x + (to.x - from.x) * i / steps, y: from.y + (to.y - from.y) * i / steps }, radius)) return true;
+  }
+  return false;
+}
+
+export function routedDirection(from: Point, to: Point, radius: number): Point {
+  if (!covered(from, to, radius)) return direction({ x: to.x - from.x, y: to.y - from.y });
+  const margin = radius + 3;
+  const corners = OBSTACLES.flatMap(rect => [rect.x - margin, rect.x + rect.w + margin].flatMap(x =>
+    [rect.y - margin, rect.y + rect.h + margin].map(y => ({ x, y }))))
+    .filter(point => point.x >= FIELD.x1 + radius && point.x <= FIELD.x2 - radius &&
+      point.y >= FIELD.y1 + radius && point.y <= FIELD.y2 - radius);
+  let goal = to;
+  if (blocked(goal, radius)) {
+    // The target may be smaller than the actor. Approach the closest reachable corner.
+    goal = [...corners].sort((a, b) => distance(a, to) - distance(b, to))[0] ?? from;
+  }
+  const nodes = [from, goal, ...corners];
+  const cost = nodes.map((_, i) => i === 0 ? 0 : Infinity);
+  const first = nodes.map(() => -1);
+  const visited = new Set<number>();
+  while (visited.size < nodes.length) {
+    let current = -1;
+    for (let i = 0; i < nodes.length; i++) {
+      if (!visited.has(i) && Number.isFinite(cost[i]) && (current < 0 || cost[i]! < cost[current]!)) current = i;
+    }
+    if (current < 0 || current === 1) break;
+    visited.add(current);
+    for (let i = 1; i < nodes.length; i++) {
+      if (i === current || visited.has(i) || covered(nodes[current]!, nodes[i]!, radius)) continue;
+      const next = cost[current]! + distance(nodes[current]!, nodes[i]!);
+      if (next < cost[i]!) { cost[i] = next; first[i] = current === 0 ? i : first[current]!; }
+    }
+  }
+  const next = nodes[first[1]!] ?? goal;
+  return direction({ x: next.x - from.x, y: next.y - from.y });
+}
+
+export class Combat {
+  private readonly party: Fighter[];
+  private readonly seed: number;
+  private readonly encounter: Encounter;
+  private readonly rng: () => number;
+  private readonly records: Replay['commands'] = [];
+  private readonly events: CombatEvent[] = [];
+  private readonly hitIds = new Set<string>();
+  private enemies: Enemy[] = [];
+  private projectiles: Projectile[] = [];
+  private slot = 0;
+  private tick = 0;
+  private wave = 0;
+  private nextWave = 0;
+  private sequence = 0;
+  private position: Point = { x: 98, y: 169 };
+  private aim = RIGHT;
+  private movement = ZERO;
+  private cast: Cast | null = null;
+  private buffer: { action: Action; expires: number } | null = null;
+  private combo = 0;
+  private comboUntil = -1;
+  private result: Outcome | null = null;
+  private damageTaken = 0;
+  private defeated = 0;
+
+  constructor(seed: number, encounter: Encounter, roster: readonly string[]) {
+    if (!Number.isSafeInteger(seed) || seed < 0 || !Object.hasOwn(ENCOUNTERS, encounter)) {
+      throw new Error('Invalid encounter');
+    }
+    const ids = [...new Set(roster.filter(isSpirit))].slice(0, 4);
+    if (!ids.length) ids.push('chr_bunbo_holinh');
+    this.seed = seed;
+    this.encounter = encounter;
+    this.rng = createSeededRng(seed);
+    this.party = ids.map(id => ({ id, hp: SPIRITS[id].maxHp, energy: 0, stamina: MAX_STAMINA,
+      lastSpend: -REGEN_DELAY, cooldowns: {}, shield: null }));
+    this.spawnWave();
+  }
+
+  private get active() { return this.party[this.slot]!; }
+
+  snapshot() {
+    return structuredClone({ tick: this.tick, wave: this.wave, totalWaves: ENCOUNTERS[this.encounter].length,
+      party: this.party, slot: this.slot, position: this.position, aim: this.aim, movement: this.movement,
+      cast: this.cast, enemies: this.enemies, projectiles: this.projectiles, outcome: this.result,
+      defeated: this.defeated, damageTaken: this.damageTaken });
+  }
+
+  drainEvents() { return this.events.splice(0); }
+
+  dispatch(input: ArenaInput) {
+    if (this.result || this.records.length >= 30_000) return false;
+    let accepted = false;
+    if (input.type === 'move' || input.type === 'aim') {
+      const vector = direction(input.direction);
+      const previous = input.type === 'move' ? this.movement : this.aim;
+      accepted = (vector.x !== previous.x || vector.y !== previous.y) &&
+        (input.type === 'move' || vector.x !== 0 || vector.y !== 0);
+      if (accepted && input.type === 'move') {
+        this.movement = vector;
+        if (!this.cast && (vector.x || vector.y)) this.aim = vector;
+      }
+      if (accepted && input.type === 'aim') this.aim = vector;
+    } else if (input.type === 'action' && actions.has(input.action)) {
+      accepted = this.use(input.action);
+    } else if (input.type === 'switch') {
+      accepted = this.switchTo(input.slot);
+    }
+    if (accepted) this.records.push({ tick: this.tick, input: structuredClone(input) });
+    return accepted;
+  }
+
+  advance(ticks: number) {
+    if (!Number.isSafeInteger(ticks) || ticks < 1) return;
+    for (let i = 0; i < ticks && !this.result; i++) this.step();
+  }
+
+  replay(): Replay {
+    return { seed: this.seed, version: ADVENTURE_RULES, encounter: this.encounter, party: this.party.map(fighter => fighter.id),
+      commands: structuredClone(this.records), ticks: this.tick, hash: checksum(this.snapshot() as unknown as Json) };
+  }
+
+  private spawnWave() {
+    const wave = ++this.wave;
+    const formation = ENCOUNTERS[this.encounter][wave - 1]!;
+    this.enemies = formation.map((enemy, index) => ({
+      id: `wave-${wave}-${index}`, kind: enemy.kind, hp: ENEMIES[enemy.kind].hp,
+      position: { x: enemy.x, y: enemy.y }, direction: { x: -1, y: 0 }, statuses: [],
+      phase: 1, tell: null, ready: this.tick + 23 + index * 9, nextReaction: 0,
+    }));
+    this.events.push({ type: 'wave', tick: this.tick, wave });
+  }
+
+  private switchTo(slot: number, forced = false) {
+    if (!Number.isInteger(slot) || slot === this.slot || !this.party[slot] ||
+      this.party[slot].hp <= 0 || (this.cast && !forced)) return false;
+    this.slot = slot;
+    this.cast = this.buffer = null;
+    this.comboUntil = -1;
+    this.events.push({ type: 'switch', tick: this.tick, id: this.active.id });
+    return true;
+  }
+
+  private use(action: Action) {
+    if (this.cast) {
+      const age = this.tick - this.cast.started;
+      const recover = this.cast.ability && age >= this.cast.ability.windup + this.cast.ability.active;
+      if (action === 'dash' && recover && this.active.stamina >= 25 && !(this.active.cooldowns.dash! > this.tick)) {
+        this.cast = this.buffer = null;
+      } else {
+        if (action !== 'attack' || this.cast.ends - this.tick > 4 || this.buffer) return false;
+        this.buffer = { action, expires: this.tick + 4 };
+        return true;
+      }
+    }
+    const fighter = this.active;
+    const spirit = SPIRITS[fighter.id];
+    let ability: Ability | null = null;
+    if (action === 'attack') ability = spirit.basics[this.tick <= this.comboUntil ? this.combo : 0]!;
+    if (action === 'heavy') ability = HEAVY;
+    if (action === 'skill1' || action === 'skill2' || action === 'ultimate') ability = spirit[action];
+    const stamina = action === 'dash' ? 25 : action === 'parry' ? 15 : ability?.stamina ?? 0;
+    const energy = ability?.energy ?? 0;
+    if (fighter.stamina < stamina || fighter.energy < energy || (fighter.cooldowns[action] ?? 0) > this.tick) return false;
+    const cooldown = action === 'dash' ? 15 : action === 'parry' ? 10 : ability?.cooldown ?? 0;
+    if (cooldown) fighter.cooldowns[action] = this.tick + cooldown;
+    if (stamina) { fighter.stamina -= stamina; fighter.lastSpend = this.tick; }
+    fighter.energy -= energy;
+    const duration = ability ? ability.windup + ability.active + ability.recovery : action === 'dash' ? 8 : 7;
+    const id = `cast-${++this.sequence}`;
+    if (action === 'dash' && (this.movement.x || this.movement.y)) this.aim = this.movement;
+    this.cast = { id, action, started: this.tick, ends: this.tick + duration, dir: this.aim, ability };
+    if (action === 'attack') {
+      this.combo = this.tick <= this.comboUntil ? (this.combo + 1) % 3 : 1;
+      this.comboUntil = this.tick + duration + 8;
+    } else if (action !== 'dash') this.comboUntil = -1;
+    if (ability) this.events.push({ type: 'cast', id, tick: this.tick, ability, point: this.position });
+    return true;
+  }
+
+  private step() {
+    this.tick++;
+    for (const fighter of this.party) {
+      if (this.tick - fighter.lastSpend >= REGEN_DELAY) fighter.stamina = Math.min(MAX_STAMINA, fighter.stamina + .5);
+      if (fighter.shield && this.tick >= fighter.shield.until) fighter.shield = null;
+    }
+
+    if (this.cast?.action === 'dash') {
+      this.position = moveInside(this.position, this.cast.dir, 11, PLAYER_RADIUS);
+    } else if (!this.cast && (this.movement.x || this.movement.y)) {
+      this.aim = this.movement;
+      this.position = moveInside(this.position, this.movement, SPIRITS[this.active.id].speed / 30, PLAYER_RADIUS);
+    }
+    if (this.cast) this.stepCast(this.cast);
+    this.moveProjectiles();
+    for (const enemy of this.enemies) if (enemy.hp > 0 && !this.result) this.stepEnemy(enemy);
+
+    if (!this.result && this.enemies.every(enemy => enemy.hp <= 0)) {
+      if (this.wave === ENCOUNTERS[this.encounter].length) this.result = 'won';
+      else if (this.nextWave === 0) this.nextWave = this.tick + 45;
+      else if (this.tick === this.nextWave) { this.nextWave = 0; this.spawnWave(); }
+    }
+    if (!this.result && this.tick >= TIME_LIMIT) this.result = 'timeout';
+  }
+
+  private stepCast(cast: Cast) {
+    const elapsed = this.tick - cast.started;
+    const ability = cast.ability;
+    if (ability && elapsed === ability.windup) {
+      this.events.push({ type: 'release', id: cast.id, tick: this.tick, ability, point: this.position, dir: cast.dir });
+    }
+    if (ability && ability.hits.includes(elapsed)) {
+      const source = this.active;
+      if (ability.heal) source.hp = Math.min(SPIRITS[source.id].maxHp, source.hp + ability.heal);
+      if (ability.status === 'shield') {
+        source.shield = { kind: 'shield', until: this.tick + 110, strength: Math.round(SPIRITS[source.id].maxHp * .30), nextTick: 0 };
+      }
+      if (ability.shape === 'projectile') {
+        const id = `${cast.id}-${elapsed}`;
+        this.projectiles.push({ id, position: this.position, direction: cast.dir, remaining: ability.range,
+          source: source.id, ability, action: cast.action, attack: SPIRITS[source.id].attack });
+        this.events.push({ type: 'projectile', tick: this.tick, id });
+      } else {
+        for (const enemy of this.enemies) {
+          if (enemy.hp > 0 && insideShape(this.position, cast.dir, ability.shape, ability.range, enemy.position,
+            ENEMIES[enemy.kind].size) && !covered(this.position, enemy.position)) {
+            this.hit(enemy, `${cast.id}-${elapsed}`, SPIRITS[source.id].attack, source.id, cast.action, ability);
+          }
+        }
+      }
+    }
+    if (this.tick >= cast.ends) {
+      const buffered = this.buffer;
+      this.cast = this.buffer = null;
+      if (buffered && this.tick <= buffered.expires) this.use(buffered.action);
+    }
+  }
+
+  private moveProjectiles() {
+    const surviving: Projectile[] = [];
+    for (const projectile of this.projectiles) {
+      const travel = Math.min(PROJECTILE_SPEED, projectile.remaining);
+      const next = plus(projectile.position, projectile.direction, travel);
+      if (blocked(next, 0) || covered(projectile.position, next)) continue;
+      const nearby = this.enemies.filter(enemy => enemy.hp > 0 &&
+        insideShape(projectile.position, projectile.direction, 'line', travel, enemy.position, ENEMIES[enemy.kind].size));
+      nearby.sort((a, b) => distance(a.position, projectile.position) - distance(b.position, projectile.position));
+      if (nearby[0] && isSpirit(projectile.source) && !covered(projectile.position, nearby[0].position)) {
+        this.hit(nearby[0], projectile.id, projectile.attack, projectile.source, projectile.action, projectile.ability);
+        continue;
+      }
+      if (projectile.remaining > travel && next.x >= 0 && next.x <= FIELD.w && next.y >= FIELD.y1 && next.y <= FIELD.y2) {
+        surviving.push({ ...projectile, remaining: projectile.remaining - travel, position: next });
+      }
+    }
+    this.projectiles = surviving;
+  }
+
+  private hit(enemy: Enemy, attackId: string, attack: number, source: SpiritId, action: Action, ability: Ability) {
+    const hitId = `${attackId}:${enemy.id}`;
+    if (this.hitIds.has(hitId)) return;
+    this.hitIds.add(hitId);
+    const crit = this.rng() < .12;
+    const marked = enemy.statuses.some(status => status.kind === 'curse');
+    const damage = Math.max(1, Math.floor(attack * ability.power / 10000 * 100 /
+      (100 + ENEMIES[enemy.kind].defense) * (crit ? 1.5 : 1) * (marked ? 1.12 : 1)));
+    this.damage(enemy, hitId, damage, crit);
+    const fighter = this.party.find(member => member.id === source)!;
+    if (action === 'attack') fighter.energy = Math.min(100, fighter.energy + 8);
+    if (enemy.hp > 0 && ability.status && ability.status !== 'shield') this.status(enemy, source, ability.status, hitId);
+    if (action === 'heavy' && enemy.tell?.parryable && enemy.kind !== 'boss') {
+      enemy.tell = null;
+      enemy.ready = this.tick + 16;
+    }
+  }
+
+  private status(enemy: Enemy, source: SpiritId, kind: Status, hitId: string) {
+    const element = SPIRITS[source].element;
+    const reactions: [Status, boolean, string, number][] = [
+      ['wet', element === 'fire', 'Hóa hơi', 11],
+      ['burn', element === 'water', 'Hóa hơi', 11],
+      ['wet', element === 'wood', 'Nảy mầm', 8],
+      ['root', element === 'fire', 'Thiêu đốt', 10],
+      ['curse', element === 'light', 'Nhật thực', 14],
+    ];
+    const reaction = this.tick >= enemy.nextReaction
+      ? reactions.find(([consume, compatible]) => compatible && enemy.statuses.some(status => status.kind === consume))
+      : undefined;
+    if (reaction) {
+      enemy.statuses = enemy.statuses.filter(status => status.kind !== reaction[0]);
+      enemy.nextReaction = this.tick + 30;
+      this.events.push({ type: 'reaction', point: enemy.position, tick: this.tick, name: reaction[2] });
+      this.damage(enemy, `${hitId}:reaction`, reaction[3], false);
+    }
+    if (!enemy.hp) return;
+    const previous = enemy.statuses.find(status => status.kind === kind);
+    const duration = kind === 'root' ? (enemy.kind === 'boss' ? 8 : 26) : 90;
+    const effect: Effect = { kind, until: this.tick + duration, nextTick: previous?.nextTick ?? this.tick + 30,
+      strength: kind === 'burn' ? Math.min(3, (previous?.strength ?? 0) + 1) : 1 };
+    enemy.statuses = [...enemy.statuses.filter(status => status.kind !== kind), effect];
+  }
+
+  private damage(enemy: Enemy, id: string, amount: number, crit: boolean) {
+    if (!enemy.hp) return;
+    const inflicted = Math.min(enemy.hp, amount);
+    enemy.hp -= inflicted;
+    this.events.push({ type: 'hit', target: enemy.id, id, tick: this.tick, amount: inflicted, crit, point: enemy.position });
+    if (!enemy.hp) {
+      this.defeated++;
+      enemy.tell = null;
+      this.events.push({ type: 'defeat', tick: this.tick, target: enemy.id, point: enemy.position });
+    }
+  }
+
+  private stepEnemy(enemy: Enemy) {
+    for (const status of enemy.statuses) {
+      if (status.kind === 'burn' && status.nextTick === this.tick && this.tick <= status.until) {
+        status.nextTick += 30;
+        this.damage(enemy, `burn-${enemy.id}-${this.tick}`, status.strength * 3, false);
+      }
+    }
+    if (!enemy.hp) return;
+    enemy.statuses = enemy.statuses.filter(status => this.tick < status.until);
+    const spec = ENEMIES[enemy.kind];
+    const thresholds = [.7, .3];
+    if (enemy.kind === 'boss' && enemy.phase < 3 && enemy.hp <= thresholds[enemy.phase - 1]! * spec.hp) {
+      enemy.phase++;
+      this.events.push({ type: 'phase', tick: this.tick, enemy: enemy.id, phase: enemy.phase });
+    }
+    if (enemy.tell) {
+      if (this.tick === enemy.tell.resolves) this.enemyStrike(enemy, enemy.tell);
+      return;
+    }
+    const toward = direction({ x: this.position.x - enemy.position.x, y: this.position.y - enemy.position.y });
+    enemy.direction = toward;
+    const gap = distance(this.position, enemy.position);
+    if (gap <= spec.range && !covered(enemy.position, this.position)) {
+      if (this.tick < enemy.ready) return;
+      const circle = enemy.kind === 'boss' && enemy.phase >= 2;
+      const tell: Tell = {
+        origin: circle ? { ...this.position } : { ...enemy.position }, direction: toward,
+        shape: circle ? 'circle' : enemy.kind === 'pepper' ? 'line' : 'cone',
+        range: circle ? (enemy.phase === 3 ? 45 : 34) : spec.range + 6,
+        resolves: this.tick + (enemy.kind === 'boss' ? 25 : 19),
+        parryable: !circle,
+      };
+      enemy.tell = tell;
+      this.events.push({ type: 'tell', tick: this.tick, enemy: enemy.id, tell });
+      return;
+    }
+    if (enemy.statuses.some(status => status.kind === 'root')) return;
+    const speed = (spec.speed + (enemy.phase - 1) * 6) / 30;
+    const route = routedDirection(enemy.position, this.position, spec.size);
+    enemy.position = moveInside(enemy.position, route, speed, spec.size);
+  }
+
+  private enemyStrike(enemy: Enemy, tell: Tell) {
+    enemy.tell = null;
+    enemy.ready = this.tick + (enemy.kind === 'boss' ? 29 : 38);
+    if (!insideShape(tell.origin, tell.direction, tell.shape, tell.range, this.position, PLAYER_RADIUS) ||
+      (tell.shape !== 'circle' && covered(tell.origin, this.position))) return;
+    const age = this.cast ? this.tick - this.cast.started : 99;
+    if (this.cast?.action === 'dash' && age <= 5) {
+      this.events.push({ type: 'defense', tick: this.tick, action: 'dash', point: this.position });
+      return;
+    }
+    if (this.cast?.action === 'parry' && age <= 4 && tell.parryable) {
+      enemy.ready = this.tick + 12;
+      this.events.push({ type: 'defense', tick: this.tick, action: 'parry', point: this.position });
+      return;
+    }
+    const fighter = this.active;
+    let amount = Math.max(1, Math.floor((ENEMIES[enemy.kind].attack + (enemy.phase - 1) * 5) *
+      100 / (100 + SPIRITS[fighter.id].defense)));
+    if (fighter.shield) {
+      const absorbed = Math.min(amount, fighter.shield.strength);
+      fighter.shield.strength -= absorbed;
+      amount -= absorbed;
+      if (fighter.shield.strength <= 0) fighter.shield = null;
+    }
+    const inflicted = Math.min(fighter.hp, amount);
+    fighter.hp -= inflicted;
+    this.damageTaken += inflicted;
+    fighter.energy = Math.min(100, fighter.energy + 3);
+    this.events.push({ type: 'hit', target: fighter.id, id: `${enemy.id}:${this.tick}`,
+      tick: this.tick, amount: inflicted, crit: false, point: this.position });
+    if (fighter.hp > 0) return;
+    this.events.push({ type: 'defeat', tick: this.tick, target: fighter.id, point: this.position });
+    const next = this.party.findIndex(member => member.hp > 0);
+    if (next < 0) this.result = 'lost';
+    else this.switchTo(next, true);
+  }
+}
+
+export function replayCombat(log: Replay) {
+  if (log.version !== ADVENTURE_RULES || !Number.isSafeInteger(log.ticks) || log.ticks > TIME_LIMIT || log.ticks < 0) {
+    throw new Error('Unsupported combat replay');
+  }
+  const battle = new Combat(log.seed, log.encounter, log.party);
+  let tick = 0;
+  for (const command of log.commands) {
+    if (command.tick < tick || command.tick > log.ticks) throw new Error('Invalid command order');
+    battle.advance(command.tick - tick);
+    if (!battle.dispatch(command.input)) throw new Error('Rejected replay command');
+    tick = command.tick;
+  }
+  battle.advance(log.ticks - tick);
+  if (battle.replay().hash !== log.hash) throw new Error('Replay result mismatch');
+  return battle;
+}

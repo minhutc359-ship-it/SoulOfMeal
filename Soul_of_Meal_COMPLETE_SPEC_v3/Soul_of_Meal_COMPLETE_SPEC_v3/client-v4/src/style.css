@@ -8,7 +8,7 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; }
-main {
+#game {
   --scene-art: url('../../client/assets/original/scenes/title.webp');
   display: grid;
   align-items: center;
@@ -18,7 +18,7 @@ main {
     max(env(safe-area-inset-bottom), 1.25rem) max(env(safe-area-inset-left), 5vw);
   background: linear-gradient(90deg, #1b120cd6 0%, #21170c9c 40%, transparent 82%), var(--scene-art) 60% center / cover;
 }
-main[data-scene='village'] {
+#game[data-scene='village'] {
   --scene-art: url('../../client/assets/original/scenes/village.webp');
 }
 .panel, dialog {
@@ -56,6 +56,6 @@ dt { color: #f3d6ad; }
 dd { margin: .2rem 0 0; font-size: 1.25rem; font-weight: 680; }
 #feedback { padding: .65rem .85rem; border-left: 2px solid #eab875; background: #39291d; }
 @media (max-width: 42rem) {
-  main { align-items: end; justify-items: center; background-position: 67% center; }
+  #game { align-items: end; justify-items: center; background-position: 67% center; }
   .panel { margin-top: 24svh; }
 }

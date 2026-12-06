@@ -134,7 +134,8 @@
       "priority": "P0",
       "status": "PARTIAL",
       "evidence": [
-        "Existing Bún Bò sprite mask and upstream act hints in FX Studio. Presentation retiming tests preserve simulation ticks. Combat-scene event binding, reviewed poses and replay evidence pending."
+        "Existing Bún Bò sprite mask and upstream act hints in FX Studio. Presentation retiming tests preserve simulation ticks. Combat-scene event binding, reviewed poses and replay evidence pending.",
+        "The V4 arena binds release and hit events to PixelFX layers and starter sprite masks. Simulation replay verifies hit authority. Full animation-timing polish remains open."
       ]
     },
     {
@@ -149,7 +150,8 @@
       "priority": "P0",
       "status": "PARTIAL",
       "evidence": [
-        "Low/high limits, critical cue priority and reduced-motion/flash controls in FX bridge and developer preview. Stress unit test passed. Target-device and gameplay tell evidence pending."
+        "Low/high limits, critical cue priority and reduced-motion/flash controls in FX bridge and developer preview. Stress unit test passed. Target-device and gameplay tell evidence pending.",
+        "Arena warning geometry is independent of the VFX pool and decorative effects respect reduced motion. Device QA remains open."
       ]
     },
     {
@@ -162,8 +164,10 @@
         "M1-05"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "V4 reuses the original V3.2 Bún Bò atlas for preview. Required V4 clips and human art review remain open."
+      ]
     },
     {
       "id": "M2-02",
@@ -175,8 +179,10 @@
         "M2-01"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Keyboard and touch movement, pointer aim, blur cleanup, obstacle collision and route fixtures are available. Hardware responsiveness remains pending."
+      ]
     },
     {
       "id": "M2-03",
@@ -188,8 +194,10 @@
         "M2-02"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Combos, recovery buffer, cooldowns, heavy, dash and parry are available in the arena. Complete phase/cancel tuning remains open."
+      ]
     },
     {
       "id": "M2-04",
@@ -201,8 +209,10 @@
         "M2-03"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Projectiles, shape hits, burn/root/wet/curse/shield, reactions and replay/duplicate-hit tests. Additional status interactions and actor polish remain open."
+      ]
     },
     {
       "id": "M2-05",
@@ -214,8 +224,10 @@
         "M2-04"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Two enemy types and Nấm Vương with phase tells and fixture win/loss. Authored boss poses and encounter tuning remain open."
+      ]
     },
     {
       "id": "M2-06",
@@ -227,8 +239,10 @@
         "M2-05"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Five starter kits, selection and party switch run in the preview. Tests verify effect references. Final sprite review is pending."
+      ]
     },
     {
       "id": "M3-01",
@@ -240,8 +254,10 @@
         "M2-06"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Two walkable areas with authored interaction nodes and existing backdrop/sprites. Tile collision, weather and art review remain open."
+      ]
     },
     {
       "id": "M3-02",
@@ -253,8 +269,10 @@
         "M3-01"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Browser walkthrough reaches the forest fight and reloads its checkpoint. Deterministic fixture completes the sequence through its validated rewards. Full cinematic and content polish pending."
+      ]
     },
     {
       "id": "M3-03",
@@ -266,8 +284,10 @@
         "M3-02"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Chapter I records Diệp Nhi bond, preserves ownership and supports one-time recipe and bond progression. T1→T2 evolution is pending."
+      ]
     },
     {
       "id": "M3-04",
@@ -279,8 +299,10 @@
         "M3-03"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Hub admits story, practice and festival. Rewarded festival is locked with a reason before the chapter is complete. Building UX and profile settings remain open."
+      ]
     },
     {
       "id": "M4-01",
@@ -292,8 +314,10 @@
         "M3-04"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Playable five-wave defense with five roles, upgrades, selling, two difficulties, gate failure and persistent receipts. Local tests cover victory, loss and placement."
+      ]
     },
     {
       "id": "M4-02",
@@ -305,8 +329,10 @@
         "M4-01"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Playable three-ball Hỏa Linh table with seeded physics, plunger, flippers, combo and pause. Local tests cover repeatability, drains and desktop/touch controls."
+      ]
     },
     {
       "id": "M4-03",
@@ -318,8 +344,10 @@
         "M4-02"
       ],
       "priority": "P0",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Shared inventory, profile and daily receipt caps are exercised by storage tests. Device acceptance and economy tuning remain open."
+      ]
     },
     {
       "id": "M5-01",
