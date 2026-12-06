@@ -21,6 +21,10 @@ Mở [http://localhost:4173/client/](http://localhost:4173/client/).
 
 - [Chạy tài khoản và lưu trên máy chủ](Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/server/README.md)
 
+## Remake V4
+
+Client V4 có màn hình hồ sơ và FX Studio chạy riêng ở cổng 4174. Xem [lệnh chạy V4](Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4/README.md) và [tiến độ theo đặc tả](docs/v4/10_HANDOFF.md).
+
 ## Production trên Vercel
 
 Project `soul-of-meal` dùng GitHub `minhutc359-ship-it/SoulOfMeal`, Production Branch `main` và Node.js 24.x. Giữ Root Directory ở gốc repository để Vercel đọc `vercel.json` và lấy dữ liệu `examples/` khi build. Mỗi push vào `main` cần xuất hiện trong Deployments với môi trường **Production** và đúng SHA GitHub. Địa chỉ chơi là [soul-of-meal.vercel.app/client/](https://soul-of-meal.vercel.app/client/).
