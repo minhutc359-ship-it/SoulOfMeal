@@ -141,6 +141,10 @@ dd { margin: .2rem 0 0; font-size: 1.25rem; font-weight: 680; }
 #hub-actions #enter-village-life { --menu-art: url('../../client/assets/original/scenes/village_kitchen.webp'); }
 #hub-actions #enter-festival { --menu-art: url('../../client/assets/original/scenes/caldera.webp'); }
 #hub-actions #enter-practice { --menu-art: url('../../client/assets/original/scenes/arena.webp'); }
+#hub-actions #enter-boss {
+  --menu-art: url('../../client/assets/original/scenes/forest.webp');
+  grid-column: 1 / -1;
+}
 #hub-actions #back-to-title {
   min-height: 44px;
   grid-column: 1 / -1;

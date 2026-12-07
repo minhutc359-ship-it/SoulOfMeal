@@ -33,17 +33,32 @@ export class RewardService {
   finish(id: string, rulesVersion: number, outcome: JsonObject) {
     if (!isId(id) || !isJsonObject(outcome)) throw new Error('Invalid outcome');
     const snapshot = structuredClone(outcome);
-    const resultHash = checksum(snapshot);
     return this.saves.transact(draft => {
-      const attempt = draft.attempts[id];
-      if (!attempt || attempt.rulesVersion !== rulesVersion) throw new Error('Unknown attempt or rules version');
-      if (attempt.status === 'finished') {
-        if (attempt.resultHash !== resultHash) throw new Error('Attempt already finished with a different outcome');
-        return { changed: false, value: resultHash };
-      }
-      Object.assign(attempt, { status: 'finished', outcome: snapshot, resultHash });
-      return { changed: true, value: resultHash };
+      const { changed, claim } = this.finishAttempt(draft, id, rulesVersion, snapshot);
+      return { changed, value: claim.outcomeHash };
     });
+  }
+
+  finishAndGrant(id: string, rulesVersion: number, outcome: JsonObject) {
+    if (!isId(id) || !isJsonObject(outcome)) throw new Error('Invalid outcome');
+    const snapshot = structuredClone(outcome);
+    return this.saves.transact(draft => {
+      const { claim } = this.finishAttempt(draft, id, rulesVersion, snapshot);
+      return this.claim(draft, claim);
+    });
+  }
+
+  private finishAttempt(draft: Save, id: string, rulesVersion: number, outcome: JsonObject) {
+    const attempt = draft.attempts[id];
+    if (!attempt || attempt.rulesVersion !== rulesVersion) throw new Error('Unknown attempt or rules version');
+    const outcomeHash = checksum(outcome);
+    const claim = { attemptId: id, rewardTableId: attempt.rewardTableId, rulesVersion, outcomeHash };
+    if (attempt.status === 'finished') {
+      if (attempt.resultHash !== outcomeHash) throw new Error('Attempt already finished with a different outcome');
+      return { changed: false, claim };
+    }
+    Object.assign(attempt, { status: 'finished', outcome, resultHash: outcomeHash });
+    return { changed: true, claim };
   }
 
   abandon(id: string) {
@@ -55,24 +70,26 @@ export class RewardService {
     });
   }
 
-  grantReward({ attemptId, rewardTableId, rulesVersion, outcomeHash }: Claim): Promise<Receipt> {
-    if (!isId(attemptId) || !isId(rewardTableId)) throw new Error('Invalid receipt request');
-    return this.saves.transact(draft => {
-      const attempt = draft.attempts[attemptId];
-      if (!attempt || attempt.status !== 'finished' || !attempt.outcome ||
-          attempt.rulesVersion !== rulesVersion || attempt.rewardTableId !== rewardTableId ||
-          attempt.resultHash !== outcomeHash) throw new Error('Reward does not match the finished attempt');
-      const key = `${attemptId}:${rewardTableId}`;
-      const existing = draft.ledger[key];
-      if (existing) return { changed: false, value: existing };
-      const table = this.tables.get(rewardTableId);
-      if (!table) throw new Error('Reward table unavailable');
-      const lines = structuredClone([...table(structuredClone(attempt.outcome), draft)]);
-      if (!lines.every(isRewardLine)) throw new Error('Invalid reward table result');
-      applyRewardLines(draft, lines);
-      const receipt = { attemptId, rewardTableId, rulesVersion, outcomeHash, lines };
-      draft.ledger[key] = receipt;
-      return { changed: true, value: receipt };
-    });
+  grantReward(claim: Claim): Promise<Receipt> {
+    if (!isId(claim.attemptId) || !isId(claim.rewardTableId)) throw new Error('Invalid receipt request');
+    return this.saves.transact(draft => this.claim(draft, claim));
+  }
+
+  private claim(draft: Save, { attemptId, rewardTableId, rulesVersion, outcomeHash }: Claim) {
+    const attempt = draft.attempts[attemptId];
+    if (!attempt || attempt.status !== 'finished' || !attempt.outcome ||
+        attempt.rulesVersion !== rulesVersion || attempt.rewardTableId !== rewardTableId ||
+        attempt.resultHash !== outcomeHash) throw new Error('Reward does not match the finished attempt');
+    const key = `${attemptId}:${rewardTableId}`;
+    const existing = draft.ledger[key];
+    if (existing) return { changed: false, value: existing };
+    const table = this.tables.get(rewardTableId);
+    if (!table) throw new Error('Reward table unavailable');
+    const lines = structuredClone([...table(structuredClone(attempt.outcome), draft)]);
+    if (!lines.every(isRewardLine)) throw new Error('Invalid reward table result');
+    applyRewardLines(draft, lines);
+    const receipt = { attemptId, rewardTableId, rulesVersion, outcomeHash, lines };
+    draft.ledger[key] = receipt;
+    return { changed: true, value: receipt };
   }
 }

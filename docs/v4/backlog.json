@@ -434,8 +434,12 @@
         "M5-05"
       ],
       "priority": "P1",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Playable Preview slice with two bosses, three difficulties, phase guard, verified replay playback, local best score, and separate first-clear and daily receipts.",
+        "Fixtures cover all six clears, loss, timeout, phase invulnerability, retries, abandoned attempts, save rollback, and reload. Chromium covers the lobby and replay on desktop and mobile emulation.",
+        "Difficulty and reward balance remain PROPOSED. Original prototype sprites and physical-device acceptance still need review."
+      ]
     },
     {
       "id": "M6-02",

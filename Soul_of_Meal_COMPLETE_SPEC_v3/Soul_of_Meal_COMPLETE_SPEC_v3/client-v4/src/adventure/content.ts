@@ -110,6 +110,7 @@ export const ADVENTURE_RULES = 2;
 export const TIME_LIMIT = 30 * 180;
 
 export const ENCOUNTERS = {
+  challenge: [[{ kind: 'boss', x: 359, y: 151 }]],
   training: [[{ kind: 'mushroom', x: 329, y: 155 }], [{ kind: 'pepper', x: 338, y: 180 }]],
   forest: [[{ kind: 'mushroom', x: 325, y: 155 }, { kind: 'pepper', x: 361, y: 200 }],
     [{ kind: 'boss', x: 361, y: 153 }]],

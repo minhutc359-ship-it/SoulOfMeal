@@ -8,9 +8,7 @@ const DAILY_CAP = 3;
 export type ArcadeMode = 'defense' | 'pinball';
 export const ARCADE_RULES = 1;
 
-export function localDay(date = new Date()) {
-  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
-}
+export { localDay } from '../core/clock.ts';
 
 function payout(mode: ArcadeMode, result: Readonly<JsonObject>, draft: Save): readonly RewardLine[] {
   if (result.practice !== false || stage(draft) !== 'completed' || !isCount(result.day)) return [];

@@ -1,3 +1,5 @@
+import { CHALLENGE_BOSSES } from './challenge-content.ts';
+import type { Challenge } from './challenge-content.ts';
 import { drawSprite, imageAsset, loadSprites, artwork } from './art.ts';
 import { ENEMIES, FIELD, OBSTACLES, SPIRITS } from './content.ts';
 import type { Ability, Point, Shape, SpiritId } from './content.ts';
@@ -70,7 +72,9 @@ function shadow(ctx: CanvasRenderingContext2D, position: Point, size: number) {
   ctx.fill();
 }
 
-export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], forest: boolean, reduced: boolean) {
+export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], forest: boolean, reduced: boolean,
+  challenge?: Challenge) {
+  const bossSprite = challenge ? CHALLENGE_BOSSES[challenge.boss].sprite : 'mushroom';
   const context = canvas.getContext('2d', { alpha: false });
   if (!context) throw new Error('Canvas unavailable');
   const [backdrop, sprites] = await Promise.all([
@@ -171,11 +175,20 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], fore
             const hitAge = state.tick - (hurt.get(enemy.id) ?? -100);
             const mode = enemy.hp <= 0 ? 'defeat' : enemy.tell ? 'attack_a' : hitAge < 6 ? 'hit' : 'walk';
             shadow(ctx, enemy.position, boss ? 21 : 11);
-            drawSprite(ctx, sprites.get(boss ? 'mushroom' : enemy.kind)!, mode, reduced ? 0 :
+            drawSprite(ctx, sprites.get(boss ? bossSprite : enemy.kind)!, mode, reduced ? 0 :
               enemy.hp <= 0 ? state.tick - (down.get(enemy.id) ?? state.tick) : state.tick, enemy.position.x,
             enemy.position.y, enemy.direction.x, boss ? 96 : 53);
+            const guarded = state.tick < (enemy.guardUntil ?? 0);
+            if (guarded) {
+              ctx.beginPath();
+              ctx.ellipse(enemy.position.x, enemy.position.y - 31, 31, 38, 0, 0, Math.PI * 2);
+              ctx.strokeStyle = '#f9e7a6';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.lineWidth = 1;
+            }
             if (enemy.hp > 0) healthBar(ctx, enemy.position.x, enemy.position.y - (boss ? 72 : 44),
-              enemy.hp / ENEMIES[enemy.kind].hp, boss ? 54 : 28, '#ec846a');
+              enemy.hp / (enemy.maxHp ?? ENEMIES[enemy.kind].hp), boss ? 54 : 28, guarded ? '#f9e7a6' : '#ec846a');
           },
         })),
       ];

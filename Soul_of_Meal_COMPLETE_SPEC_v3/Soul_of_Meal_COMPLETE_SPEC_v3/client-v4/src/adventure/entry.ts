@@ -7,7 +7,7 @@ import type { Area } from './world.ts';
 import './play.css';
 import './field.css';
 
-export function mountAdventure(host: HTMLElement, saves: SaveStore, practice: boolean, onExit: (save: Save) => void) {
+export function mountAdventure(host: HTMLElement, saves: SaveStore, initial: 'village' | 'training' | 'challenge', onExit: (save: Save) => void) {
   let dispose: (() => void) | undefined;
   const replace = (mount: () => () => void) => {
     dispose?.();
@@ -27,8 +27,8 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, practice: bo
     replace(() => openArena(host, saves, encounter, back));
   }
 
-  if (practice) challenge('training', exit);
-  else walk('village');
+  if (initial === 'village') walk('village');
+  else challenge(initial, exit);
   return () => {
     dispose?.();
     host.replaceChildren();

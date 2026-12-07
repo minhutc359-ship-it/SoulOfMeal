@@ -473,3 +473,66 @@ button:has(.action-cooldown:not(:empty)) .action-icon { opacity: .33; }
   .arena-objective > div { padding-inline: .43rem; }
   #arena-wave { margin-right: .4rem; }
 }
+
+.boss-config {
+  min-width: 0;
+  margin: 0 0 .85rem;
+  padding: .6rem .7rem;
+  background: #17271de8;
+  border: 1px solid var(--line);
+}
+.boss-config legend { padding: 0 .35rem; color: var(--gold); font: 700 .9rem Georgia, serif; }
+.boss-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.boss-settings > div, .replay-controls label { display: grid; gap: .22rem; }
+.boss-settings label, .replay-controls label {
+  color: var(--gold);
+  font-size: .78rem;
+}
+.boss-settings select, .replay-controls select {
+  width: 100%;
+  min-height: 44px;
+  padding: .4rem .45rem;
+  color: #fff3da;
+  font: inherit;
+  font-size: .9rem;
+  border: 1px solid var(--line);
+  background: #27392d;
+  border-radius: 4px;
+}
+.boss-config p { margin: .4rem 0 0; font-size: .77rem; }
+.boss-ranked { display: flex; align-items: center; gap: .42rem; min-height: 44px; font-size: .82rem; }
+.boss-ranked input { accent-color: #efcb81; }
+.boss-config #boss-rules { margin-top: 0; }
+#boss-record, #boss-first-receipt { color: #ffe1a0; }
+#arena-boss-tip { display: block; max-width: 150px; margin: .25rem auto 0; font-size: .68rem; white-space: normal; }
+#arena-boss[data-guard] i { background: #ffe4a1; }
+.replay-dialog {
+  width: min(92vw, 626px);
+  max-height: calc(100dvh - 16px);
+  padding: clamp(.65rem, 2vw, 1rem);
+  overflow: auto;
+  color: #fff2da;
+  border-color: var(--line);
+  background: #17251e;
+}
+.replay-dialog canvas {
+  display: block;
+  width: min(100%, 105dvh);
+  height: auto;
+  margin-inline: auto;
+  border: 1px solid var(--line);
+  image-rendering: pixelated;
+}
+.replay-dialog progress { width: 100%; accent-color: #e9c681; }
+.replay-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: .55rem; }
+.replay-top h3 { margin: 0; font: 700 clamp(1rem, 4vw, 1.45rem) Georgia, serif; color: var(--gold); }
+.replay-controls { display: flex; flex-wrap: wrap; align-items: end; gap: .4rem; }
+.replay-controls button, .replay-top button { padding-inline: .55rem; font-size: .8rem; }
+#replay-status { margin: .4rem 0 0; font-size: .78rem; }
+@media (orientation: portrait) and (max-width: 480px) {
+  #arena-lobby:has(#boss-lobby) #arena-roster {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #arena-lobby:has(#boss-lobby) #arena-roster label { gap: .24rem; font-size: .77rem; }
+  #arena-lobby:has(#boss-lobby) #arena-roster img { width: 30px; }
+}

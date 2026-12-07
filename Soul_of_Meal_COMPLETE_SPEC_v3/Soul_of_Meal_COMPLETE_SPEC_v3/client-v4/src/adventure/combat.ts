@@ -1,5 +1,8 @@
 import { createSeededRng } from '../core/clock.ts';
 import { checksum, isCount, isRecord } from '../core/contracts.ts';
+import { CHALLENGE_BOSSES, CHALLENGE_LEVELS, CHALLENGE_RULES, PHASE_GUARD_TICKS,
+  PHASE_THRESHOLDS, challengeHp, challengeTicks, isChallenge } from './challenge-content.ts';
+import type { Challenge } from './challenge-content.ts';
 import type { Json } from '../core/contracts.ts';
 import { ADVENTURE_RULES, ENCOUNTERS, ENEMIES, FIELD, HEAVY, OBSTACLES, SPIRITS, TIME_LIMIT, isSpirit } from './content.ts';
 import type { Ability, Action, Encounter, EnemyKind, Point, Shape, SpiritId, Status } from './content.ts';
@@ -27,6 +30,7 @@ type Tell = { origin: Point; direction: Point; shape: Shape; range: number; reso
 type Enemy = {
   id: string; kind: EnemyKind; position: Point; direction: Point; hp: number; phase: number;
   tell: Tell | null; ready: number; statuses: Effect[]; nextReaction: number;
+  maxHp?: number; guardUntil?: number; strikes?: number;
 };
 type Projectile = {
   id: string; source: string; position: Point; direction: Point; remaining: number;
@@ -46,7 +50,8 @@ export type CombatEvent =
   | { type: 'wave'; tick: number; wave: number };
 type Outcome = 'won' | 'lost' | 'timeout';
 export type CombatLoadout = Record<string, { hp: number; energy: number; attack: number; defense: number; rank: number }>;
-type Replay = {
+export type Replay = {
+  challenge?: Challenge;
   loadout?: CombatLoadout;
   version: number; seed: number; encounter: Encounter; party: SpiritId[];
   commands: { tick: number; input: ArenaInput }[]; ticks: number; hash: string;
@@ -139,6 +144,8 @@ export class Combat {
   private readonly rng: () => number;
   private readonly loadout: CombatLoadout;
   private readonly rulesVersion: number;
+  private readonly challenge?: Challenge;
+  readonly timeLimit: number;
   private readonly records: Replay['commands'] = [];
   private readonly events: CombatEvent[] = [];
   private readonly hitIds = new Set<string>();
@@ -161,10 +168,17 @@ export class Combat {
   private defeated = 0;
 
   constructor(seed: number, encounter: Encounter, roster: readonly string[], loadout: CombatLoadout = {},
-    rulesVersion = ADVENTURE_RULES) {
+    rulesVersion = ADVENTURE_RULES, challenge?: Challenge) {
     if (!Number.isSafeInteger(seed) || seed < 0 || !Object.hasOwn(ENCOUNTERS, encounter)) {
       throw new Error('Invalid encounter');
     }
+    if (encounter === 'challenge'
+      ? !isChallenge(challenge) || rulesVersion !== CHALLENGE_RULES || Object.keys(loadout).length > 0
+      : challenge !== undefined || (rulesVersion !== ADVENTURE_RULES && rulesVersion !== 1)) {
+      throw new Error('Invalid encounter rules');
+    }
+    this.challenge = challenge ? { boss: challenge.boss, difficulty: challenge.difficulty } : undefined;
+    this.timeLimit = challenge ? challengeTicks(challenge) : TIME_LIMIT;
     const ids = [...new Set(roster.filter(isSpirit))].slice(0, 4);
     if (!ids.length) ids.push('chr_bunbo_holinh');
     this.seed = seed;
@@ -221,6 +235,7 @@ export class Combat {
 
   replay(): Replay {
     return { seed: this.seed, version: this.rulesVersion,
+      ...(this.challenge ? { challenge: { ...this.challenge } } : {}),
       ...(Object.keys(this.loadout).length ? { loadout: structuredClone(this.loadout) } : {}), encounter: this.encounter, party: this.party.map(fighter => fighter.id),
       commands: structuredClone(this.records), ticks: this.tick, hash: checksum(this.snapshot() as unknown as Json) };
   }
@@ -228,8 +243,10 @@ export class Combat {
   private spawnWave() {
     const wave = ++this.wave;
     const formation = ENCOUNTERS[this.encounter][wave - 1]!;
+    const hp = this.challenge ? challengeHp(this.challenge) : undefined;
     this.enemies = formation.map((enemy, index) => ({
-      id: `wave-${wave}-${index}`, kind: enemy.kind, hp: ENEMIES[enemy.kind].hp,
+      id: `wave-${wave}-${index}`, kind: enemy.kind, hp: hp ?? ENEMIES[enemy.kind].hp,
+      ...(hp === undefined ? {} : { maxHp: hp, strikes: 0 }),
       position: { x: enemy.x, y: enemy.y }, direction: { x: -1, y: 0 }, statuses: [],
       phase: 1, tell: null, ready: this.tick + 23 + index * 9, nextReaction: 0,
     }));
@@ -309,7 +326,7 @@ export class Combat {
       else if (this.nextWave === 0) this.nextWave = this.tick + 45;
       else if (this.tick === this.nextWave) { this.nextWave = 0; this.spawnWave(); }
     }
-    if (!this.result && this.tick >= TIME_LIMIT) this.result = 'timeout';
+    if (!this.result && this.tick >= this.timeLimit) this.result = 'timeout';
   }
 
   private stepCast(cast: Cast) {
@@ -377,10 +394,10 @@ export class Combat {
       ? 1 + ((this.loadout[source]?.rank ?? 1) - 1) * .075 : 1;
     const damage = Math.max(1, Math.floor(attack * ability.power / 10000 * 100 * rankScale /
       (100 + ENEMIES[enemy.kind].defense) * (crit ? 1.5 : 1) * (marked ? 1.12 : 1)));
-    this.damage(enemy, hitId, damage, crit);
+    if (!this.damage(enemy, hitId, damage, crit)) return;
     const fighter = this.party.find(member => member.id === source)!;
     if (action === 'attack') fighter.energy = Math.min(100, fighter.energy + 8);
-    if (enemy.hp > 0 && ability.status && ability.status !== 'shield') this.status(enemy, source, ability.status, hitId);
+    if (enemy.hp > 0 && this.tick >= (enemy.guardUntil ?? 0) && ability.status && ability.status !== 'shield') this.status(enemy, source, ability.status, hitId);
     if (action === 'heavy' && enemy.tell?.parryable && enemy.kind !== 'boss') {
       enemy.tell = null;
       enemy.ready = this.tick + 16;
@@ -405,7 +422,7 @@ export class Combat {
       this.events.push({ type: 'reaction', point: enemy.position, tick: this.tick, name: reaction[2] });
       this.damage(enemy, `${hitId}:reaction`, reaction[3], false);
     }
-    if (!enemy.hp) return;
+    if (!enemy.hp || this.tick < (enemy.guardUntil ?? 0)) return;
     const previous = enemy.statuses.find(status => status.kind === kind);
     const duration = kind === 'root' ? (enemy.kind === 'boss' ? 8 : 26) : 90;
     const effect: Effect = { kind, until: this.tick + duration, nextTick: previous?.nextTick ?? this.tick + 30,
@@ -414,15 +431,28 @@ export class Combat {
   }
 
   private damage(enemy: Enemy, id: string, amount: number, crit: boolean) {
-    if (!enemy.hp) return;
-    const inflicted = Math.min(enemy.hp, amount);
+    if (!enemy.hp) return false;
+    const guarded = this.tick < (enemy.guardUntil ?? 0);
+    const threshold = enemy.maxHp && PHASE_THRESHOLDS[enemy.phase - 1];
+    const floor = threshold ? Math.ceil(enemy.maxHp! * threshold) : 0;
+    const inflicted = guarded ? 0 : Math.min(enemy.hp - floor, amount);
     enemy.hp -= inflicted;
-    this.events.push({ type: 'hit', target: enemy.id, id, tick: this.tick, amount: inflicted, crit, point: enemy.position });
+    this.events.push({ type: 'hit', target: enemy.id, id, tick: this.tick, amount: inflicted, crit: inflicted > 0 && crit,
+      point: enemy.position });
     if (!enemy.hp) {
       this.defeated++;
       enemy.tell = null;
       this.events.push({ type: 'defeat', tick: this.tick, target: enemy.id, point: enemy.position });
+    } else if (floor && enemy.hp === floor && inflicted) {
+      enemy.phase++;
+      enemy.guardUntil = this.tick + PHASE_GUARD_TICKS;
+      enemy.ready = enemy.guardUntil;
+      enemy.tell = null;
+      enemy.strikes = 0;
+      enemy.statuses = [];
+      this.events.push({ type: 'phase', tick: this.tick, enemy: enemy.id, phase: enemy.phase });
     }
+    return inflicted > 0;
   }
 
   private stepEnemy(enemy: Enemy) {
@@ -432,11 +462,11 @@ export class Combat {
         this.damage(enemy, `burn-${enemy.id}-${this.tick}`, status.strength * 3, false);
       }
     }
-    if (!enemy.hp) return;
+    if (!enemy.hp || this.tick < (enemy.guardUntil ?? 0)) return;
     enemy.statuses = enemy.statuses.filter(status => this.tick < status.until);
     const spec = ENEMIES[enemy.kind];
     const thresholds = [.7, .3];
-    if (enemy.kind === 'boss' && enemy.phase < 3 && enemy.hp <= thresholds[enemy.phase - 1]! * spec.hp) {
+    if (!this.challenge && enemy.kind === 'boss' && enemy.phase < 3 && enemy.hp <= thresholds[enemy.phase - 1]! * spec.hp) {
       enemy.phase++;
       this.events.push({ type: 'phase', tick: this.tick, enemy: enemy.id, phase: enemy.phase });
     }
@@ -447,7 +477,10 @@ export class Combat {
     const toward = direction({ x: this.position.x - enemy.position.x, y: this.position.y - enemy.position.y });
     enemy.direction = toward;
     const gap = distance(this.position, enemy.position);
-    if (gap <= spec.range && !covered(enemy.position, this.position)) {
+    const kit = this.challenge ? CHALLENGE_BOSSES[this.challenge.boss] : undefined;
+    const novaNext = kit && enemy.phase === 3 && (enemy.strikes ?? 0) % 2 === 0;
+    const attackRange = novaNext ? kit.novaRange - 8 : (kit?.strikeRange ?? spec.range);
+    if (gap <= attackRange && !covered(enemy.position, this.position)) {
       if (this.tick < enemy.ready) return;
       const circle = enemy.kind === 'boss' && enemy.phase >= 2;
       const tell: Tell = {
@@ -457,19 +490,36 @@ export class Combat {
         resolves: this.tick + (enemy.kind === 'boss' ? 25 : 19),
         parryable: !circle,
       };
-      enemy.tell = tell;
-      this.events.push({ type: 'tell', tick: this.tick, enemy: enemy.id, tell });
+      enemy.tell = this.challenge ? this.challengeTell(enemy, toward, this.challenge) : tell;
+      this.events.push({ type: 'tell', tick: this.tick, enemy: enemy.id, tell: enemy.tell });
       return;
     }
     if (enemy.statuses.some(status => status.kind === 'root')) return;
-    const speed = (spec.speed + (enemy.phase - 1) * 6) / 30;
+    const speed = ((kit?.speed ?? spec.speed) + (enemy.phase - 1) * 6) / 30;
     const route = routedDirection(enemy.position, this.position, spec.size);
     enemy.position = moveInside(enemy.position, route, speed, spec.size);
   }
 
+  private challengeTell(enemy: Enemy, toward: Point, choice: Challenge): Tell {
+    const kit = CHALLENGE_BOSSES[choice.boss];
+    const level = CHALLENGE_LEVELS[choice.difficulty];
+    const strikes = enemy.strikes ?? 0;
+    enemy.strikes = strikes + 1;
+    const bloom = enemy.phase === 2;
+    const nova = enemy.phase === 3 && strikes % 2 === 0;
+    return {
+      origin: { ...(bloom ? this.position : enemy.position) }, direction: toward,
+      shape: bloom || nova ? 'circle' : kit.strikeShape,
+      range: bloom ? kit.bloomRange : nova ? kit.novaRange : kit.strikeRange + 8,
+      resolves: this.tick + level.windup + (nova ? 4 : 0),
+      parryable: !bloom && !nova,
+    };
+  }
+
   private enemyStrike(enemy: Enemy, tell: Tell) {
     enemy.tell = null;
-    enemy.ready = this.tick + (enemy.kind === 'boss' ? 29 : 38);
+    const level = this.challenge ? CHALLENGE_LEVELS[this.challenge.difficulty] : undefined;
+    enemy.ready = this.tick + (level?.recovery ?? (enemy.kind === 'boss' ? 29 : 38));
     if (!insideShape(tell.origin, tell.direction, tell.shape, tell.range, this.position, PLAYER_RADIUS) ||
       (tell.shape !== 'circle' && covered(tell.origin, this.position))) return;
     const age = this.cast ? this.tick - this.cast.started : 99;
@@ -483,8 +533,9 @@ export class Combat {
       return;
     }
     const fighter = this.active;
-    let amount = Math.max(1, Math.floor((ENEMIES[enemy.kind].attack + (enemy.phase - 1) * 5) *
-      100 / (100 + SPIRITS[fighter.id].defense + (this.loadout[fighter.id]?.defense ?? 0))));
+    const baseAttack = this.challenge ? CHALLENGE_BOSSES[this.challenge.boss].attack : ENEMIES[enemy.kind].attack;
+    let amount = Math.max(1, Math.floor((baseAttack + (enemy.phase - 1) * 5) *
+      (level?.attack ?? 100) / (100 + SPIRITS[fighter.id].defense + (this.loadout[fighter.id]?.defense ?? 0))));
     if (fighter.shield) {
       const absorbed = Math.min(amount, fighter.shield.strength);
       fighter.shield.strength -= absorbed;
@@ -505,26 +556,47 @@ export class Combat {
   }
 }
 
-export function replayCombat(log: Replay) {
-  if ((log.version !== ADVENTURE_RULES && log.version !== 1) ||
-      !Number.isSafeInteger(log.ticks) || log.ticks > TIME_LIMIT || log.ticks < 0) {
-    throw new Error('Unsupported combat replay');
-  }
+export function combatPlayback(log: Replay) {
   const loadout = log.version === 1 ? {} : log.loadout ?? {};
-  if (!isRecord(loadout) || !Object.entries(loadout).every(([id, item]) => isSpirit(id) && log.party.includes(id) &&
+  if (!Array.isArray(log.party) || !Array.isArray(log.commands) || log.commands.length > 30_000 ||
+      !isRecord(loadout) || !Object.entries(loadout).every(([id, item]) => isSpirit(id) && log.party.includes(id) &&
       isRecord(item) && [item.hp, item.energy, item.attack, item.defense, item.rank].every(isCount) &&
       item.hp <= 100 && item.energy <= 100 && item.attack <= 35 && item.defense <= 40 && item.rank >= 1 && item.rank <= 5)) {
-    throw new Error('Invalid combat loadout');
+    throw new Error('Invalid combat loadout or command log');
   }
-  const battle = new Combat(log.seed, log.encounter, log.party, loadout, log.version);
+  const battle = new Combat(log.seed, log.encounter, log.party, loadout, log.version, log.challenge);
+  if (!isCount(log.ticks) || log.ticks > battle.timeLimit || !log.commands.every((command, i) =>
+      isCount(command.tick) && command.tick <= log.ticks && (i === 0 || command.tick >= log.commands[i - 1]!.tick))) {
+    throw new Error('Invalid command order or replay duration');
+  }
   let tick = 0;
-  for (const command of log.commands) {
-    if (command.tick < tick || command.tick > log.ticks) throw new Error('Invalid command order');
-    battle.advance(command.tick - tick);
-    if (!battle.dispatch(command.input)) throw new Error('Rejected replay command');
-    tick = command.tick;
-  }
-  battle.advance(log.ticks - tick);
-  if (battle.replay().hash !== log.hash) throw new Error('Replay result mismatch');
-  return battle;
+  let index = 0;
+  let done = false;
+
+  return {
+    battle,
+    get done() { return done; },
+    advance(ticks: number) {
+      if (done || !isCount(ticks)) return;
+      const end = Math.min(tick + ticks, log.ticks);
+      while (index < log.commands.length && log.commands[index]!.tick <= end) {
+        const command = log.commands[index++]!;
+        battle.advance(command.tick - tick);
+        if (!battle.dispatch(command.input)) throw new Error('Rejected replay command');
+        tick = command.tick;
+      }
+      battle.advance(end - tick);
+      tick = end;
+      if (tick === log.ticks) {
+        if (battle.replay().hash !== log.hash) throw new Error('Replay result mismatch');
+        done = true;
+      }
+    },
+  };
+}
+
+export function replayCombat(log: Replay) {
+  const playback = combatPlayback(log);
+  playback.advance(log.ticks);
+  return playback.battle;
 }

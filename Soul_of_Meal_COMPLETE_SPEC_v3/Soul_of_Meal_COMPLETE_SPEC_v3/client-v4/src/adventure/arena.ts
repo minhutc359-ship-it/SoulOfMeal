@@ -4,12 +4,17 @@ import type { Receipt, SaveStore } from '../core/save.ts';
 import { combatAudio } from './audio.ts';
 import { arenaView } from './arena-view.ts';
 import { artwork, elementIcons, portraits } from './art.ts';
+import { CHALLENGE_BOSSES, CHALLENGE_LEVELS, CHALLENGE_RULES, challengeScore } from './challenge-content.ts';
+import { challengeLobby } from './challenge-lobby.ts';
+import { BOSS_REWARD, bossRewards, firstClearReceipt } from './challenge-rewards.ts';
 import { Combat, direction } from './combat.ts';
 import type { ArenaInput } from './combat.ts';
-import { ADVENTURE_RULES, ENEMIES, FIELD, OBSTACLES, SPIRITS, TIME_LIMIT, isSpirit } from './content.ts';
+import { ADVENTURE_RULES, ENEMIES, FIELD, OBSTACLES, SPIRITS, isSpirit } from './content.ts';
 import type { Action, Encounter, Point, SpiritId } from './content.ts';
 import { canvasPoint, movementControls, PAD } from './input.ts';
-import { adventureRewards, FOREST_REWARD, getSave, TRIAL_REWARD } from './progress.ts';
+import { adventureRewards, FOREST_REWARD, getSave, stage as questStage, TRIAL_REWARD } from './progress.ts';
+
+import { mountReplay } from './replay-view.ts';
 
 const KEY_ACTIONS: Record<string, Action> = {
   KeyJ: 'attack', KeyK: 'heavy', KeyQ: 'skill1', KeyE: 'skill2', KeyR: 'ultimate',
@@ -47,9 +52,13 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
   const owned = save.collection.filter(isSpirit);
   if (!owned.length) owned.push('chr_bunbo_holinh');
   const chosen = new Set(owned.slice(0, 4));
-  const rewards = adventureRewards(saves);
-  const rewardTableId = encounter === 'forest' ? FOREST_REWARD : TRIAL_REWARD;
-  const heading = encounter === 'forest' ? 'Rừng Nguyên Liệu' : 'Võ đường Hỏa Linh';
+  const isBossChallenge = encounter === 'challenge';
+  const rewards = isBossChallenge ? bossRewards(saves) : adventureRewards(saves);
+  const rewardTableId = isBossChallenge ? BOSS_REWARD : encounter === 'forest' ? FOREST_REWARD : TRIAL_REWARD;
+  const rulesVersion = isBossChallenge ? CHALLENGE_RULES : ADVENTURE_RULES;
+  const heading = isBossChallenge ? 'Thử thách Boss' : encounter === 'forest' ? 'Rừng Nguyên Liệu' : 'Võ đường Hỏa Linh';
+  const reduced = save.settings.reducedMotion === true || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let challenge: ReturnType<ReturnType<typeof challengeLobby>['read']> | undefined;
   let attemptId: string | undefined;
   let audio: ReturnType<typeof combatAudio> | undefined;
   let battle: Combat | undefined;
@@ -62,7 +71,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
 
   host.innerHTML = `
     <section class="field-shell arena-shell" aria-labelledby="arena-title"
-      style="--field-art: url('${encounter === 'forest' ? artwork.forest : artwork.arena}')">
+      style="--field-art: url('${encounter === 'forest' || isBossChallenge ? artwork.forest : artwork.arena}')">
       <div id="arena-stage" class="field-stage" hidden>
         <canvas id="arena-canvas" class="field-canvas" width="480" height="270" tabindex="0"
           aria-label="Đấu trường. Dùng WASD hoặc phím mũi tên để di chuyển."></canvas>
@@ -83,7 +92,10 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
         </div>
         <div class="arena-objective">
           <div><strong id="arena-wave"></strong><span id="arena-time"></span></div>
-          <div id="arena-boss" hidden><strong id="arena-boss-phase"></strong><span class="meter"><i></i></span></div>
+          <div id="arena-boss" hidden>
+            <strong id="arena-boss-phase"></strong><span class="meter"><i></i></span>
+            <span id="arena-boss-tip" hidden></span>
+          </div>
         </div>
         ${PAD}
         <div id="arena-actions" aria-label="Đòn đánh và kỹ năng">
@@ -110,21 +122,46 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
         </div>
       </header>
       <div id="arena-lobby" class="field-menu">
+        ${isBossChallenge ? '<div id="boss-lobby"></div>' : ''}
         <p>Chọn tối đa 4 Vị Linh. Vị Linh đầu tiên vào trận trước.</p>
         <fieldset id="arena-roster"><legend>Đội hình</legend></fieldset>
         <button id="arena-start" type="button">Vào trận</button>
       </div>
       <p id="arena-message" class="field-message" role="status"></p>
       <div id="arena-result" class="field-menu" hidden>
-        <h3 id="arena-result-title" tabindex="-1"></h3><p id="arena-receipt"></p>
+        <h3 id="arena-result-title" tabindex="-1"></h3>
+        <p id="boss-score" hidden></p><p id="arena-receipt" role="status"></p>
+        <p id="boss-first-receipt" hidden></p>
         <div class="actions">
           <button id="arena-again" type="button">Thử lại</button>
           <button id="arena-retry-save" hidden type="button">Lưu lại kết quả</button>
+          ${isBossChallenge ? '<button id="arena-settings" class="secondary" type="button">Đổi thiết lập</button>' : ''}
+          <button id="arena-replay-view" class="secondary" type="button">Xem lại trận</button>
           <button id="arena-replay-export" class="secondary" type="button">Tải dữ liệu trận đánh</button>
         </div>
       </div>
+      <dialog class="replay-dialog" id="arena-replay" aria-labelledby="replay-title">
+        <div class="replay-top"><h3 id="replay-title">Phát lại trận đấu</h3>
+          <form method="dialog"><button class="secondary" autofocus>Đóng phát lại</button></form>
+        </div>
+        <canvas width="480" height="270" aria-label="Diễn biến trận đấu"></canvas>
+        <progress value="0" max="1" aria-label="Tiến trình phát lại"></progress>
+        <div class="replay-controls">
+          <button id="replay-toggle" class="secondary" type="button">Tạm dừng phát</button>
+          <button id="replay-restart" class="secondary" type="button">Phát từ đầu</button>
+          <label>Tốc độ <select aria-label="Tốc độ phát">
+            <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+          </select></label>
+        </div>
+        <p id="replay-status" role="status"></p>
+      </dialog>
     </section>`;
   const get = <T extends HTMLElement = HTMLElement>(id: string) => host.querySelector<T>(`#${id}`)!;
+  const settings = isBossChallenge ? challengeLobby(get('boss-lobby'), saves, signal) : undefined;
+  const replay = mountReplay(get<HTMLDialogElement>('arena-replay'), signal, reduced);
+  const root = host.querySelector<HTMLElement>('.arena-shell')!;
+  const lobby = get('arena-lobby');
+  const result = get('arena-result');
   const canvas = get<HTMLCanvasElement>('arena-canvas');
   const info = get('arena-message');
   const start = get<HTMLButtonElement>('arena-start');
@@ -271,8 +308,9 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     const fighter = state.party[state.slot]!;
     const spirit = SPIRITS[fighter.id];
     const maxHp = fighter.maxHp ?? spirit.maxHp;
-    get('arena-wave').textContent = `Đợt ${state.wave}/${state.totalWaves}`;
-    const seconds = Math.ceil((TIME_LIMIT - state.tick) / 30);
+    get('arena-wave').textContent = challenge ? CHALLENGE_LEVELS[challenge.choice.difficulty].name
+      : `Đợt ${state.wave}/${state.totalWaves}`;
+    const seconds = Math.ceil(((battle?.timeLimit ?? 0) - state.tick) / 30);
     get('arena-time').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     if (lastSpirit !== fighter.id) {
       lastSpirit = fighter.id;
@@ -287,8 +325,15 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     const boss = state.enemies.find(enemy => enemy.kind === 'boss' && enemy.hp > 0);
     get('arena-boss').hidden = !boss;
     if (boss) {
-      get('arena-boss-phase').textContent = `Nấm Vương · Pha ${roman[boss.phase - 1]}`;
-      get('arena-boss').querySelector('i')!.style.transform = `scaleX(${boss.hp / ENEMIES.boss.hp})`;
+      const kit = challenge ? CHALLENGE_BOSSES[challenge.choice.boss] : undefined;
+      const guard = state.tick < (boss.guardUntil ?? 0);
+      get('arena-boss-phase').textContent = `${kit?.name ?? ENEMIES.boss.name} · Pha ${roman[boss.phase - 1]}`;
+      const bar = get('arena-boss');
+      bar.toggleAttribute('data-guard', guard);
+      bar.querySelector('i')!.style.transform = `scaleX(${boss.hp / (boss.maxHp ?? ENEMIES.boss.hp)})`;
+      const tip = get('arena-boss-tip');
+      tip.hidden = !kit;
+      if (kit) tip.textContent = guard ? 'Đang chuyển pha' : kit.tells[boss.phase - 1]!;
     }
     actionButtons.forEach((button, index) => {
       const [action, fallback, key] = ACTIONS[index]!;
@@ -329,14 +374,23 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     writing = true;
     back.disabled = again.disabled = retrySave.disabled = true;
     try {
-      const hash = await rewards.finish(id, ADVENTURE_RULES, {
+      receipt = await rewards.finishAndGrant(id, rulesVersion, {
         result: state.outcome, defeated: state.defeated, ticks: state.tick, damageTaken: state.damageTaken,
         replayHash: battle.replay().hash,
+        ...(challenge ? { choice: challenge.choice, day: challenge.day, runId: id } : {}),
       });
-      receipt = await rewards.grantReward({ attemptId: id, rewardTableId, rulesVersion: ADVENTURE_RULES, outcomeHash: hash });
       const labels = { gold: 'vàng', experience: 'XP', essence: 'tinh hoa', item: 'thảo mộc rừng' };
-      get('arena-receipt').textContent = receipt.lines.length
-        ? receipt.lines.map(line => `+${line.amount} ${labels[line.kind]}`).join(' · ') : 'Đã lưu kết quả lượt đấu.';
+      const lines = (payment: Receipt) => payment.lines.map(line => `+${line.amount} ${labels[line.kind]}`).join(' · ');
+      get('arena-receipt').textContent = receipt.lines.length ? lines(receipt)
+        : challenge && state.outcome === 'won' ? 'Đã lưu điểm. Hôm nay đã hết lượt thưởng thường.'
+        : 'Đã lưu kết quả lượt đấu.';
+      if (challenge) {
+        const first = firstClearReceipt(getSave(saves), challenge.choice, id);
+        if (first) {
+          get('boss-first-receipt').textContent = `Thưởng hạ boss lần đầu · ${lines(first)}`;
+          get('boss-first-receipt').hidden = false;
+        }
+      }
       retrySave.hidden = true;
     } catch {
       retrySave.hidden = false;
@@ -350,8 +404,8 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
   function showResult() {
     const state = battle!.snapshot();
     if (!state.outcome) return;
-    get('arena-result').hidden = false;
-    get('arena-result').style.setProperty('--result-art', `url('${state.outcome === 'won' ? artwork.victory : artwork.defeat}')`);
+    result.hidden = false;
+    result.style.setProperty('--result-art', `url('${state.outcome === 'won' ? artwork.victory : artwork.defeat}')`);
     stage.inert = true;
     get('arena-result-title').textContent = state.outcome === 'won' ? 'Chiến thắng'
       : state.outcome === 'lost' ? 'Đội hình đã kiệt sức' : 'Hết thời gian';
@@ -360,12 +414,22 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     if (state.outcome === 'won') audio?.play('victory');
     clear();
     info.textContent = '';
+    if (challenge) {
+      const time = (state.tick / 30).toFixed(1);
+      const score = state.outcome === 'won' ? challengeScore(challenge.choice, state.tick, state.damageTaken) : 0;
+      const localized = new Intl.NumberFormat('vi-VN').format(score);
+      get('boss-score').textContent = `${localized} điểm · ${time} giây · Chịu ${state.damageTaken} sát thương`;
+      get('boss-score').hidden = false;
+      if (!challenge.ranked) get('arena-receipt').textContent = 'Lượt luyện thử miễn phí.';
+    }
     void settle();
   }
 
   async function begin() {
     if (!chosen.size || start.disabled || signal.aborted) return;
     start.disabled = true;
+    challenge = settings?.read();
+    if (settings) settings.fieldset.disabled = true;
     audio?.dispose();
     audio = combatAudio(save.settings.sfx);
     syncMute();
@@ -380,29 +444,36 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     pause.disabled = false;
     pause.setAttribute('aria-pressed', 'false');
     pause.textContent = 'Tạm dừng';
-    get('arena-result').hidden = true;
+    result.hidden = true;
+    get('boss-score').hidden = get('boss-first-receipt').hidden = true;
     retrySave.hidden = true;
     get('arena-receipt').textContent = '';
     cancelAnimationFrame(animation);
     view?.dispose();
     view = undefined;
     battle = undefined;
-    get('arena-stage').hidden = true;
+    attemptId = undefined;
+    stage.hidden = true;
     info.textContent = 'Đang chuẩn bị đấu trường…';
     const ids: SpiritId[] = [...chosen];
     const id = crypto.randomUUID();
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     try {
-      const loaded = await arenaView(canvas, ids, encounter === 'forest', save.settings.reducedMotion === true ||
-        matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const forest = challenge ? CHALLENGE_BOSSES[challenge.choice.boss].arena === 'forest' : encounter === 'forest';
+      const loaded = await arenaView(canvas, ids, forest, reduced, challenge?.choice);
       if (signal.aborted) { loaded.dispose(); return; }
       view = loaded;
       back.disabled = true;
-      const loadout = await rewards.begin({ id, seed, modeId: encounter, rewardTableId, rulesVersion: ADVENTURE_RULES },
-        draft => encounter === 'forest' ? takeCombatLoadout(draft, ids) : {});
-      if (signal.aborted) { await rewards.abandon(id); return; }
-      attemptId = id;
-      const match = new Combat(seed, encounter, ids, loadout);
+      const recorded = !challenge || challenge.ranked;
+      const loadout = recorded ? await rewards.begin({ id, seed, modeId: encounter, rewardTableId, rulesVersion },
+        draft => {
+          if (challenge && questStage(draft) !== 'completed') throw new Error('Boss rewards are locked');
+          return encounter === 'forest' ? takeCombatLoadout(draft, ids) : {};
+        }) : {};
+      if (signal.aborted) { if (recorded) await rewards.abandon(id); return; }
+      attemptId = recorded ? id : undefined;
+      const match = new Combat(seed, encounter, ids, loadout, rulesVersion, challenge?.choice);
+      root.style.setProperty('--field-art', `url('${forest ? artwork.forest : artwork.arena}')`);
       battle = match;
       party.replaceChildren(...ids.map((spiritId, index) => {
         const button = document.createElement('button');
@@ -413,7 +484,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
         button.addEventListener('click', () => dispatch({ type: 'switch', slot: index }), { signal });
         return button;
       }));
-      get('arena-lobby').hidden = true;
+      lobby.hidden = true;
       stage.hidden = pause.hidden = mute.hidden = false;
       info.textContent = '';
       clock.reset();
@@ -447,13 +518,14 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
       animation = requestAnimationFrame(frame);
     } catch {
       if (!signal.aborted) {
-        get('arena-lobby').hidden = false;
+        lobby.hidden = false;
         info.textContent = 'Chưa mở được đấu trường. Hãy thử vào trận lại.';
       }
       if (view) { view.dispose(); view = undefined; }
       audio?.dispose();
     } finally {
       start.disabled = chosen.size === 0;
+      if (settings) settings.fieldset.disabled = false;
       back.disabled = false;
     }
   }
@@ -464,6 +536,21 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     if (writing) return;
     if (!receipt && attemptId) void rewards.abandon(attemptId).catch(() => {});
     void begin();
+  }, { signal });
+  get('arena-replay-view').addEventListener('click', () => {
+    if (battle) void replay(battle.replay());
+  }, { signal });
+  if (settings) get('arena-settings').addEventListener('click', () => {
+    if (writing) return;
+    if (!receipt && attemptId) void rewards.abandon(attemptId).catch(() => {});
+    view?.dispose();
+    view = undefined;
+    battle = undefined;
+    attemptId = undefined;
+    result.hidden = stage.hidden = pause.hidden = mute.hidden = true;
+    lobby.hidden = false;
+    settings.refresh();
+    get('arena-title').focus();
   }, { signal });
   get('arena-replay-export').addEventListener('click', () => {
     if (!battle) return;
@@ -481,7 +568,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     audio?.dispose();
     cancelAnimationFrame(animation);
     view?.dispose();
-    if (attemptId && !battle?.snapshot().outcome) void rewards.abandon(attemptId).catch(() => {});
+    if (attemptId && !receipt) void rewards.abandon(attemptId).catch(() => {});
   }
   back.addEventListener('click', () => {
     if (writing) return;
