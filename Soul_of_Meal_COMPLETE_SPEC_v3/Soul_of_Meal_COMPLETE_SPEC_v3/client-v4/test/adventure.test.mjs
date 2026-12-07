@@ -202,3 +202,20 @@ test('Adventure advances from Chapter I to VII only through puzzle, battle and r
   assert.equal(storyProgress(read()).completed, STORY_REGIONS.length);
   assert.throws(() => new Combat(24, 'ruins', party, {}, ADVENTURE_RULES), /Invalid encounter rules/);
 });
+
+test('each story clue gives the visible puzzle actions in the order the game accepts', () => {
+  const matchText = value => value.normalize('NFC').toLocaleLowerCase('vi');
+  for (const region of STORY_REGIONS) {
+    const { clueText, options, order } = CHAPTERS[region];
+    assert.equal(new Set(options.map(matchText)).size, 3, `${region} has duplicate button labels`);
+    assert.deepEqual([...order].sort((a, b) => a - b), [0, 1, 2], `${region} does not use each action once`);
+    const clue = matchText(clueText);
+    let cursor = 0;
+    for (const index of order) {
+      const action = matchText(options[index]);
+      const start = clue.indexOf(action, cursor);
+      assert.notEqual(start, -1, `${region}: the clue must name ${options[index]} in solution order`);
+      cursor = start + action.length;
+    }
+  }
+});

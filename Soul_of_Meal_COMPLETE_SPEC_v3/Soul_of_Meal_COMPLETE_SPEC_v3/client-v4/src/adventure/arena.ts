@@ -94,7 +94,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
           <canvas id="arena-radar" width="96" height="54" aria-hidden="true"></canvas>
         </div>
         <div class="arena-objective">
-          <div><strong id="arena-wave"></strong><span id="arena-time"></span></div>
+          <div class="arena-round"><strong id="arena-wave"></strong><span id="arena-time"></span></div>
           <div id="arena-boss" hidden>
             <strong id="arena-boss-phase"></strong><span class="meter"><i></i></span>
             <span id="arena-boss-tip" hidden></span>

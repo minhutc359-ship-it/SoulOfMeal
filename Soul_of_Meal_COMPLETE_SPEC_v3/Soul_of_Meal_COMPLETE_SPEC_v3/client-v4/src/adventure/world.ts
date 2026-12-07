@@ -161,7 +161,8 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
           : ['Ra Đường viễn hành để tiếp tục câu chuyện.', 'route'],
       };
       target = steps[current][1]!;
-      get('world-quest-title').textContent = done ? 'Vạn Vị đã trở về' : 'Món canh ký ức';
+      get('world-quest-title').textContent = done ? 'Vạn Vị đã trở về'
+        : current === 'completed' ? 'Tiếp tục hành trình' : 'Món canh ký ức';
       get('world-quest').textContent = steps[current][0]!;
     }
     visibleNodes = scene.nodes.filter(node => node.id !== 'route' || current === 'completed');

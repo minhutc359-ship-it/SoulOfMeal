@@ -96,19 +96,30 @@ export function mountStoryPuzzle(dialog: HTMLDialogElement, saves: SaveStore, re
 
   async function choose(index: number) {
     if (saving || selection.includes(index)) return;
+    const heldFocus = document.activeElement === choices[index];
     selection.push(index);
     choices[index]!.disabled = true;
     status.textContent = selection.map(value => chapter.options[value]).join(' → ');
-    if (selection.length < chapter.order.length) return;
+    if (selection.length < chapter.order.length) {
+      if (heldFocus) [...choices.slice(index + 1), ...choices.slice(0, index)].find(button => !button.disabled)?.focus();
+      return;
+    }
     saving = restart.disabled = close.disabled = true;
     try {
       const saved = await solveStory(saves, region, selection);
       if (signal.aborted) return;
-      if (!saved) { reset('Thứ tự chưa đúng. Xem lại manh mối rồi thử lại.'); return; }
+      if (!saved) {
+        reset('Thứ tự chưa đúng. Xem lại manh mối rồi thử lại.');
+        if (heldFocus) choices[0]?.focus();
+        return;
+      }
       dialog.close();
       onSolved();
     } catch {
-      if (!signal.aborted) reset('Chưa lưu được. Hãy thử lại.');
+      if (!signal.aborted) {
+        reset('Chưa lưu được. Hãy thử lại.');
+        if (heldFocus) choices[0]?.focus();
+      }
     } finally { saving = restart.disabled = close.disabled = false; }
   }
 

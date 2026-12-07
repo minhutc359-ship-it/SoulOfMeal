@@ -40,7 +40,7 @@ export const EPILOGUE = [
 export const CHAPTERS: Record<StoryRegion, Chapter> = {
   caldera: {
     number: 'II', name: 'Hỏa Thành Cố Đô', title: 'Giữ lửa cho người về', scene: 'caldera',
-    guide: 'Hỏa Linh', guideArt: 'chr_bunbo_holinh', clue: 'Sổ chuyến than', mechanism: 'Van lò', gate: 'Bếp thiêng', memory: 'Hương sả trong chiếc vá',
+    guide: 'Lilia', guideArt: 'lilia', clue: 'Sổ chuyến than', mechanism: 'Van lò', gate: 'Bếp thiêng', memory: 'Hương sả trong chiếc vá',
     opening: [
       line('Bún Bò Hỏa Linh', 'Mảnh Chi Tâm trong bát canh trỏ về lò cũ. Bếp Trưởng từng dùng lò này sưởi cả một dãy phố mùa đói.'),
       line('Lilia', 'Khi ông ấy quên người mình nấu cho, lò cứ đòi thêm than. Đọc cuốn sổ bên đường hầm rồi tìm cách hạ áp.'),
@@ -48,7 +48,7 @@ export const CHAPTERS: Record<StoryRegion, Chapter> = {
     clueText: 'Nét bút của Bếp Trưởng vẫn rõ. Khóa than trước. Xả hơi để giảm áp. Chỉ khi lò đã yên mới dẫn lửa trở lại bếp.',
     task: 'Thao tác theo thứ tự trong sổ chuyến than.', options: ['Dẫn lửa', 'Khóa than', 'Xả hơi'], order: [1, 2, 0],
     ending: [
-      line('Bếp Trưởng Hỏa Diệm', 'Ta nhớ rồi. Hôm ấy con đã chờ thêm một nhịp trước khi nếm. Vẫn là mùi sả mà cha con mình nấu.'),
+      line('Bếp Trưởng Hỏa Diệm', 'Ta nhớ rồi. Hồi dạy con nêm nước dùng, ta luôn bảo chờ thêm một nhịp trước khi nếm. Mùi sả này đúng là mùi bếp cũ.'),
       line('Lilia', 'Trong sổ có tên những người từng muốn giấu ký ức buồn vào linh thạch. Chuyến hàng cuối theo dòng Lam Giang. Ta đến đó.'),
     ],
     points: [at(130, 145), at(231, 205), at(315, 153), at(419, 193)],
@@ -62,11 +62,11 @@ export const CHAPTERS: Record<StoryRegion, Chapter> = {
       line('Phở Lam Vũ', 'Con nước vẫn lên xuống, nhưng người làng nổi đã quên cách buộc bè. Chỉ còn tiếng tù và ở doi đá.'),
       line('Bún Bò Hỏa Linh', 'Hãy mở cầu cho họ về bờ. Dấu trên những kiện hàng giống hệt dấu dưới đáy vá.'),
     ],
-    clueText: 'Vết xước trên cọc chỉ cách qua cầu. Hạ dòng vào rãnh, buộc bè vào cọc, rồi nâng sàn cầu.',
+    clueText: 'Vết xước trên cọc chỉ cách qua cầu. Mở rãnh nước để hạ dòng, buộc bè vào cọc, rồi nâng sàn cầu.',
     task: 'Ổn định dòng nước trước khi mở đường.', options: ['Buộc bè', 'Nâng sàn', 'Mở rãnh nước'], order: [2, 0, 1],
     ending: [
-      line('Phở Lam Vũ', 'Tôi nhớ bát đầu tiên mẹ cho tôi nếm. Nước trong đến mức nhìn thấy hoa hồi ở đáy.'),
-      line('Lilia', 'Có giấy giao hàng nhét trong tù và. Người giữ kho chuyển những hũ linh thạch lên Bạch Tuyết Sơn để chúng khỏi nứt.'),
+      line('Phở Lam Vũ', 'Cầu đã thông, người trên bè cũng về bờ rồi. Tôi nhớ bát đầu tiên mẹ cho tôi nếm, nước trong đến mức nhìn thấy hoa hồi ở đáy.'),
+      line('Lilia', 'Thủy Xà đã thả tù và. Trong đó có giấy giao hàng. Người giữ kho chuyển những hũ linh thạch lên Bạch Tuyết Sơn để chúng khỏi nứt.'),
     ],
     points: [at(152, 174), at(228, 130), at(310, 205), at(417, 166)],
     boss: { name: 'Thủy Xà Lam Giang', art: 'tide', hp: 290, attack: 18, speed: 71, reach: 114, windup: 25,
@@ -79,10 +79,10 @@ export const CHAPTERS: Record<StoryRegion, Chapter> = {
       line('Bánh Bao Bạch Ngọc', 'Người gác trạm đã để lại dấu cho khách lạc đường. Ông ấy vào kho ủ ấm thuốc men rồi cửa đóng băng.'),
       line('Lilia', 'Linh thạch hút hơi ấm từ kho. Đưa người gác ra ngoài trước khi lớp băng chạm tới bếp.'),
     ],
-    clueText: 'Nhìn cách tro nằm dưới khe cửa. Hạ tấm chắn gió trước, nhóm bếp, rồi tháo chốt đá khi băng mềm.',
+    clueText: 'Nhìn tro dưới khe cửa. Hạ chắn gió trước, nhóm bếp, rồi tháo chốt đá khi băng mềm.',
     task: 'Làm ấm trạm trú theo dấu tro.', options: ['Hạ chắn gió', 'Tháo chốt đá', 'Nhóm bếp'], order: [0, 2, 1],
     ending: [
-      line('Bánh Bao Bạch Ngọc', 'Người gác chia đôi chiếc bánh cuối cùng cho tôi. Tôi quên mặt ông ấy một thời gian, nhưng vẫn nhớ mình từng ấm bụng.'),
+      line('Bánh Bao Bạch Ngọc', 'Người gác đã ra khỏi kho và đang sưởi bên bếp. Ngày trước, ông từng chia cho tôi nửa chiếc bánh cuối cùng. Giờ đến lượt tôi chia phần của mình.'),
       line('Lilia', 'Sổ kho ghi linh thạch nhận điện từ đảo nổi. Nếu dòng điện còn chạy, Thất Vị sẽ lan tiếp.'),
     ],
     points: [at(121, 211), at(229, 167), at(318, 219), at(418, 143)],
@@ -94,13 +94,13 @@ export const CHAPTERS: Record<StoryRegion, Chapter> = {
     guide: 'Diệp Nhi', guideArt: 'chr_goicuon_diepnhi', clue: 'Phiến dẫn điện', mechanism: 'Cầu dẫn lôi', gate: 'Đảo phát điện', memory: 'Ấm trà lúc sấm',
     opening: [
       line('Gỏi Cuốn Diệp Nhi', 'Người trên đảo buộc dây để khách sang cầu lúc sấm. Bây giờ dòng điện chạy qua cả tay vịn.'),
-      line('Lilia', 'Nhìn phiến dẫn ở đầu cầu. Ta cần cắt nguồn cho kho trước khi đến di tích.'),
+      line('Lilia', 'Ta cắt mạch cầu để sang đảo trước. Máy cấp điện cho kho vẫn chạy trên mạch riêng.'),
     ],
-    clueText: 'Sơ đồ chỉ một đường an toàn. Nối đất trước. Gạt cầu dao để ngắt dòng. Cuối cùng kéo dây cầu về.',
-    task: 'Ngắt dòng điện và kéo lại cầu.', options: ['Kéo dây cầu', 'Gạt cầu dao', 'Nối đất'], order: [2, 1, 0],
+    clueText: 'Sơ đồ chỉ một đường an toàn. Nối đất trước. Gạt cầu dao đầu cầu để ngắt điện trên tay vịn. Cuối cùng kéo dây cầu về.',
+    task: 'Ngắt điện ở tay vịn rồi kéo lại cầu.', options: ['Kéo dây cầu', 'Gạt cầu dao', 'Nối đất'], order: [2, 1, 0],
     ending: [
       line('Gỏi Cuốn Diệp Nhi', 'Em nhớ những buổi có sấm. Người gác pha trà cho cả hai đầu cầu, để ai phải đợi cũng có chỗ ngồi.'),
-      line('Lilia', 'Máy phát đã tắt mà sợi dây thứ hai vẫn ấm. Nó đi về Dạ Vực. Dạ Vũ từng giữ chìa khóa ở đó.'),
+      line('Lilia', 'Lôi Thần vừa buông tay khỏi máy phát. Mạch chính đã tắt, nhưng sợi dây dẫn về Dạ Vực vẫn ấm. Dạ Vũ từng giữ chìa khóa ở đó.'),
     ],
     points: [at(139, 161), at(222, 219), at(313, 146), at(414, 203)],
     boss: { name: 'Lôi Thần', art: 'thunder', hp: 323, attack: 20, speed: 78, reach: 111, windup: 23,
@@ -113,7 +113,7 @@ export const CHAPTERS: Record<StoryRegion, Chapter> = {
       line('Cà Phê Dạ Vũ', 'Tôi từng canh kho này. Tôi tự tay gửi vào đây mùi cà phê của cha. Khi ông mất, mùi ấy làm tôi không ngủ được.'),
       line('Lilia', 'Chị đã giúp vận hành kho. Chị nghĩ ai cũng sẽ nhận lại thứ đã gửi. Đến khi máy giữ luôn cả ký ức vui, chị mới nhận ra mình nhầm.'),
     ],
-    clueText: 'Dưới đáy hũ có lời Dạ Vũ viết cho chính mình. Gọi tên người gửi, mở nắp hũ, rồi đưa hũ đến gần lửa cho mùi thoát ra.',
+    clueText: 'Dưới đáy hũ có lời Dạ Vũ viết cho chính mình. Gọi tên người gửi, mở nắp hũ rồi đưa gần lửa cho mùi thoát ra.',
     task: 'Gỡ ấn theo lời nhắn trên hũ.', options: ['Gọi tên', 'Đưa gần lửa', 'Mở nắp'], order: [0, 2, 1],
     ending: [
       line('Cà Phê Dạ Vũ', 'Cha luôn rang hơi cháy mẻ đầu tiên. Tôi quên mất hồi ấy hai cha con mở toang cửa sổ rồi cười đến chảy nước mắt.'),
@@ -127,10 +127,10 @@ export const CHAPTERS: Record<StoryRegion, Chapter> = {
     number: 'VII', name: 'Di Tích Vạn Vị', title: 'Bữa tiệc của người trở về', scene: 'ruins',
     guide: 'Lilia', guideArt: 'lilia', clue: 'Hồ sơ linh thạch', mechanism: 'Mâm phục vị', gate: 'Buồng lõi', memory: 'Mâm cơm Vạn Vị',
     opening: [
-      line('Lilia', 'Linh thạch từng là kho lưu ký ức của người mất nhà. Cỗ máy học cách gạt cảm xúc ra để chứa được nhiều hơn. Cứ vậy, nó lấy luôn lý do khiến ta muốn nhớ.'),
+      line('Lilia', 'Người xưa dùng linh thạch để lưu ký ức của những người mất nhà. Cỗ máy học cách gạt cảm xúc ra để chứa được nhiều hơn. Cứ vậy, nó lấy luôn lý do khiến ta muốn nhớ.'),
       line('Bún Bò Hỏa Linh', 'Đặt những món họ đã trao lên mâm. Nếu Chi Tâm nghe được chúng ta từng nấu cho ai, nó sẽ tìm được đường về.'),
     ],
-    clueText: 'Bản vẽ cuối chỉ cách kéo lõi ra khỏi mạch giữ. Cắt dòng nuôi máy, mở các ngăn hũ, rồi đặt mâm ký ức vào giữa.',
+    clueText: 'Bản vẽ cuối chỉ cách kéo lõi ra khỏi mạch giữ. Cắt dòng nuôi máy, mở ngăn hũ, rồi đặt mâm ký ức vào giữa.',
     task: 'Mở đường trả ký ức cho người gửi.', options: ['Đặt mâm', 'Cắt dòng', 'Mở ngăn hũ'], order: [1, 2, 0],
     ending: [
       line('Thực Thể Vô Vị', 'Nếu tôi trả chúng lại, các người cũng sẽ nhớ lúc mất nhau.'),

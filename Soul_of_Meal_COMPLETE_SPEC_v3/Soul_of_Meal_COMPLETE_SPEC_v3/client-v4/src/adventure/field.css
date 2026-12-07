@@ -433,7 +433,21 @@ button:has(.action-cooldown:not(:empty)) .action-icon { opacity: .33; }
     transform: none;
     max-width: calc(100% - 110px);
   }
-  #arena-boss { min-width: 8.3rem; }
+  .arena-shell .arena-objective { display: contents; }
+  .arena-shell .arena-round, .arena-shell #arena-boss {
+    position: absolute;
+    z-index: 1;
+    right: var(--fr);
+  }
+  .arena-shell .arena-round { top: calc(var(--ft) + 51px); }
+  .arena-shell #arena-boss {
+    top: calc(var(--ft) + 116px);
+    width: max-content;
+    min-width: 0;
+    max-width: calc(100% - var(--fx) - var(--fr) - 86px);
+    white-space: normal;
+  }
+  .arena-shell:has(#arena-boss:not([hidden])) #arena-help { display: none; }
   #arena-party {
     left: var(--fx);
     transform: none;
