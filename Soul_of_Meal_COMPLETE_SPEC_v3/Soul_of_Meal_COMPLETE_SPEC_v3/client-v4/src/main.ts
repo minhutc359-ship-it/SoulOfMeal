@@ -179,3 +179,15 @@ element('enter-festival').addEventListener('click', () => void enterMode('festiv
 element('enter-village-life').addEventListener('click', () => void enterMode('life'));
 element('enter-boss').addEventListener('click', () => void enterMode('challenge'));
 element('enter-survival').addEventListener('click', () => void enterMode('survival'));
+
+
+element('enter-library').addEventListener('click', async () => {
+  if (busy) return;
+  busy = true;
+  try {
+    const { openFxGallery } = await import('./fx/gallery.js');
+    openFxGallery();
+  } catch {
+    message('Chưa mở được thư viện hiệu ứng. Hãy thử lại.');
+  } finally { busy = false; }
+});

@@ -4,6 +4,8 @@ import { ENEMIES, FIELD, OBSTACLES, SPIRITS } from './content.ts';
 import type { Ability, Encounter, Point, Shape, SpiritId } from './content.ts';
 import type { Combat, CombatEvent } from './combat.ts';
 import { createEffects } from './presentation.js';
+import { arenaObstacle, shieldArt, trails } from '../fx/art.ts';
+import type { Element } from './content.ts';
 
 type View = ReturnType<Combat['snapshot']>;
 type Floater = { text: string; point: Point; start: number; tone: string };
@@ -64,26 +66,23 @@ function healthBar(ctx: CanvasRenderingContext2D, x: number, y: number, ratio: n
   ctx.fillRect(x - width / 2, y, Math.max(0, width * ratio), 4);
 }
 
-function shadow(ctx: CanvasRenderingContext2D, position: Point, size: number) {
-  ctx.beginPath();
-  ctx.ellipse(position.x, position.y, size, size * .31, 0, 0, 2 * Math.PI);
-  ctx.fillStyle = '#18160b70';
-  ctx.fill();
-}
-
 export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], encounter: Encounter, reduced: boolean,
   challenge?: Challenge) {
   const look = arenaAppearance(encounter, challenge);
   const context = canvas.getContext('2d', { alpha: false });
   if (!context) throw new Error('Canvas unavailable');
-  const [backdrop, sprites, bossArt] = await Promise.all([
+  const [backdrop, sprites, bossArt, shield, obstacle, trailArt] = await Promise.all([
     imageAsset(look.art), loadSprites([...ids, 'mushroom', 'pepper', ...(look.bossSprite === 'forge' ? ['forge'] : [])]),
     look.bossArt ? imageAsset(look.bossArt) : undefined,
+    imageAsset(shieldArt), imageAsset(arenaObstacle),
+    Promise.all(Object.entries(trails).map(async ([element, url]) => [element as Element, await imageAsset(url)] as const)),
+
   ]);
   const vignette = context.createRadialGradient(FIELD.w / 2, 165, 55, FIELD.w / 2, 165, 254);
   vignette.addColorStop(0, '#1c221720');
   vignette.addColorStop(1, '#161a14a6');
-  const fx = await createEffects(canvas, sprites, ids, reduced);
+  const projectileArt = new Map(trailArt);
+  const fx = await createEffects(canvas, sprites, ids, reduced, encounter, challenge);
   const floaters: Floater[] = [];
   const hurt = new Map<string, number>();
   const down = new Map<string, number>();
@@ -91,10 +90,10 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
   return {
     events(events: CombatEvent[], state: View) {
       for (const event of events) {
-        fx.onEvent(event, state);
+        const animated = fx.onEvent(event, state);
         if (event.type === 'hit') {
           hurt.set(event.target, event.tick);
-          floaters.push({ text: event.amount ? `${event.crit ? '✦ ' : ''}${event.amount}` : 'Khiên',
+          if (!animated) floaters.push({ text: event.amount ? `${event.crit ? '✦ ' : ''}${event.amount}` : 'Khiên',
             point: event.point, start: event.tick, tone: event.crit ? '#ffd081' : '#fff3d6' });
         }
         if (event.type === 'defeat') down.set(event.target, event.tick);
@@ -117,35 +116,11 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
       }
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, FIELD.w, FIELD.h);
-      for (const { x, y, w, h } of OBSTACLES) {
-        ctx.fillStyle = '#201e19a6';
-        ctx.beginPath();
-        ctx.ellipse(x + w / 2, y + h - 2, w * .58, h * .37, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(x + 1, y + h - 3);
-        ctx.lineTo(x + 4, y + 4);
-        ctx.lineTo(x + w * .67, y);
-        ctx.lineTo(x + w - 2, y + 5);
-        ctx.lineTo(x + w, y + h - 4);
-        ctx.lineTo(x + w * .46, y + h);
-        ctx.closePath();
-        ctx.fillStyle = '#645d4d';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.moveTo(x + 4, y + 4);
-        ctx.lineTo(x + w * .67, y);
-        ctx.lineTo(x + w - 2, y + 5);
-        ctx.lineTo(x + w * .58, y + h * .54);
-        ctx.lineTo(x + 2, y + h * .6);
-        ctx.closePath();
-        ctx.fillStyle = '#939072';
-        ctx.fill();
-      }
+      for (const { x, y, w, h } of OBSTACLES) ctx.drawImage(obstacle, x, y - h * .45, w, h * 1.45);
       if (guide) drawAim(ctx, state.position, guide);
       for (const enemy of state.enemies) if (enemy.tell) drawTell(ctx, enemy.tell, state.tick);
       const active = state.party[state.slot]!;
-      if (!paused) fx.tick(state.tick, delta / 1000);
+      if (!paused) fx.tick(state.tick, delta / 1000, state);
       fx.draw(ctx, 'back');
       const actors = [
         { id: active.id, point: state.position, draw: () => {
@@ -157,7 +132,6 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
             : cast?.action === 'attack' ? (cast.ability?.fx === 'melee/sword-slash' ? 'attack_a' : 'attack_b')
             : state.tick - (hurt.get(active.id) ?? -100) < 7 ? 'hit'
             : state.movement.x || state.movement.y ? 'walk' : state.outcome === 'won' ? 'victory' : 'idle';
-          shadow(ctx, state.position, 13);
           drawSprite(ctx, sprites.get(active.id)!, mode, reduced ? 0 : cast ? state.tick - cast.started : state.tick,
             state.position.x, state.position.y, cast?.dir.x ?? state.aim.x, 62,
             cast ? cast.ends - cast.started : undefined);
@@ -165,12 +139,7 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
           ctx.beginPath();
           ctx.ellipse(state.position.x, state.position.y, 11, 3, 0, 0, Math.PI * 2);
           ctx.stroke();
-          if (active.shield) {
-            ctx.beginPath();
-            ctx.strokeStyle = '#f1d581';
-            ctx.arc(state.position.x, state.position.y - 18, 17, 0, 2 * Math.PI);
-            ctx.stroke();
-          }
+          if (active.shield) ctx.drawImage(shield, state.position.x - 24, state.position.y - 49, 48, 48);
           healthBar(ctx, state.position.x, state.position.y - 52, active.hp / (active.maxHp ?? SPIRITS[active.id].maxHp), 32, '#a6db83');
         } },
         ...state.enemies.filter(enemy => enemy.hp > 0 || state.tick - (down.get(enemy.id) ?? -100) < 14).map(enemy => ({
@@ -178,15 +147,13 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
             const boss = enemy.kind === 'boss';
             const hitAge = state.tick - (hurt.get(enemy.id) ?? -100);
             const mode = enemy.hp <= 0 ? 'defeat' : enemy.tell ? 'attack_a' : hitAge < 6 ? 'hit' : 'walk';
-            shadow(ctx, enemy.position, boss ? 21 : 11);
             if (boss && bossArt) {
               const size = 86;
               const w = size * bossArt.width / Math.max(bossArt.height, bossArt.width);
               const h = size * bossArt.height / Math.max(bossArt.height, bossArt.width);
-              const lift = reduced ? 0 : Math.sin(state.tick / 6) * (enemy.tell ? 1.6 : 3.5);
               ctx.save();
               if (enemy.hp <= 0) ctx.globalAlpha = .5;
-              ctx.drawImage(bossArt, enemy.position.x - w / 2, enemy.position.y - h - 3 + lift, w, h);
+              ctx.drawImage(bossArt, enemy.position.x - w / 2, enemy.position.y - h - 3, w, h);
               ctx.restore();
             } else {
               drawSprite(ctx, sprites.get(boss ? look.bossSprite : enemy.kind)!, mode, reduced ? 0 :
@@ -194,14 +161,7 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
                 enemy.position.y, enemy.direction.x, boss ? 96 : 53);
             }
             const guarded = state.tick < (enemy.guardUntil ?? 0);
-            if (guarded) {
-              ctx.beginPath();
-              ctx.ellipse(enemy.position.x, enemy.position.y - 31, 31, 38, 0, 0, Math.PI * 2);
-              ctx.strokeStyle = '#f9e7a6';
-              ctx.lineWidth = 2;
-              ctx.stroke();
-              ctx.lineWidth = 1;
-            }
+            if (guarded) ctx.drawImage(shield, enemy.position.x - 40, enemy.position.y - 78, 80, 80);
             if (enemy.hp > 0) healthBar(ctx, enemy.position.x, enemy.position.y - (boss ? 72 : 44),
               enemy.hp / (enemy.maxHp ?? ENEMIES[enemy.kind].hp), boss ? 54 : 28, guarded ? '#f9e7a6' : '#ec846a');
           },
@@ -215,24 +175,22 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
         ctx.save();
         ctx.translate(x, y - 12);
         ctx.rotate(Math.atan2(projectile.direction.y, projectile.direction.x));
-        ctx.fillStyle = projectile.ability.status === 'burn' ? '#ffb45f' : '#b9e0ee';
-        ctx.fillRect(-9, -2, 14, 4);
-        ctx.fillStyle = '#fff4d4';
-        ctx.fillRect(1, -1, 5, 2);
+        const caster = SPIRITS[projectile.source as SpiritId];
+        const art = projectileArt.get(caster?.element ?? 'light');
+        if (art) ctx.drawImage(art, -19, -7, 25, 14);
         ctx.restore();
       }
       fx.draw(ctx, 'front');
       for (const item of floaters) {
         const age = state.tick - item.start;
         if (age > 25) continue;
-        const rise = reduced ? 0 : age * .55;
         ctx.font = 'bold 11px system-ui';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
         ctx.strokeStyle = '#302219';
-        ctx.strokeText(item.text, item.point.x, item.point.y - 32 - rise);
+        ctx.strokeText(item.text, item.point.x, item.point.y - 32);
         ctx.fillStyle = item.tone;
-        ctx.fillText(item.text, item.point.x, item.point.y - 32 - rise);
+        ctx.fillText(item.text, item.point.x, item.point.y - 32);
       }
     },
     dispose() { fx.dispose(); },

@@ -21,6 +21,7 @@ type Foe = keyof typeof FOES;
 type Unit = { key: string; kind: Defender; lane: number; column: number; hp: number; level: number; ready: number; invested: number };
 type Enemy = { id: number; kind: Foe; lane: number; x: number; hp: number; slow: number; ready: number };
 type Shot = { kind: Defender; lane: number; x: number; damage: number; reach: number };
+type DefenseCue = { kind: Defender | 'gate'; lane: number; x: number };
 type Spawn = { tick: number; lane: number; kind: Foe };
 
 export const maxUnitHp = (kind: Defender, level: number) => DEFENDERS[kind].hp + (level - 1) * 25;
@@ -30,6 +31,7 @@ export class Defense {
   private roster: Unit[] = [];
   private enemies: Enemy[] = [];
   private shots: Shot[] = [];
+  private cues: DefenseCue[] = [];
   private readonly wavePlan: Spawn[][];
   private readonly placement = new Map<Defender, number>();
   private tick = 0;
@@ -59,6 +61,17 @@ export class Defense {
     return structuredClone({ tick: this.tick, wave: this.wave, completed: this.completed, gate: this.gate,
       broth: this.broth, untilWave: this.nextWave ? Math.max(0, this.nextWave - this.tick) : 0,
       units: this.roster, enemies: this.enemies, shots: this.shots, outcome: this.result });
+  }
+
+  takeCues() {
+    const cues = this.cues;
+    this.cues = [];
+    return cues;
+  }
+
+  private cue(event: DefenseCue) {
+    if (this.cues.length >= 48) this.cues.shift();
+    this.cues.push(event);
   }
 
   unitAt(lane: number, column: number) { return this.roster.find(unit => unit.lane === lane && unit.column === column); }
@@ -123,6 +136,7 @@ export class Defense {
         enemy.x >= shot.x - .15 && enemy.x <= end + .15).sort((a,b) => a.x - b.x)[0];
       if (target) {
         target.hp -= shot.damage;
+        this.cue({ kind: shot.kind, lane: target.lane, x: target.x });
         if (shot.kind === 'ca') target.slow = this.tick + 65;
         if (shot.kind === 'bun') {
           for (const nearby of this.enemies) {
@@ -143,7 +157,10 @@ export class Defense {
         .sort((a,b) => b.column - a.column)[0];
       if (!blocker) enemy.x -= step;
       else if (this.tick >= enemy.ready) { blocker.hp -= spec.power; enemy.ready = this.tick + 19; }
-      if (enemy.x <= 0) this.gate = Math.max(0, this.gate - 1);
+      if (enemy.x <= 0) {
+        this.gate = Math.max(0, this.gate - 1);
+        this.cue({ kind: 'gate', lane: enemy.lane, x: .25 });
+      }
       else live.push(enemy);
     }
     this.enemies = live;
@@ -165,12 +182,16 @@ export class Defense {
         Math.abs(other.column - unit.column) <= 1 && other.hp < maxUnitHp(other.kind, other.level));
       if (!patient) return;
       patient.hp = Math.min(maxUnitHp(patient.kind, patient.level), patient.hp + strength);
+      this.cue({ kind: 'goi', lane: patient.lane, x: patient.column + .5 });
     } else {
       const x = unit.column + .5;
       const enemy = this.enemies.filter(other => other.hp > 0 && other.lane === unit.lane &&
         other.x >= x && other.x - x < spec.range).sort((a,b) => a.x - b.x)[0];
       if (!enemy) return;
-      if (unit.kind === 'bao') enemy.hp -= strength;
+      if (unit.kind === 'bao') {
+        enemy.hp -= strength;
+        this.cue({ kind: 'bao', lane: enemy.lane, x: enemy.x });
+      }
       else this.shots.push({ kind: unit.kind, lane: unit.lane, x, damage: strength, reach: Math.min(COLUMNS + 1, x + spec.range) });
     }
     unit.ready = this.tick + spec.cadence;

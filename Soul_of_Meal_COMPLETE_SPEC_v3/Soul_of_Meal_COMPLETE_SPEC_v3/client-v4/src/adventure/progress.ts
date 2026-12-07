@@ -72,13 +72,29 @@ export function storyStep(save: Save, region: StoryRegion): StoryStep | 'locked'
 
 export type TwilightChoice = 'invite' | 'help';
 
-export function storyAdvance(saves: SaveStore, region: StoryRegion, current: 'meet' | 'clue' | 'report', choice?: TwilightChoice) {
+const nextStoryStep = { meet: 'search', search: 'help', help: 'clue', clue: 'puzzle' } as const;
+type StoryCheckpoint = keyof typeof nextStoryStep | 'report';
+
+export function storyAdvance(saves: SaveStore, region: StoryRegion, current: StoryCheckpoint, choice?: TwilightChoice) {
   return saves.transact(draft => {
     if (storyStep(draft, region) !== current) return { changed: false, value: false };
     const index = STORY_REGIONS.indexOf(region);
     if (region === 'eclipse' && current === 'report' && choice) draft.quest.v4TwilightChoice = choice;
     draft.quest.v4Story = current === 'report' ? { completed: index + 1, step: 'meet' }
-      : { completed: index, step: current === 'meet' ? 'clue' : 'puzzle' };
+      : { completed: index, step: nextStoryStep[current] };
+    return { changed: true, value: true };
+  });
+}
+
+export function forestTrailProgress(save: Save) {
+  if (save.quest.v4ForestClue || ['recovered', 'cooked', 'completed'].includes(stage(save))) return 2;
+  return save.quest.v4ForestTrail === 1 ? 1 : save.quest.v4ForestTrail === 2 ? 2 : 0;
+}
+
+export function advanceForestTrail(saves: SaveStore, current: 0 | 1) {
+  return saves.transact(draft => {
+    if (stage(draft) !== 'ready' || forestTrailProgress(draft) !== current) return { changed: false, value: false };
+    draft.quest.v4ForestTrail = current + 1;
     return { changed: true, value: true };
   });
 }

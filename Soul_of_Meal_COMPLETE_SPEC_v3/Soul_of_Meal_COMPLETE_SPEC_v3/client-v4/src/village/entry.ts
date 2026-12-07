@@ -3,6 +3,7 @@ import garden from '../../../client/assets/original/scenes/orchard.webp';
 import harbor from '../../../client/assets/original/scenes/harbor.webp';
 import village from '../../../client/assets/original/scenes/village.webp';
 import type { Save, SaveStore } from '../core/save.ts';
+import { animateOverlay, fxOverlay } from '../fx/scene.js';
 import { getSave } from '../adventure/progress.ts';
 import { node, button, seconds } from './dom.ts';
 import type { Run } from './dom.ts';
@@ -40,6 +41,13 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
   const top = node(hero, 'div', '', 'village-cover-actions');
   node(top, 'span', 'Sinh hoạt · Làng Khởi Vị', 'edition');
   button(top, 'Về hồ sơ', () => { if (!working) onExit(getSave(saves)); }, false, true);
+  const cues = { plant: 'nature/healing-bloom', water: 'water/splash',
+    harvest: 'pickups/collect-burst', service: 'ui/coin-collect' };
+  const fxCanvas = fxOverlay(hero, 360, 120);
+  const fx = animateOverlay(fxCanvas, Object.values(cues), {
+    signal: controller.signal,
+    reduced: getSave(saves).settings.reducedMotion === true || matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
   const heading = node(hero, 'h2');
   heading.tabIndex = -1;
   const gold = node(hero, 'p');
@@ -47,7 +55,8 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
   nav.setAttribute('aria-label', 'Sinh hoạt làng');
   const notice = node(section, 'p', '', 'village-note');
   notice.setAttribute('role', 'status');
-  const host = node(section, 'div', '', 'village-content');
+  const host = node(section, 'fieldset', '', 'village-content');
+  host.setAttribute('aria-label', 'Hoạt động đang chọn');
   const buttons = new Map<VillageTab, HTMLButtonElement>();
 
   if (rollback || capped) notice.textContent = rollback ? 'Đồng hồ thiết bị đã lùi. Tiến độ theo giờ vẫn được giữ.'
@@ -63,16 +72,19 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     }, false, true));
   }
 
-  const run: Run = async task => {
+  const run: Run = async (task, effect) => {
     if (working || controller.signal.aborted) return false;
     working = true;
     const active = document.activeElement;
+    host.disabled = true;
     const plot = active instanceof HTMLElement ? active.closest<HTMLElement>('.garden-card')?.dataset.plot : undefined;
     try {
       const result = await task();
       if (controller.signal.aborted) return false;
       notice.textContent = result.message;
+      host.disabled = false;
       if (result.ok) {
+        if (effect) fx?.play(cues[effect], { x: 260, y: 90 }, { durationScale: .55 });
         const restoreFocus = host.contains(active);
         render();
         if (restoreFocus) {
@@ -86,7 +98,7 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     } catch {
       if (!controller.signal.aborted) notice.textContent = 'Chưa lưu được thay đổi. Hãy thử lại.';
       return false;
-    } finally { working = false; }
+    } finally { host.disabled = false; working = false; }
   };
 
   function render() {
@@ -129,6 +141,9 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
         working = true;
         void service.sync().then(() => {
           if (controller.signal.aborted) return;
+          if (selected === 'restaurant' && getSave(saves).profile.gold > save.profile.gold) {
+            fx?.play(cues.service, { x: 260, y: 90 }, { durationScale: .65 });
+          }
           if (selected === 'restaurant' || selected === 'bag') render();
           else gold.textContent = `${getSave(saves).profile.gold} vàng`;
         }).catch(() => { notice.textContent = 'Chưa cập nhật được các đơn đang chờ.'; })

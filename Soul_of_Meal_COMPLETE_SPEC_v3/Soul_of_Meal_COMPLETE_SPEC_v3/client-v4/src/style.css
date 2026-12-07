@@ -171,3 +171,12 @@ dd { margin: .2rem 0 0; font-size: 1.25rem; font-weight: 680; }
 #enter-village strong { font-size: clamp(1.16rem, 4.9vw, 1.65rem); color: #ffe9bc; }
 #enter-village span { font: 600 .75rem system-ui, sans-serif; color: #eeddb8; }
 #hub-actions button:not(#enter-village) { min-height: 46px; }
+
+.scene-fx {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}

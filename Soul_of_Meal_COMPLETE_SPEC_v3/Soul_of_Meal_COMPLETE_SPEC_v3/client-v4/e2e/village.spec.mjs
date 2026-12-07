@@ -17,19 +17,26 @@ test('grow and harvest crops, cook a meal and reload the shared bag', async ({ p
   await seeds.selectOption('red_rice');
   await page.getByRole('button', { name: 'Gieo luống 1' }).click();
   await page.getByRole('button', { name: 'Tưới luống 1' }).click();
+  await expect(page.getByRole('status')).toContainText('Đã tưới');
   await seeds.selectOption('ginger');
   await page.getByRole('button', { name: 'Gieo luống 2' }).click();
   await page.getByRole('button', { name: 'Tưới luống 2' }).click();
+  await expect(page.getByRole('status')).toContainText('Đã tưới Gừng');
   await expect(page.getByRole('button', { name: 'Thu hoạch luống 2' })).toBeDisabled();
-  await page.clock.fastForward(37_000);
+  await page.clock.fastForward(40_000);
+  await expect(page.getByText('Có thể thu hoạch', { exact: true })).toHaveCount(2);
   await page.getByRole('button', { name: 'Thu hoạch luống 1' }).click();
+  await expect(page.getByRole('button', { name: 'Gieo luống 1' })).toBeEnabled();
   await page.getByRole('button', { name: 'Thu hoạch luống 2' }).click();
+  await expect(page.getByRole('button', { name: 'Gieo luống 2' })).toBeEnabled();
   await page.screenshot({ path: info.outputPath('garden.png'), fullPage: true });
   await tab(page, 'Bếp làng');
   await page.getByText('Bật hỗ trợ canh thời điểm và giữ lửa').click();
   await page.getByRole('button', { name: 'Nấu Cơm gừng' }).click();
   const chop = page.getByRole('button', { name: 'Sơ chế', exact: true });
   for (let i = 0; i < 3; i++) await chop.click();
+  await expect(page.getByRole('meter', { name: 'Nhiệt độ' })).toBeVisible();
+  await page.clock.runFor(3750);
   const instructions = page.getByText(/^Nêm theo thứ tự/);
   await expect(instructions).toBeVisible();
   const spices = (await instructions.innerText()).match(/^Nêm theo thứ tự (.*)\. Đã nêm/)[1].split(' → ');
@@ -60,6 +67,10 @@ test('assisted fishing catches and stores a fish using standard controls', async
   await page.keyboard.down('Space');
   await expect(page.getByText(/^Đã câu được/)).toBeVisible();
   await page.keyboard.up('Space');
+  const catchFx = page.locator('.fishing-activity .scene-fx');
+  await expect.poll(() => catchFx.evaluate(canvas => (
+    canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 85)
+  )), { intervals: [25, 50, 100] }).toBe(true);
   await page.screenshot({ path: info.outputPath('fishing.png'), fullPage: true });
   await page.getByRole('button', { name: 'Cất cá vào túi' }).click();
   await expect(page.getByText('Đã câu 1', { exact: true })).toBeVisible();

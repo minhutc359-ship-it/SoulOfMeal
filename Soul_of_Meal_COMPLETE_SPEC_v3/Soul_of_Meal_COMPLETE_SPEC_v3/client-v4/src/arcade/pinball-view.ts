@@ -1,6 +1,7 @@
+import { sceneEffects } from '../fx/scene.js';
 import { BOARD, Pinball } from './pinball.ts';
 
-export function pinballView(host: HTMLElement, seed: number, enabled: () => boolean, signal: AbortSignal) {
+export function pinballView(host: HTMLElement, seed: number, enabled: () => boolean, signal: AbortSignal, reduced: boolean) {
   const pinball = new Pinball(seed);
   host.innerHTML = `
     <div class="arcade-score"><strong id="pinball-score">0 điểm</strong><span id="pinball-balls">3 bi</span>
@@ -16,6 +17,12 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
   const canvas = get<HTMLCanvasElement>('pinball-board');
   const paint = canvas.getContext('2d', { alpha: false });
   if (!paint) throw new Error('Canvas unavailable');
+  const cues = { launch: 'fire/meteor', bumper: 'impacts/ricochet', combo: 'ui/combo-counter', drain: 'ui/heart-lost' };
+  const fx = sceneEffects(canvas, Object.values(cues), { signal, reduced });
+  let lastTick = 0;
+  let lastPhase = pinball.snapshot().phase;
+  let lastBalls = 3;
+  const hitAt = new Map<number, number>();
   const keys: Record<string, 'left' | 'right' | 'launch'> = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'launch',
   };
@@ -81,6 +88,12 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
     render() {
       const ctx = paint;
       const state = pinball.snapshot();
+      if (enabled()) fx?.tick((state.tick - lastTick) / 60);
+      lastTick = state.tick;
+      if (lastPhase === 'ready' && state.phase === 'running') fx?.play(cues.launch, BOARD.launch, { durationScale: .55 });
+      if (state.balls < lastBalls) fx?.play(cues.drain, { x: 106, y: 282 }, { durationScale: .6 });
+      lastPhase = state.phase;
+      lastBalls = state.balls;
       const glow = ctx.createRadialGradient(114, 132, 24, 114, 132, 240);
       glow.addColorStop(0, '#583424');
       glow.addColorStop(1, '#272022');
@@ -93,7 +106,13 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
       for (const wall of state.walls) line(ctx, wall);
       ctx.textAlign = 'center';
       ctx.font = '9px system-ui';
-      for (const bumper of state.bumpers) {
+      fx?.draw(ctx, 'back');
+      for (const [index, bumper] of state.bumpers.entries()) {
+        if (bumper.hitAt >= 0 && bumper.hitAt !== hitAt.get(index)) {
+          hitAt.set(index, bumper.hitAt);
+          fx?.play(cues.bumper, bumper, { durationScale: .46 });
+          if (state.combo > 1) fx?.play(cues.combo, { x: 106, y: 246 }, { durationScale: .6, count: state.combo, label: 'COMBO' });
+        }
         ctx.beginPath();
         ctx.arc(bumper.x, bumper.y, bumper.radius, 0, Math.PI * 2);
         ctx.fillStyle = bumper.value >= 300 ? '#b36335' : '#815234';
@@ -119,6 +138,7 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
       ctx.fillStyle = '#f0b873';
       ctx.font = '700 13px Georgia';
       ctx.fillText('HỎA LINH', 106, 220);
+      fx?.draw(ctx, 'front');
       get('pinball-score').textContent = `${format.format(state.score)} điểm`;
       get('pinball-balls').textContent = `${state.balls} bi`;
       get('pinball-combo').textContent = state.combo > 1 ? `Liên hoàn ×${state.combo}` : '';

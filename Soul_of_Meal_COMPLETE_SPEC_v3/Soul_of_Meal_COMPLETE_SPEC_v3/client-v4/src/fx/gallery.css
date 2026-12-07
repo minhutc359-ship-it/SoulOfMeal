@@ -1,0 +1,16 @@
+.fx-gallery {
+  width: min(calc(100% - 1.1rem), 38rem);
+  max-height: calc(100dvh - 1.1rem);
+  padding: clamp(.7rem, 3vw, 1.25rem);
+}
+.fx-gallery header, .fx-gallery-controls { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.fx-gallery header { justify-content: space-between; }
+.fx-gallery header h2 { margin: 0; font-size: 1.5rem; }
+.fx-gallery-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.fx-gallery label { display: grid; gap: .2rem; margin: .45rem 0; font-size: .88rem; }
+.fx-gallery :is(select, input) {
+  width: 100%; min-width: 0; min-height: 44px; padding: .4rem; font: inherit;
+  color: inherit; background: #2d2f25; border: 1px solid #a19166; border-radius: .25rem;
+}
+.fx-gallery canvas { display: block; width: 100%; max-height: 40dvh; object-fit: contain; background: #181f19; image-rendering: pixelated; }
+.fx-gallery-controls { margin-top: .55rem; }

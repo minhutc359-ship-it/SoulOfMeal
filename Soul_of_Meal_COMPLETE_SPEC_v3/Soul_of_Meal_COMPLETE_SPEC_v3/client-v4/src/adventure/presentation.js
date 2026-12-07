@@ -1,19 +1,21 @@
 import { PixelFxBridge, spriteActor } from '../fx/bridge.js';
 import { retimeAct } from '../fx/timing.js';
-import { effects } from './effects.js';
+import { bossEffects, reactionEffects } from './effects.js';
+import { preloadEffects } from '../fx/scene.js';
 import { SPIRITS, HEAVY } from './content.ts';
 import { drawSprite } from './art.ts';
 
-export async function createEffects(canvas, sprites, ids, reducedMotion) {
-  const names = new Set([HEAVY.fx, 'impacts/parry', 'impacts/hit-spark', 'spawn/poof']);
+export async function createEffects(canvas, sprites, ids, reducedMotion, encounter, challenge) {
+  const attacks = challenge?.boss === 'pepper' ? bossEffects.challenge : bossEffects[encounter] ?? bossEffects.training;
+  const names = new Set([HEAVY.fx, 'impacts/parry', 'impacts/hit-spark', 'impacts/crit-hit', 'holy/feather-burst',
+    'ui/damage-number', 'ui/crit-number', 'spawn/poof', 'spawn/summon-rise', 'arcane/blink-out', 'arcane/magic-circle-cast', ...attacks, ...Object.values(reactionEffects)]);
   for (const id of ids) {
     const spirit = SPIRITS[id];
-    for (const ability of [...spirit.basics, spirit.skill1, spirit.skill2, spirit.ultimate]) names.add(ability.fx);
+    for (const ability of [...spirit.basics, spirit.skill1, spirit.skill2, spirit.ultimate]) {
+      if (ability.shape !== 'projectile') names.add(ability.fx);
+    }
   }
-  const modules = new Map(await Promise.all([...names].map(async name => {
-    try { return [name, await effects[name]?.()]; }
-    catch { return [name, undefined]; }
-  })));
+  const modules = reducedMotion ? new Map() : await preloadEffects(names);
   const masks = new Map();
   const maskCanvas = document.createElement('canvas');
   maskCanvas.width = maskCanvas.height = 64;
@@ -26,14 +28,17 @@ export async function createEffects(canvas, sprites, ids, reducedMotion) {
   }
   const bridge = new PixelFxBridge({ width: canvas.width, height: canvas.height, quality: 'low' });
   const expiring = new Map();
+  const tells = new Map();
 
   function spawn(id, name, point, tick, options) {
     const module = modules.get(name);
-    if (!module || reducedMotion) return;
+    if (!module || reducedMotion) return false;
     const rate = options?.durationScale ?? 1;
-    if (bridge.spawn(id, module, { anchor: () => point, flashReduction: true, ...options }) && module.meta.loop) {
+    const started = bridge.spawn(id, module, { anchor: () => point, flashReduction: true, ...options });
+    if (started && module.meta.loop) {
       expiring.set(id, tick + Math.max(8, Math.floor(30 * rate * module.meta.duration)));
     }
+    return started;
   }
 
   return {
@@ -52,23 +57,55 @@ export async function createEffects(canvas, sprites, ids, reducedMotion) {
           durationScale: plan.durationScale,
         });
       }
-      if (event.type === 'hit' && event.amount > 0) {
-        spawn(event.id, 'impacts/hit-spark', { x: event.point.x, y: event.point.y - 14 }, event.tick, { durationScale: .6 });
+      if (event.type === 'hit') {
+        const hit = !event.amount ? 'holy/feather-burst' : event.crit ? 'impacts/crit-hit' : 'impacts/hit-spark';
+        spawn(event.id, hit, { x: event.point.x, y: event.point.y - 14 }, event.tick, { durationScale: .6 });
+        return event.amount > 0 && spawn(`number-${event.id}`, event.crit ? 'ui/crit-number' : 'ui/damage-number',
+          { x: event.point.x, y: event.point.y - 24 }, event.tick, { text: String(event.amount), durationScale: .58, maxInstances: 2 });
+
       }
-      if (event.type === 'defense' && event.action === 'parry') {
-        spawn(`parry-${event.tick}`, 'impacts/parry', event.point, event.tick, { durationScale: .4 });
+      if (event.type === 'defense') {
+        spawn(`defense-${event.tick}`, event.action === 'parry' ? 'impacts/parry' : 'arcane/blink-out',
+          event.point, event.tick, { actor: masks.get(fighter.id), durationScale: .4 });
+      }
+      if (event.type === 'tell') {
+        const enemy = state.enemies.find(enemy => enemy.id === event.enemy);
+        if (enemy?.kind === 'boss') tells.set(event.enemy, { ...event.tell, phase: enemy.phase });
+      }
+      if (event.type === 'phase') {
+        const boss = state.enemies.find(enemy => enemy.id === event.enemy);
+        if (boss) spawn(`phase-${event.tick}`, 'arcane/magic-circle-cast', boss.position, event.tick, { durationScale: .42 });
+      }
+      if (event.type === 'reaction') {
+        spawn(`reaction-${event.tick}-${event.point.x}-${event.point.y}`, reactionEffects[event.name],
+          event.point, event.tick, { actor: masks.get(fighter.id), durationScale: .5 });
+      }
+      if (event.type === 'switch') {
+        spawn(`switch-${event.tick}`, 'spawn/summon-rise', state.position, event.tick,
+          { actor: masks.get(fighter.id), durationScale: .4 });
       }
       if (event.type === 'defeat') {
         spawn(`down-${event.target}`, 'spawn/poof', event.point, event.tick, { durationScale: .5 });
       }
     },
-    tick(tick, seconds) {
+    tick(tick, seconds, state) {
+      for (const [id, tell] of tells) {
+        const current = state.enemies.find(enemy => enemy.id === id);
+        if (!current || current.hp <= 0 || current.phase !== tell.phase || (tick < tell.resolves && !current.tell)) tells.delete(id);
+        else if (tick >= tell.resolves) {
+          tells.delete(id);
+          spawn(`boss-${id}-${tell.resolves}`, attacks[tell.phase - 1], tell.origin, tick, {
+            angle: Math.atan2(tell.direction.y, tell.direction.x), radius: tell.range,
+            durationScale: .5, critical: true,
+          });
+        }
+      }
       for (const [id, stopAt] of expiring) {
         if (tick >= stopAt) { bridge.stop(id); expiring.delete(id); }
       }
       bridge.update(seconds);
     },
     draw(ctx, layer) { bridge.draw(ctx, layer); },
-    dispose() { expiring.clear(); bridge.dispose(); },
+    dispose() { expiring.clear(); tells.clear(); bridge.dispose(); },
   };
 }

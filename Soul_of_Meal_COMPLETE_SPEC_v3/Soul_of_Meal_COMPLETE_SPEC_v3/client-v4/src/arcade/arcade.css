@@ -21,11 +21,9 @@
   background: #2c2119dd; border-radius: .25rem; padding: 0 .2rem; font-size: .72rem;
 }
 #defense-markers { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.enemy, .defense-spark { position: absolute; transform: translate(-50%, -50%); }
+.enemy, .defense-projectile { position: absolute; transform: translate(-50%, -50%); }
 .enemy { width: min(9%, 55px); height: 92%; max-height: 85px; object-fit: contain; filter: drop-shadow(0 1px 1px #201b16); }
-.enemy.elite { width: min(12%, 82px); filter: drop-shadow(0 0 4px #ffb06e); }
-.enemy.slowed { filter: drop-shadow(0 0 4px #acbefd); }
-.defense-spark { width: .58rem; height: .19rem; border-radius: 50%; background: #fff8cf; box-shadow: 0 0 .3rem #ffae68; }
+.defense-projectile { width: 1.75rem; max-height: .9rem; object-fit: contain; }
 .adventure #pinball-board { width: auto; max-width: 100%; max-height: 56svh; margin: auto; touch-action: none; }
 #pinball-input { display: flex; justify-content: center; gap: .55rem; margin-top: .55rem; }
 #pinball-input button { touch-action: none; }

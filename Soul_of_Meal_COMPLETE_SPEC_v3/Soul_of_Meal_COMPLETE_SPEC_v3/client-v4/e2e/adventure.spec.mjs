@@ -25,6 +25,13 @@ test('village introduction unlocks the forest and a real fight', async ({ page }
   await page.getByRole('button', { name: 'Lấy bản đồ' }).click();
   await interact(page, 'Cổng vào rừng');
   await expect(page.getByRole('heading', { name: 'Rừng Nguyên Liệu' })).toBeVisible();
+  await interact(page, 'Bờ suối cạn');
+  await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
+  await page.getByRole('button', { name: 'Lần theo rễ cây' }).click();
+  await interact(page, 'Đập rễ Diệp Nhi');
+  await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
+  await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
+  await page.getByRole('button', { name: 'Gỡ rễ để nước về làng' }).click();
   await interact(page, 'Vết tích mất vị');
   await page.getByRole('button', { name: 'Ghi nhớ' }).click();
   await interact(page, 'Bãi nấm');

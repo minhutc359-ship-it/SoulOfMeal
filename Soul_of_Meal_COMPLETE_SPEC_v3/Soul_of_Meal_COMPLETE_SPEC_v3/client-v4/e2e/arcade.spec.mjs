@@ -11,14 +11,21 @@ test('festival practice supports defense placement and pinball on desktop and mo
   await page.getByRole('button', { name: 'Luyện tập' }).click();
   await page.getByRole('button', { name: 'Làn 1, ô 1, trống' }).click();
   await expect(page.getByRole('button', { name: /Làn 1, ô 1, Phở cấp 1/ })).toBeVisible();
-  await page.getByRole('button', { name: /Nâng cấp/ }).click();
+  const upgrade = page.getByRole('button', { name: /Nâng cấp/ });
+  await expect(upgrade).toBeEnabled();
+  if (info.project.use.hasTouch) await upgrade.tap();
+  else await upgrade.click();
   await expect(page.getByRole('button', { name: /Làn 1, ô 1, Phở cấp 2/ })).toBeVisible();
+  const effects = page.locator('.defense-board canvas.scene-fx');
+  await expect.poll(() => effects.evaluate(canvas => (
+    canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 85)
+  )), { intervals: [25, 50, 100] }).toBe(true);
   await page.screenshot({ path: info.outputPath('defense.png'), fullPage: true });
   await page.getByRole('button', { name: 'Quay lại' }).click();
   await page.getByRole('button', { name: 'Mở bàn pinball' }).click();
   await page.getByRole('button', { name: 'Luyện tập' }).click();
   await expect(page.getByText('3 bi', { exact: true })).toBeVisible();
-  if (info.project.name === 'mobile-chromium') await page.getByRole('button', { name: 'Giữ để phóng' }).tap();
+  if (info.project.use.hasTouch) await page.getByRole('button', { name: 'Giữ để phóng' }).tap();
   else { await page.locator('#pinball-board').focus(); await page.keyboard.press('Space'); }
   await expect(page.locator('#pinball-power')).toContainText('Dùng hai cần');
   await page.getByRole('button', { name: 'Tạm dừng' }).click();

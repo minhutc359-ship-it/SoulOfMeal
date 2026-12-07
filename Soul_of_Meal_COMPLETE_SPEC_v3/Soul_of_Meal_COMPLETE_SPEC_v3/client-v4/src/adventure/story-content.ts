@@ -3,7 +3,7 @@ import type { Point, Shape, SpiritId } from './content.ts';
 export const STORY_RULES = 4;
 export const STORY_REGIONS = ['caldera', 'river', 'snow', 'storm', 'eclipse', 'ruins'] as const;
 export type StoryRegion = typeof STORY_REGIONS[number];
-export type StoryStep = 'meet' | 'clue' | 'puzzle' | 'battle' | 'report';
+export type StoryStep = 'meet' | 'search' | 'help' | 'clue' | 'puzzle' | 'battle' | 'report';
 
 type Line = { who: string; text: string };
 type Move = { shape: Shape; range: number; target?: 'player'; parryable: boolean };
@@ -29,11 +29,15 @@ export const OPENING = [
   { art: 'home', ...line('Lilia', 'Đêm trước Thất Vị, cả làng nhóm bếp như mọi ngày. Tiếng muỗng chạm thành nồi báo cho những người đi xa biết mình đã về đến nhà.') },
   { art: 'title', ...line('Người kể chuyện', 'Khi vầng trăng che kín mặt trời, Vạn Vị Chi Tâm vỡ. Lửa còn cháy, cơm còn nóng, nhưng cả làng cùng quên mùi món canh quen thuộc.') },
   { art: 'village', ...line('Bún Bò Hỏa Linh', 'Tôi vẫn nhớ mình đang chờ ai đó bên bếp. Lilia đang ở đầu làng. Ta hỏi chị ấy xem chuyện gì đã xảy ra.') },
+  { art: 'village', ...line('Người kể chuyện', 'Bên thềm bếp có một đôi đũa còn sạch. Người chủ nhà đã quên tên người mình chờ, nhưng cứ đặt đôi đũa xuống rồi lại lấy ra lau. Từ ngày ấy, họ gọi những Vị Linh quên đường về là Lạc Linh.') },
 ];
 
 export const EPILOGUE = [
   { art: 'village', ...line('Lilia', 'Mọi người cứ múc canh. Nếu nhớ được chuyện gì thì kể. Nếu hôm nay chỉ muốn ngồi ăn, ta đã để sẵn phần.') },
+  { art: 'harbor', ...line('Phở Lam Vũ', 'Người giữ bến đã gỡ sợi dây từng dùng để buộc bè bỏ trốn. Hôm nay họ dùng chính sợi dây ấy để chằng bếp cho chuyến chợ nổi đầu mùa.') },
+  { art: 'snow', ...line('Bánh Bao Bạch Ngọc', 'Ông gác trạm gửi xuống một giỏ bánh. Ông dặn nếu trong làng còn ai chưa nhớ tên mình, cứ mời người ấy ăn trước rồi hỏi tên sau.') },
   { art: 'home', ...line('Cà Phê Dạ Vũ', 'Mẻ cà phê đầu tiên tôi rang hơi cháy. Cha vẫn thường làm vậy. Lần này tôi sẽ mở cửa để cả làng cùng ngửi thấy.') },
+  { art: 'caldera', ...line('Bún Bò Hỏa Linh', 'Thầy tự mang chiếc vá cũ đến. Thầy bảo nồi nước dùng đầu tiên của hai thầy trò từng mặn đến nỗi phải múc bỏ nửa nồi. Hóa ra chỉ mình tôi quên chuyện ấy.') },
   { art: 'village', ...line('Gỏi Cuốn Diệp Nhi', 'Em để thêm một chiếc bát ở cuối bàn. Ngày mai sẽ có người trở về.') },
 ];
 
@@ -143,6 +147,6 @@ export const CHAPTERS: Record<StoryRegion, Chapter> = {
   },
 };
 
-export const STORY_STEPS: readonly StoryStep[] = ['meet', 'clue', 'puzzle', 'battle', 'report'];
+export const STORY_STEPS: readonly StoryStep[] = ['meet', 'search', 'help', 'clue', 'puzzle', 'battle', 'report'];
 
 export function isStoryRegion(id: string): id is StoryRegion { return Object.hasOwn(CHAPTERS, id); }

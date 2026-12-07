@@ -1,4 +1,7 @@
 import rattle from '../../../client/assets/audio/sfx_skill_ready.ogg';
+import kitchen from '../../../client/assets/original/scenes/village_kitchen.webp';
+import harbor from '../../../client/assets/original/scenes/harbor.webp';
+import { animateOverlay, fxOverlay } from '../fx/scene.js';
 import { FixedClock } from '../core/clock.ts';
 import { hasItems } from '../core/inventory.ts';
 import { stage } from '../adventure/progress.ts';
@@ -22,6 +25,14 @@ function clocked(signal: AbortSignal, step: (ticks: number) => void, draw: () =>
   }
   frame = requestAnimationFrame(refresh);
   signal.addEventListener('abort', () => cancelAnimationFrame(frame), { once: true });
+}
+
+function activityEffects(host: HTMLElement, ids: string[], panel: Panel) {
+  const canvas = fxOverlay(host, 240, 92);
+  return animateOverlay(canvas, ids, {
+    signal: panel.signal,
+    reduced: panel.snapshot.save.settings.reducedMotion === true || matchMedia('(prefers-reduced-motion: reduce)').matches,
+  });
 }
 
 function gauge(parent: HTMLElement, name: string) {
@@ -66,6 +77,15 @@ export function cookingView(panel: Panel, assisted: { value: boolean }) {
   let phase: ReturnType<Cooking['snapshot']>['phase'] | undefined;
   const plate = node(host, 'article', '', 'village-card activity-card');
   node(plate, 'h3', `Đang nấu ${RECIPES[order.recipe].name}`);
+  const stage = node(plate, 'div', '', 'activity-effect');
+  stage.style.backgroundImage = `url("${kitchen}")`;
+  const cues = { prep: 'impacts/hit-spark', heat: 'fire/campfire',
+    season: 'pickups/collect-burst', done: 'ui/achievement' };
+  const fx = activityEffects(stage, Object.values(cues), panel);
+  const center = { x: 120, y: 72 };
+  let activeFx: string | number | undefined;
+  let previousCuts = 0;
+  let previousSeasoning = 0;
   const tip = node(plate, 'p');
   const knife = gauge(plate, 'Nhịp sơ chế');
   const fire = gauge(plate, 'Nhiệt độ');
@@ -82,7 +102,17 @@ export function cookingView(panel: Panel, assisted: { value: boolean }) {
   function draw() {
     const state = game.snapshot();
     const restoreFocus = plate.contains(document.activeElement) && phase !== state.phase;
-    phase = state.phase;
+    if (phase !== state.phase) {
+      fx?.stop(activeFx);
+      if (state.phase === 'heat' || state.phase === 'done') {
+        activeFx = fx?.play(cues[state.phase], center, { durationScale: .72 });
+      }
+      phase = state.phase;
+    }
+    if (state.cuts > previousCuts) fx?.play(cues.prep, center, { durationScale: .4 });
+    if (state.seasoning > previousSeasoning) fx?.play(cues.season, center, { durationScale: .45 });
+    previousCuts = state.cuts;
+    previousSeasoning = state.seasoning;
     cut.hidden = gauges[0]!.hidden = state.phase !== 'prep';
     stove.hidden = gauges[1]!.hidden = state.phase !== 'heat';
     spices.hidden = state.phase !== 'season';
@@ -141,8 +171,13 @@ export function fishingView(panel: Panel, assisted: { value: boolean }) {
   let notified = false;
   const card = node(host, 'article', '', 'village-card activity-card fishing-activity');
   node(card, 'h3', PONDS[order.pond].name);
-  const ripple = node(card, 'div', '', 'pond-ripple');
-  ripple.setAttribute('aria-hidden', 'true');
+  const water = node(card, 'div', '', 'activity-effect');
+  water.style.backgroundImage = `url("${harbor}")`;
+  const cues = { wait: 'water/ripples', bite: 'water/splash', reel: 'water/bubbles',
+    catch: 'pickups/collect-burst', miss: 'water/drip' };
+  const fx = activityEffects(water, Object.values(cues), panel);
+  const center = { x: 120, y: 60 };
+  let activeFx: string | number | undefined;
   const tip = node(card, 'p');
   const tension = gauge(card, 'Độ căng dây');
   const stamina = gauge(card, 'Sức cá');
@@ -173,7 +208,13 @@ export function fishingView(panel: Panel, assisted: { value: boolean }) {
 
   function draw() {
     const state = game.snapshot();
-    card.dataset.phase = state.phase;
+    if (card.dataset.phase !== state.phase) {
+      fx?.stop(activeFx);
+      const effect = state.phase === 'done' ? (state.result ? cues.catch : cues.miss)
+        : state.phase !== 'aim' ? cues[state.phase] : undefined;
+      activeFx = effect ? fx?.play(effect, center) : undefined;
+      card.dataset.phase = state.phase;
+    }
     cast.hidden = state.phase !== 'aim';
     hook.hidden = !['wait', 'bite'].includes(state.phase);
     hook.disabled = state.phase !== 'bite';

@@ -65,7 +65,7 @@ export class Pinball {
   snapshot() {
     return structuredClone({ tick: this.tick, ball: this.ball, phase: this.phase, balls: this.balls, score: this.points,
       combo: this.tick - this.lastScore <= 120 ? this.combo : 0, power: this.chargingAt === null ? 0 :
-        Math.min(1, (this.tick - this.chargingAt) / 48), walls: WALLS, bumpers: this.bumpers,
+        Math.min(1, (this.tick - this.chargingAt) / 48), walls: WALLS, bumpers: this.bumpers.map((bumper, index) => ({ ...bumper, hitAt: this.hitAt.get(index) ?? -1 })),
       flippers: [this.paddle('left'), this.paddle('right')] });
   }
 

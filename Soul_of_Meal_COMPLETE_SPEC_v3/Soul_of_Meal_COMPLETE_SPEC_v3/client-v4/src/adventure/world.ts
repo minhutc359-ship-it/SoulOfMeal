@@ -1,19 +1,30 @@
 import { FixedClock } from '../core/clock.ts';
+import { sceneEffects } from '../fx/scene.js';
 import type { SaveStore } from '../core/save.ts';
 import { artwork, drawSprite, imageAsset, loadSprites, storyActors, storyArt } from './art.ts';
 import { direction } from './combat.ts';
 import type { Encounter, Point } from './content.ts';
 import { canvasPoint, movementControls, PAD } from './input.ts';
-import { advanceQuest, cookMemory, getSave, stage, storyAdvance, storyProgress, storyStep } from './progress.ts';
+import { advanceForestTrail, advanceQuest, cookMemory, forestTrailProgress, getSave, stage, storyAdvance, storyProgress, storyStep } from './progress.ts';
 
 import type { TwilightChoice } from './progress.ts';
-import { CHAPTERS, isStoryRegion, STORY_REGIONS } from './story-content.ts';
+import { CHAPTERS, isStoryRegion, STORY_REGIONS, STORY_STEPS } from './story-content.ts';
 import type { StoryRegion } from './story-content.ts';
 import { currentStoryArea, mountStoryPuzzle, showJournal, storyMission } from './story-world.ts';
+import { FOREST_TRAIL, STORY_TRAILS } from './story-trail.ts';
+import type { TrailStep } from './story-trail.ts';
 
 export type Area = 'village' | 'forest' | StoryRegion;
 type Landmark = Point & { id: string; name: string; icon: string };
 type Transition = { area: Area } | { encounter: Encounter } | { cinematic: 'opening' | 'epilogue'; destination: Area };
+const ambience = {
+  village: 'fire/campfire', forest: 'weather/fireflies', caldera: 'fire/brazier', river: 'water/fountain',
+  snow: 'weather/snow', storm: 'lightning/spark-arc', eclipse: 'fire/spirit-flame', ruins: 'arcane/rune-circle',
+} as const;
+const trailSteps = ['search', 'help'] as const;
+const trailNodes = (trail: typeof FOREST_TRAIL): Landmark[] => trailSteps.map(id => ({
+  id, name: trail[id].title, icon: '◇', x: trail[id].x, y: trail[id].y,
+}));
 
 const maps: Record<'village' | 'forest', { title: string; start: Point; nodes: Landmark[] }> = {
   village: {
@@ -31,6 +42,7 @@ const maps: Record<'village' | 'forest', { title: string; start: Point; nodes: L
     title: 'Rừng Nguyên Liệu', start: { x: 89, y: 205 },
     nodes: [
       { id: 'village', name: 'Về làng', icon: '←', x: 61, y: 177 },
+      ...trailNodes(FOREST_TRAIL),
       { id: 'clue', name: 'Vết tích mất vị', icon: '◇', x: 230, y: 178 },
       { id: 'grove', name: 'Bãi nấm', icon: '✦', x: 392, y: 171 },
     ],
@@ -45,6 +57,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     title: chapter.name, start: { x: 85, y: 194 },
     nodes: [
       { ...chapter.points[0], id: 'guide', name: chapter.guide, icon: '◆' },
+      ...trailNodes(STORY_TRAILS[region!]),
       { ...chapter.points[1], id: 'evidence', name: chapter.clue, icon: '◇' },
       { ...chapter.points[2], id: 'mechanism', name: chapter.mechanism, icon: '✧' },
       { ...chapter.points[3], id: 'gate', name: chapter.gate, icon: '✦' },
@@ -122,6 +135,10 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   const get = <T extends HTMLElement = HTMLElement>(id: string) => host.querySelector<T>(`#${id}`)!;
   const canvas = get<HTMLCanvasElement>('world-canvas');
   const ctx = canvas.getContext('2d', { alpha: false });
+  const worldFx = sceneEffects(canvas, [ambience[initialArea], 'pickups/chest-open', 'ui/quest-complete',
+    'pickups/key-glint', 'nature/healing-bloom'], { reduced: reduce, signal });
+  void worldFx?.ready.then(() => worldFx.play(ambience[initialArea],
+    { x: initialArea === 'village' ? 313 : 258, y: 120 }, { ambient: true, seed: 24 }));
   const dialog = get<HTMLDialogElement>('world-dialog');
   const interact = get<HTMLButtonElement>('world-interact');
   const prompt = get('world-emote');
@@ -146,10 +163,13 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
       get('world-quest').textContent = mission.text;
     } else {
       const done = storyProgress(saved).completed === STORY_REGIONS.length;
+      const forestTrail = forestTrailProgress(saved);
+      const trail = forestTrail === 2 ? undefined : trailSteps[forestTrail];
       const steps = {
         new: ['Nói chuyện với Lilia tại Làng Khởi Vị.', 'lilia'],
         briefed: ['Mở rương ký ức để nhận dấu đường vào rừng.', 'chest'],
         ready: initialArea === 'village' ? ['Qua cổng làng để đến Rừng Nguyên Liệu.', 'forest']
+          : trail ? [FOREST_TRAIL[trail].objective, trail]
           : saved.quest.v4ForestClue ? ['Đến bãi nấm để đối đầu Nấm Vương.', 'grove']
           : ['Kiểm tra dấu vết trên đường vào bãi nấm.', 'clue'],
         recovered: initialArea === 'village' ? ['Nấu canh thảo mộc tại bếp làng.', 'kitchen']
@@ -165,7 +185,13 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         : current === 'completed' ? 'Tiếp tục hành trình' : 'Món canh ký ức';
       get('world-quest').textContent = steps[current][0]!;
     }
-    visibleNodes = scene.nodes.filter(node => node.id !== 'route' || current === 'completed');
+    const progress = region ? storyStep(saved, region) : undefined;
+    const stageIndex = progress === 'complete' ? STORY_STEPS.length : progress && progress !== 'locked' ? STORY_STEPS.indexOf(progress) : -1;
+    visibleNodes = scene.nodes.filter(node => {
+      if (node.id === 'route') return current === 'completed';
+      if (node.id !== 'search' && node.id !== 'help') return true;
+      return region ? stageIndex >= STORY_STEPS.indexOf(node.id) : forestTrailProgress(saved) >= trailSteps.indexOf(node.id);
+    });
     for (const button of get('world-spots').querySelectorAll<HTMLButtonElement>('button')) {
       button.hidden = !visibleNodes.some(node => node.id === button.dataset.landmark);
     }
@@ -198,18 +224,24 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   async function record(task: () => Promise<boolean>, success?: () => void) {
     if (busy || signal.aborted) return;
     busy = true;
+    const landmark = near;
     try {
       const saved = await task();
       if (!signal.aborted) {
         objective();
-        if (saved) success?.();
+        if (saved) {
+          if (landmark) worldFx?.play(landmark.id === 'chest' ? 'pickups/chest-open'
+            : landmark.id === 'search' ? 'pickups/key-glint'
+            : landmark.id === 'help' ? 'nature/healing-bloom' : 'ui/quest-complete', landmark, { durationScale: .6, seconds: .8 });
+          success?.();
+        }
       }
     } catch {
       if (!signal.aborted) prompt.textContent = 'Chưa lưu được tiến độ. Hãy tương tác lại.';
     } finally { busy = false; }
   }
 
-  function talk(lines: typeof CHAPTERS.caldera.opening, finish: string, action: () => void) {
+  function talk(lines: readonly { who: string; text: string }[], finish: string, action?: () => void) {
     function visit(index: number) {
       const line = lines[index]!;
       const last = index === lines.length - 1;
@@ -217,9 +249,13 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     }
     visit(0);
   }
+  function playTrail(trail: typeof FOREST_TRAIL, step: TrailStep, action?: () => void) {
+    talk(trail[step].lines, action ? trail[step].confirm : 'Đóng', action);
+  }
   const openPuzzle = region && mountStoryPuzzle(puzzle, saves, region, signal, () => {
     objective();
     prompt.textContent = 'Đã mở lối đến trận chiến.';
+    if (near) worldFx?.play('ui/quest-complete', near, { durationScale: .6 });
     canvas.focus();
   });
 
@@ -247,7 +283,11 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         { label: 'Nhờ giữ cửa cho mọi người', action: () => finish('help') }));
       else talk(data.ending, next ? 'Tiếp tục chương sau' : 'Dọn mâm về làng', () => finish());
     } else if (landmark.id === 'guide' && step === 'complete') {
-      talk(data.ending, 'Đóng', () => {});
+      talk(data.ending, 'Đóng');
+    } else if (landmark.id === 'search' || landmark.id === 'help') {
+      const waypoint = landmark.id;
+      playTrail(STORY_TRAILS[id], waypoint, step === waypoint
+        ? () => void record(() => storyAdvance(saves, id, waypoint)) : undefined);
     } else if (landmark.id === 'evidence' && step !== 'meet' && step !== 'locked') {
       if (step === 'clue') say(data.clue, data.clueText, 'Ghi manh mối',
         () => void record(() => storyAdvance(saves, id, 'clue')));
@@ -314,7 +354,16 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         else say('Đường viễn hành', 'Bạn có thể xem lại bữa cơm Vạn Vị trong Nhật ký.');
         break;
       }
+      case 'search':
+      case 'help': {
+        const waypoint = near.id;
+        const index = waypoint === 'search' ? 0 : 1;
+        playTrail(FOREST_TRAIL, waypoint, current === 'ready' && forestTrailProgress(save) === index
+          ? () => void record(() => advanceForestTrail(saves, index)) : undefined);
+        break;
+      }
       case 'clue':
+        if (forestTrailProgress(save) < 2) { say('Vết tích mất vị', 'Hãy tìm Diệp Nhi và khơi dòng nước trước.'); break; }
         say('Vết tích mất vị', 'Dấu bào tử dẫn về bãi nấm. Khi Nấm Vương gọi bào tử, hãy bước ra khỏi vòng báo động.',
           'Ghi nhớ', () => void record(() => saves.transact(draft => {
             if (stage(draft) !== 'ready' || draft.quest.v4ForestClue === true) return { changed: false, value: false };
@@ -434,6 +483,8 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         }
         paint.fillStyle = shade;
         paint.fillRect(0, 0, 480, 270);
+        if (!hasModal()) worldFx?.tick(delta / 1000);
+        worldFx?.draw(paint, 'back');
         for (const node of visibleNodes) {
           if (node.id === 'lilia' || node.id === 'guide') {
             const width = (lilia.width / lilia.height) * 56;
@@ -458,6 +509,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         }
         drawSprite(paint, sprites.get('travel')!, cursor || velocity.x || velocity.y ? 'walk' : 'idle',
           reduce ? 0 : tick, position.x, position.y, facing, 55);
+        worldFx?.draw(paint, 'front');
         frame = requestAnimationFrame(render);
       }
       frame = requestAnimationFrame(render);

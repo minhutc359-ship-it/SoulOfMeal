@@ -5,13 +5,20 @@ import goi from '../../../client/assets/original/actors/chr_goicuon_diepnhi.webp
 import ca from '../../../client/assets/original/actors/chr_caphe_davu.webp';
 import fungus from '../../../client/assets/original/actors/mob_mushroom_01.webp';
 import pepper from '../../../client/assets/original/actors/mob_pepper_01.webp';
+import { drawSprite, loadSprites } from '../adventure/art.ts';
+import type { Sprite } from '../adventure/art.ts';
+import { trails } from '../fx/art.ts';
+import { fxOverlay, sceneEffects } from '../fx/scene.js';
 import { COLUMNS, DEFENDERS, Defense, LANES, WAVE_COUNT, upgradeCost } from './defense.ts';
 import type { Defender } from './defense.ts';
 
+const shotArt = { bao: trails.light, pho: trails.water, bun: trails.fire, goi: trails.wood, ca: trails.shadow };
+const cues = { bao: 'impacts/blunt-hit', pho: 'water/splash', bun: 'fire/flame-pillar', goi: 'nature/healing-bloom',
+  ca: 'shadow/hex-sigil', gate: 'ui/heart-lost', deploy: 'spawn/poof', upgrade: 'ui/achievement' };
 const portraits = { bao, pho, bun, goi, ca };
 
 export function defenseView(host: HTMLElement, seed: number, enabled: () => boolean, signal: AbortSignal,
-  difficulty: 'normal' | 'challenge') {
+  difficulty: 'normal' | 'challenge', reduced: boolean) {
   const defense = new Defense(seed, difficulty);
   let unit: Defender = 'pho';
   let target = { lane: 0, column: 0 };
@@ -33,6 +40,15 @@ export function defenseView(host: HTMLElement, seed: number, enabled: () => bool
   const messages = get('defense-feedback');
   const shop = get('defense-shop');
   const markerLayer = get('defense-markers');
+  const canvas = fxOverlay(host.querySelector('.defense-board'), 400, 250);
+  const context = canvas.getContext('2d');
+  const fx = sceneEffects(canvas, Object.values(cues), { signal, reduced });
+  let sprites: Map<string, Sprite> | undefined;
+  void loadSprites(['mushroom', 'pepper']).then(loaded => {
+    if (!signal.aborted) sprites = loaded;
+  }).catch(() => {});
+  let fxTick = 0;
+  const at = (lane: number, x: number) => ({ x: x / COLUMNS * canvas.width, y: (lane + .56) / LANES * canvas.height });
   const cells: HTMLButtonElement[] = [];
   const art = new Map<string, HTMLImageElement>();
 
@@ -70,8 +86,10 @@ export function defenseView(host: HTMLElement, seed: number, enabled: () => bool
         if (!enabled()) return;
         const inside = defense.unitAt(lane, column);
         if (inside) messages.textContent = `${DEFENDERS[inside.kind].name} cấp ${inside.level}. Có thể nâng cấp hoặc bán.`;
-        else messages.textContent = defense.place(unit, lane, column) ? `Đã đặt ${DEFENDERS[unit].name}.`
-          : 'Chưa thể đặt quân. Kiểm tra nước dùng, thời gian hồi hoặc kẻ địch trong ô.';
+        else if (defense.place(unit, lane, column)) {
+          fx?.play(cues.deploy, at(lane, column + .5), { durationScale: .45 });
+          messages.textContent = `Đã đặt ${DEFENDERS[unit].name}.`;
+        } else messages.textContent = 'Chưa thể đặt quân. Kiểm tra nước dùng, thời gian hồi hoặc kẻ địch trong ô.';
       }, { signal });
       cell.addEventListener('keydown', event => {
         const nextLane = lane + (event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0);
@@ -86,7 +104,10 @@ export function defenseView(host: HTMLElement, seed: number, enabled: () => bool
   }
 
   upgrade.addEventListener('click', () => {
-    if (enabled() && defense.upgrade(target.lane, target.column)) messages.textContent = 'Đã nâng cấp Vị Linh.';
+    if (enabled() && defense.upgrade(target.lane, target.column)) {
+      fx?.play(cues.upgrade, at(target.lane, target.column + .5), { durationScale: .55 });
+      messages.textContent = 'Đã nâng cấp Vị Linh.';
+    }
     lastTick = -1;
   }, { signal });
   sell.addEventListener('click', () => {
@@ -129,30 +150,52 @@ export function defenseView(host: HTMLElement, seed: number, enabled: () => bool
       const occupied = new Map(state.units.map(item => [item.lane * COLUMNS + item.column, item]));
       cells.forEach((cell, index) => {
         const current = occupied.get(index);
-        cell.setAttribute('aria-label', `Làn ${Math.floor(index / COLUMNS) + 1}, ô ${index % COLUMNS + 1}` +
-          (current ? `, ${DEFENDERS[current.kind].name} cấp ${current.level}, ${current.hp} HP` : ', trống'));
+        const label = `Làn ${Math.floor(index / COLUMNS) + 1}, ô ${index % COLUMNS + 1}` +
+          (current ? `, ${DEFENDERS[current.kind].name} cấp ${current.level}, ${current.hp} HP` : ', trống');
+        if (label !== cell.getAttribute('aria-label')) cell.setAttribute('aria-label', label);
         cell.toggleAttribute('data-selected', index === target.lane * COLUMNS + target.column);
       });
-      const markers: HTMLElement[] = state.enemies.map(enemy => {
-        const image = document.createElement('img');
-        image.alt = '';
-        image.src = enemy.kind === 'pepper' ? pepper : fungus;
-        image.className = enemy.kind === 'boss' ? 'enemy elite' : 'enemy';
-        image.style.left = `${Math.min(97, enemy.x / COLUMNS * 100)}%`;
-        image.style.top = `${(enemy.lane + .5) / LANES * 100}%`;
-        if (enemy.slow > state.tick) image.classList.add('slowed');
-        return image;
-      });
-      for (const shot of state.shots) {
-        const spark = document.createElement('span');
-        spark.className = 'defense-spark';
-        spark.style.left = `${shot.x / COLUMNS * 100}%`;
-        spark.style.top = `${(shot.lane + .5) / LANES * 100}%`;
-        markers.push(spark);
+      const markers: HTMLElement[] = [];
+      if (context) {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        context.imageSmoothingEnabled = false;
+        fx?.tick((state.tick - fxTick) / 30);
+        fxTick = state.tick;
+        for (const event of defense.takeCues()) fx?.play(cues[event.kind], at(event.lane, event.x), {
+          durationScale: .45, seconds: .35,
+        });
+        fx?.draw(context, 'back');
       }
+      for (const enemy of state.enemies) {
+        const id = enemy.kind === 'pepper' ? 'pepper' : 'mushroom';
+        const sprite = sprites?.get(id);
+        if (context && sprite) {
+          const point = at(enemy.lane, Math.min(COLUMNS - .16, enemy.x));
+          drawSprite(context, sprite, 'walk', reduced ? 0 : state.tick, point.x, point.y + 19, -1, enemy.kind === 'boss' ? 58 : 42);
+        } else {
+          const image = document.createElement('img');
+          image.alt = '';
+          image.src = id === 'pepper' ? pepper : fungus;
+          image.className = 'enemy';
+          image.style.left = `${Math.min(97, enemy.x / COLUMNS * 100)}%`;
+          image.style.top = `${(enemy.lane + .5) / LANES * 100}%`;
+          markers.push(image);
+        }
+      }
+      for (const shot of state.shots) {
+        const icon = document.createElement('img');
+        icon.alt = '';
+        icon.src = shotArt[shot.kind];
+        icon.className = 'defense-projectile';
+        icon.style.left = `${shot.x / COLUMNS * 100}%`;
+        icon.style.top = `${(shot.lane + .5) / LANES * 100}%`;
+        markers.push(icon);
+      }
+      if (context) fx?.draw(context, 'front');
       markerLayer.replaceChildren(...markers);
       const focused = occupied.get(target.lane * COLUMNS + target.column);
-      upgrade.textContent = focused && focused.level < 3 ? `Nâng cấp · ${upgradeCost(focused.level)}` : 'Nâng cấp';
+      const upgradeLabel = focused && focused.level < 3 ? `Nâng cấp · ${upgradeCost(focused.level)}` : 'Nâng cấp';
+      if (upgradeLabel !== upgrade.textContent) upgrade.textContent = upgradeLabel;
       upgrade.disabled = !enabled() || !focused || focused.level === 3 || state.broth < upgradeCost(focused.level);
       sell.disabled = !enabled() || !focused;
     },

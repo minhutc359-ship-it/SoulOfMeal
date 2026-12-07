@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Combat, covered, direction, moveInside, replayCombat, routedDirection } from '../src/adventure/combat.ts';
 import { ADVENTURE_RULES, SPIRITS } from '../src/adventure/content.ts';
-import { advanceQuest, adventureRewards, cookMemory, FOREST_REWARD, HERB, MEAL, stage, storyAdvance, storyStep, storyRewardId, storyProgress, solveStory } from '../src/adventure/progress.ts';
+import { advanceForestTrail, advanceQuest, adventureRewards, cookMemory, forestTrailProgress, FOREST_REWARD, HERB, MEAL, stage, storyAdvance, storyStep, storyRewardId, storyProgress, solveStory } from '../src/adventure/progress.ts';
 import { CHAPTERS, STORY_REGIONS, STORY_RULES } from '../src/adventure/story-content.ts';
 import { SAVE_KEY, SaveStore } from '../src/core/save.ts';
-import { effects } from '../src/adventure/effects.js';
+import { effects } from '../src/fx/catalog.generated.js';
 
 const party = ['chr_bunbo_holinh', 'chr_pho_lamvu', 'chr_banhbao_bachngoc', 'chr_caphe_davu'];
 
@@ -104,7 +104,7 @@ test('all five starters can switch and have a loadable effect for each skill', a
   }
   for (const spirit of Object.values(SPIRITS)) {
     for (const action of [spirit.skill1, spirit.skill2, spirit.ultimate]) {
-      assert.ok((await effects[action.fx]()).meta, action.fx);
+      assert.ok((await effects.find(effect => effect.id === action.fx).load()).meta, action.fx);
     }
   }
 });
@@ -138,6 +138,30 @@ test('chapter completion and reward receipts survive concurrent claims and reloa
   assert.equal(stage(saved), 'completed');
 });
 
+test('Chapter I waypoints advance in order and keep existing forest checkpoints', async () => {
+  const values = new Map();
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value) };
+  const saves = new SaveStore(storage);
+  await saves.open('new');
+  const read = () => new SaveStore(storage).inspect().save;
+  assert.equal(await advanceForestTrail(saves, 0), false);
+  await advanceQuest(saves, 'new', 'briefed');
+  await advanceQuest(saves, 'briefed', 'ready');
+  assert.equal(await advanceForestTrail(saves, 1), false);
+  assert.equal(await advanceForestTrail(saves, 0), true);
+  assert.equal(forestTrailProgress(read()), 1);
+  assert.equal(await advanceForestTrail(saves, 0), false);
+  assert.equal(await advanceForestTrail(saves, 1), true);
+  assert.equal(forestTrailProgress(read()), 2);
+  await saves.transact(save => {
+    delete save.quest.v4ForestTrail;
+    save.quest.v4ForestClue = true;
+    return { value: null, changed: true };
+  });
+  assert.equal(forestTrailProgress(read()), 2);
+  assert.equal(await advanceForestTrail(saves, 0), false);
+});
+
 test('Adventure advances from Chapter I to VII only through puzzle, battle and report, with secure retries', async () => {
   const values = new Map();
   let rejectWrite = false;
@@ -165,6 +189,13 @@ test('Adventure advances from Chapter I to VII only through puzzle, battle and r
     if (STORY_REGIONS[index + 1]) assert.equal(storyStep(read(), STORY_REGIONS[index + 1]), 'locked');
     assert.equal(await storyAdvance(saves, region, 'report'), false);
     assert.equal(await storyAdvance(saves, region, 'meet'), true);
+    assert.equal(storyStep(read(), region), 'search');
+    assert.equal(await storyAdvance(saves, region, 'help'), false);
+    assert.equal(await storyAdvance(saves, region, 'clue'), false);
+    assert.equal(await storyAdvance(saves, region, 'search'), true);
+    assert.equal(storyStep(read(), region), 'help');
+    assert.equal(await storyAdvance(saves, region, 'search'), false);
+    assert.equal(await storyAdvance(saves, region, 'help'), true);
     assert.equal(await solveStory(saves, region, chapter.order), false);
     assert.equal(await storyAdvance(saves, region, 'clue'), true);
     assert.equal(await solveStory(saves, region, [...chapter.order].reverse()), false);

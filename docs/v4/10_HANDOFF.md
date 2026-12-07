@@ -104,3 +104,9 @@ Never overwrite prior session evidence. If user changes direction, record new AD
 - Compared the playtest at `210a576fedc7f49a388845972adf8218d24cb4a1` with the updated Preview candidate. The boss no longer covers party vitals in the narrow portrait HUD. Van lò keeps keyboard focus within the choices. The campaign heading reflects an existing Chapter I clear.
 - Reviewed chapter goals, puzzle clues, resolution dialogue and travel connections across the full main story. Chapter II uses Lilia as the guide. The endings for the river, snow and storm regions now describe what the player accomplished before directing them onward. The two Dạ Vũ choices still select their Chapter VII lines after reload.
 - Typecheck, 36 Node tests, 36 Playwright cases across desktop and mobile Chromium, the production build, both package validators, and two WebKit checks passed. See [Adventure QA](16_ADVENTURE_QA.md) for methods, scenarios and screenshot paths. Physical-device play and balance testing remain open with M9-02.
+
+## Session 2026-12-08 — Longer Adventure route and animation pass
+
+- Added 14 saved story interactions over Chapters I–VII, expanded the opening and epilogue, and explained the origins of Thất Vị before the finale. Earlier saves keep their current chapter and rewards. Players can revisit the new scenes in cleared chapters.
+- The current V4 modes now draw their animation cues from pinned PixelFX and the original Soul of Meal sprites and effect art. Damage warnings and hit geometry remain presentation of simulation state. The player gallery can preview every one of the 244 catalog entries.
+- [Campaign and animation QA](17_CAMPAIGN_AND_ANIMATION.md) lists the new objectives, source and trigger of each mode's effects, and verification evidence. M9-02 and M10-04 remain partial for additional content, final art and physical-device approval.

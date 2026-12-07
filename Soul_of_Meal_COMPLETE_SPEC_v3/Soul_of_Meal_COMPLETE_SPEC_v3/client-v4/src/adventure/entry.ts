@@ -39,7 +39,7 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, initial: 'vi
         return { changed: true, value: null };
       }).catch(() => {});
       walk(destination);
-    }));
+    }, getSave(saves).settings.reducedMotion === true || matchMedia('(prefers-reduced-motion: reduce)').matches));
   }
 
   if (initial === 'village') {

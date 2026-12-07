@@ -44,6 +44,17 @@ test('Adventure tracks the current objective, validates its puzzle and resumes t
   await goal(page, 'Lilia');
   await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
   await page.getByRole('button', { name: 'Bắt đầu nhiệm vụ', exact: true }).click();
+  await goal(page, 'Sân xưởng cũ');
+  await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
+  await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
+  await page.getByRole('button', { name: 'Mượn chiếc đèn che gió' }).click();
+  await expect(page.locator('#world-quest')).toContainText('trạm chia than');
+  await resume(page);
+  await goal(page, 'Trạm chia than');
+  await expect(page.getByRole('dialog').getByText(/ba tiếng vào ống khói/)).toBeVisible();
+  await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
+  await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
+  await page.getByRole('button', { name: 'Đưa em ra sân xưởng' }).click();
   await expect(page.locator('#world-quest')).toContainText('sổ chuyến than');
   await goal(page, 'Sổ chuyến than');
   await page.getByRole('button', { name: 'Ghi manh mối', exact: true }).click();

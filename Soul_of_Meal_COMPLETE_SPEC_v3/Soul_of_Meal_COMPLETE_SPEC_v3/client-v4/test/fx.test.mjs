@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { clearFrame, composite, createFrame, createFx, hex } from 'pixelfx';
 import { effects } from '../src/fx/catalog.generated.js';
 import { PixelFxBridge, spriteActor } from '../src/fx/bridge.js';
+import { bossEffects } from '../src/adventure/effects.js';
+import { preloadEffects } from '../src/fx/scene.js';
 import { bakeEffect } from '../src/fx/atlas.js';
 
 const pixels = new Uint8ClampedArray(28 * 38 * 4);
@@ -53,6 +55,15 @@ function fakeCanvas() {
   canvas.getContext = () => ctx;
   return canvas;
 }
+
+test('every boss phase selects a real cue without a library character stand-in', async () => {
+  for (const cues of Object.values(bossEffects)) assert.equal(cues.length, 3);
+  const modules = await preloadEffects(Object.values(bossEffects).flat());
+  for (const [id, module] of modules) {
+    assert.ok(module, id);
+    assert.equal(Boolean(module.meta.actor), false, id);
+  }
+});
 
 test('FX bridge separates layers, tracks camera and anchor, culls and releases buffers', () => {
   const module = { meta: { size: [12, 12], duration: 1, loop: true },

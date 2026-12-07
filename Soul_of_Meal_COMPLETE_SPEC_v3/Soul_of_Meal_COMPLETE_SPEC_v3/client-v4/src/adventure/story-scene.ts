@@ -1,11 +1,13 @@
+import { animateOverlay, fxOverlay } from '../fx/scene.js';
 import { storyActors, storyArt } from './art.ts';
 import { EPILOGUE, OPENING } from './story-content.ts';
 
 const speakers: Record<string, keyof typeof storyActors> = {
   Lilia: 'lilia', 'Bún Bò Hỏa Linh': 'chr_bunbo_holinh', 'Gỏi Cuốn Diệp Nhi': 'chr_goicuon_diepnhi', 'Cà Phê Dạ Vũ': 'chr_caphe_davu',
+  'Phở Lam Vũ': 'chr_pho_lamvu', 'Bánh Bao Bạch Ngọc': 'chr_banhbao_bachngoc',
 };
 
-export function openStoryScene(host: HTMLElement, kind: 'opening' | 'epilogue', onDone: () => void) {
+export function openStoryScene(host: HTMLElement, kind: 'opening' | 'epilogue', onDone: () => void, reduced: boolean) {
   const controller = new AbortController();
   const { signal } = controller;
   const intro = kind === 'opening';
@@ -27,6 +29,10 @@ export function openStoryScene(host: HTMLElement, kind: 'opening' | 'epilogue', 
       </div>
     </section>`;
   const shell = host.querySelector<HTMLElement>('.story-cutscene')!;
+  const frame = fxOverlay(shell, 360, 200);
+  const cues = { opening: 'fire/candle', loss: 'shadow/eclipse', return: 'ui/confetti' };
+  const fx = animateOverlay(frame, Object.values(cues), { signal, reduced });
+  let active: string | number | undefined;
   const text = shell.querySelector<HTMLElement>('.cutscene-line p')!;
   const actor = shell.querySelector<HTMLImageElement>('.cutscene-actor')!;
   const who = shell.querySelector<HTMLElement>('.cutscene-line strong')!;
@@ -34,6 +40,10 @@ export function openStoryScene(host: HTMLElement, kind: 'opening' | 'epilogue', 
 
   function show() {
     const scene = scenes[cursor]!;
+    fx?.stop(active);
+    const effect = intro ? cursor === 0 ? cues.opening : cursor === 1 ? cues.loss : undefined
+      : cursor === scenes.length - 1 ? cues.return : undefined;
+    active = effect ? fx?.play(effect, { x: 238, y: 127 }, { durationScale: .75 }) : undefined;
     shell.style.setProperty('--field-art', `url('${storyArt(scene.art)}')`);
     const portrait = speakers[scene.who];
     actor.hidden = !portrait;

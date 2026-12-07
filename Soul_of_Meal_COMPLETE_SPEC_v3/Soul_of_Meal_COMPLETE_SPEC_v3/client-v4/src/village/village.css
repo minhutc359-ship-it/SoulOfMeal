@@ -10,7 +10,7 @@
 .village-nav { display: flex; flex-wrap: wrap; gap: .45rem; padding: .8rem clamp(.7rem, 3vw, 1.4rem); border-bottom: 1px solid #66513a; }
 .village-nav button { padding: .46rem .66rem; }
 .village-nav [aria-current] { color: #22180f; background: #f2c888; }
-.village-content { padding: .25rem clamp(.7rem, 3vw, 1.4rem) 1.4rem; }
+.village-content { margin: 0; border: 0; min-width: 0; padding: .25rem clamp(.7rem, 3vw, 1.4rem) 1.4rem; }
 .village-note { margin: .7rem clamp(.7rem, 3vw, 1.4rem) .25rem; color: #fee1a4; }
 .village-note:empty { display: none; }
 .village-tools, .village-summary {
@@ -39,14 +39,18 @@
 .village-gauge meter { width: 100%; min-height: 1.35rem; accent-color: #93b790; }
 .activity-card button { touch-action: manipulation; }
 .fishing-activity button { touch-action: none; }
-.pond-ripple {
-  height: 4rem; border-radius: .42rem;
-  background: radial-gradient(ellipse 2rem 1rem at center, #f2b881 0 11%, #719899 12% 15%, #397477 16% 30%, #719899 31% 33%, #27575b 35% 59%, #4a7e80 60% 62%, #20464d 64%);
+.activity-effect {
+  position: relative;
+  height: 5.25rem;
+  border-radius: .42rem;
+  overflow: hidden;
+  background: #252c25 center 56% / cover;
 }
-.fishing-activity[data-phase='bite'] .pond-ripple { box-shadow: inset 0 0 0 3px #ffd481; }
 .item-card { display: flex; justify-content: space-between; align-items: center; }
 @media (max-width: 36rem) {
   .garden-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .garden-grid button { padding-inline: .4rem; }
   .village-cover { min-height: 168px; }
 }
+
+.village-cover { position: relative; }

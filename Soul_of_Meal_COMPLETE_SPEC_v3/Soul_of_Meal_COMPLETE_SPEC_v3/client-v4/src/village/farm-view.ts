@@ -25,7 +25,7 @@ export function farmView({ host, service, snapshot, run }: Panel, preference: { 
     if (!plot) {
       node(card, 'p', 'Đất trống');
       button(card, `Gieo luống ${slot + 1}`, () => {
-        void run(() => service.plant(slot, kind.value as Crop, newid(), worker.value || null));
+        void run(() => service.plant(slot, kind.value as Crop, newid(), worker.value || null), 'plant');
       }, false, true);
       return;
     }
@@ -33,12 +33,12 @@ export function farmView({ host, service, snapshot, run }: Panel, preference: { 
     node(card, 'p', `${crop.icon} ${crop.name}`, 'garden-crop');
     if (plot.worker && isSpirit(plot.worker)) node(card, 'small', SPIRITS[plot.worker].name);
     if (plot.readyAt === null) {
-      button(card, `Tưới luống ${slot + 1}`, () => void run(() => service.water(slot, plot.id)));
+      button(card, `Tưới luống ${slot + 1}`, () => void run(() => service.water(slot, plot.id), 'water'));
       return;
     }
     const timer = node(card, 'small', plot.readyAt > time ? `Chín sau ${seconds(plot.readyAt - time)}` : 'Có thể thu hoạch');
     timer.dataset.harvestAt = String(plot.readyAt);
-    const control = button(card, `Thu hoạch luống ${slot + 1}`, () => void run(() => service.harvest(slot, plot.id)), plot.readyAt > time);
+    const control = button(card, `Thu hoạch luống ${slot + 1}`, () => void run(() => service.harvest(slot, plot.id), 'harvest'), plot.readyAt > time);
     control.dataset.unlockAt = String(plot.readyAt);
   });
 }

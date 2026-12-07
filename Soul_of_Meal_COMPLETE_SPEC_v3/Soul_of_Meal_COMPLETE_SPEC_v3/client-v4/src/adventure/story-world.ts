@@ -2,6 +2,7 @@ import type { Save, SaveStore } from '../core/save.ts';
 import { stage, storyProgress, storyStep, solveStory } from './progress.ts';
 import { CHAPTERS, STORY_REGIONS } from './story-content.ts';
 import type { StoryRegion } from './story-content.ts';
+import { STORY_TRAILS } from './story-trail.ts';
 
 export function currentStoryArea(save: Save) {
   if (stage(save) !== 'completed') return undefined;
@@ -13,6 +14,8 @@ export function storyMission(save: Save, region: StoryRegion) {
   const step = storyStep(save, region);
   const objectives = {
     meet: [`Gặp ${chapter.guide} để tìm hiểu chuyện đã xảy ra.`, 'guide'],
+    search: [STORY_TRAILS[region].search.objective, 'search'],
+    help: [STORY_TRAILS[region].help.objective, 'help'],
     clue: [`Đọc ${chapter.clue.toLocaleLowerCase('vi')} để tìm cách mở đường.`, 'evidence'],
     puzzle: [chapter.task, 'mechanism'],
     battle: [`Đến ${chapter.gate.toLocaleLowerCase('vi')} và đối đầu với ${chapter.boss.name}.`, 'gate'],

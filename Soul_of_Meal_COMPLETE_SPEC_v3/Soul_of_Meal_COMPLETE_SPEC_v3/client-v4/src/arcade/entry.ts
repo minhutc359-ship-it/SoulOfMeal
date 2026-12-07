@@ -7,6 +7,7 @@ import '../adventure/play.css';
 import './arcade.css';
 
 export function mountArcade(host: HTMLElement, saves: SaveStore, onExit: (save: Save) => void) {
+  const reduced = getSave(saves).settings.reducedMotion === true || matchMedia('(prefers-reduced-motion: reduce)').matches;
   let dispose: (() => void) | undefined;
 
   function menu() {
@@ -35,13 +36,13 @@ export function mountArcade(host: HTMLElement, saves: SaveStore, onExit: (save: 
       dispose?.();
       dispose = mountRun(host, saves, 'defense', 'Giữ cổng làng',
         'Chọn Vị Linh và đặt vào ô trống. Cổng có 5 HP. Bảo vệ cổng qua cả 5 đợt.',
-        (cabinet, seed, enabled, session) => defenseView(cabinet, seed, enabled, session, difficulty), menu);
+        (cabinet, seed, enabled, session) => defenseView(cabinet, seed, enabled, session, difficulty, reduced), menu);
     }, { signal });
     get('festival-pinball').addEventListener('click', () => {
       dispose?.();
       dispose = mountRun(host, saves, 'pinball', 'Pinball Hỏa Linh',
         'Giữ Space để lấy đà. Dùng hai mũi tên trái và phải hoặc nút cảm ứng để bật cần.',
-        pinballView, menu);
+        (cabinet, seed, enabled, session) => pinballView(cabinet, seed, enabled, session, reduced), menu);
     }, { signal });
     window.scrollTo(0, 0);
   }

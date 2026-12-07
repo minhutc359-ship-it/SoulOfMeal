@@ -1,7 +1,7 @@
 import type { VillageService } from './service.ts';
 
 export type Snapshot = ReturnType<VillageService['snapshot']>;
-export type Run = (task: () => Promise<{ ok: boolean; message: string }>) => Promise<boolean>;
+export type Run = (task: () => Promise<{ ok: boolean; message: string }>, effect?: 'plant' | 'water' | 'harvest') => Promise<boolean>;
 export type Panel = { host: HTMLElement; service: VillageService; snapshot: Snapshot; run: Run; signal: AbortSignal };
 
 export function node<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, text = '', className = '') {
