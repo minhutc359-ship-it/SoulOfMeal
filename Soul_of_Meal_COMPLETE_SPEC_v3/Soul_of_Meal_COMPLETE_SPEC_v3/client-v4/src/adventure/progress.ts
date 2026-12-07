@@ -1,7 +1,11 @@
+import { isCount, isRecord } from '../core/contracts.ts';
 import type { JsonObject } from '../core/contracts.ts';
 import { addItems, spendItems } from '../core/inventory.ts';
 import { RewardService } from '../core/rewards.ts';
 import type { RewardLine, Save, SaveStore } from '../core/save.ts';
+
+import { CHAPTERS, STORY_REGIONS, STORY_STEPS } from './story-content.ts';
+import type { StoryRegion, StoryStep } from './story-content.ts';
 
 export const QUEST = 'forestMemory';
 export const HERB = 'forest_herb';
@@ -52,10 +56,61 @@ function forestRewards(outcome: Readonly<JsonObject>, draft: Save): RewardLine[]
   return [{ kind: 'gold', amount: 20 }, { kind: 'experience', amount: 30 }, { kind: 'item', id: HERB, amount: 2 }];
 }
 
+export function storyProgress(save: Save) {
+  const value = save.quest.v4Story;
+  if (!isRecord(value) || !isCount(value.completed) || value.completed > STORY_REGIONS.length ||
+      !STORY_STEPS.some(step => step === value.step)) return { completed: 0, step: 'meet' as StoryStep };
+  return { completed: value.completed, step: value.step as StoryStep };
+}
+
+export function storyStep(save: Save, region: StoryRegion): StoryStep | 'locked' | 'complete' {
+  const index = STORY_REGIONS.indexOf(region);
+  const story = storyProgress(save);
+  if (stage(save) !== 'completed' || index > story.completed) return 'locked';
+  return index < story.completed ? 'complete' : story.step;
+}
+
+export type TwilightChoice = 'invite' | 'help';
+
+export function storyAdvance(saves: SaveStore, region: StoryRegion, current: 'meet' | 'clue' | 'report', choice?: TwilightChoice) {
+  return saves.transact(draft => {
+    if (storyStep(draft, region) !== current) return { changed: false, value: false };
+    const index = STORY_REGIONS.indexOf(region);
+    if (region === 'eclipse' && current === 'report' && choice) draft.quest.v4TwilightChoice = choice;
+    draft.quest.v4Story = current === 'report' ? { completed: index + 1, step: 'meet' }
+      : { completed: index, step: current === 'meet' ? 'clue' : 'puzzle' };
+    return { changed: true, value: true };
+  });
+}
+
+export function solveStory(saves: SaveStore, region: StoryRegion, sequence: readonly number[]) {
+  const order = CHAPTERS[region].order;
+  return saves.transact(draft => {
+    if (storyStep(draft, region) !== 'puzzle' || sequence.length !== order.length ||
+        !order.every((value, index) => sequence[index] === value)) {
+      return { changed: false, value: false };
+    }
+    draft.quest.v4Story = { completed: STORY_REGIONS.indexOf(region), step: 'battle' };
+    return { changed: true, value: true };
+  });
+}
+
+export const storyRewardId = (region: StoryRegion) => `story-${region}`;
+
+function storyRewards(region: StoryRegion, outcome: Readonly<JsonObject>, draft: Save): RewardLine[] {
+  if (outcome.result !== 'won' || storyStep(draft, region) !== 'battle') return [];
+  const index = STORY_REGIONS.indexOf(region);
+  draft.quest.v4Story = { completed: index, step: 'report' };
+  return [{ kind: 'gold', amount: 60 + index * 10 }, { kind: 'experience', amount: 80 + index * 15 },
+    { kind: 'essence', amount: 3 + Math.floor(index / 2) }];
+}
+
 export function adventureRewards(saves: SaveStore) {
   return new RewardService(saves, new Map<string, (outcome: Readonly<JsonObject>, draft: Save) => readonly RewardLine[]>([
     [TRIAL_REWARD, () => []],
     [FOREST_REWARD, forestRewards],
+    ...STORY_REGIONS.map(region => [storyRewardId(region),
+      (outcome: Readonly<JsonObject>, draft: Save) => storyRewards(region, outcome, draft)] as const),
   ]));
 }
 

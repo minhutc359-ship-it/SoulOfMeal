@@ -1,8 +1,7 @@
-import { CHALLENGE_BOSSES } from './challenge-content.ts';
 import type { Challenge } from './challenge-content.ts';
-import { drawSprite, imageAsset, loadSprites, artwork } from './art.ts';
+import { arenaAppearance, drawSprite, imageAsset, loadSprites } from './art.ts';
 import { ENEMIES, FIELD, OBSTACLES, SPIRITS } from './content.ts';
-import type { Ability, Point, Shape, SpiritId } from './content.ts';
+import type { Ability, Encounter, Point, Shape, SpiritId } from './content.ts';
 import type { Combat, CombatEvent } from './combat.ts';
 import { createEffects } from './presentation.js';
 
@@ -72,13 +71,14 @@ function shadow(ctx: CanvasRenderingContext2D, position: Point, size: number) {
   ctx.fill();
 }
 
-export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], forest: boolean, reduced: boolean,
+export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], encounter: Encounter, reduced: boolean,
   challenge?: Challenge) {
-  const bossSprite = challenge ? CHALLENGE_BOSSES[challenge.boss].sprite : 'mushroom';
+  const look = arenaAppearance(encounter, challenge);
   const context = canvas.getContext('2d', { alpha: false });
   if (!context) throw new Error('Canvas unavailable');
-  const [backdrop, sprites] = await Promise.all([
-    imageAsset(forest ? artwork.forest : artwork.arena), loadSprites([...ids, 'mushroom', 'pepper']),
+  const [backdrop, sprites, bossArt] = await Promise.all([
+    imageAsset(look.art), loadSprites([...ids, 'mushroom', 'pepper', ...(look.bossSprite === 'forge' ? ['forge'] : [])]),
+    look.bossArt ? imageAsset(look.bossArt) : undefined,
   ]);
   const vignette = context.createRadialGradient(FIELD.w / 2, 165, 55, FIELD.w / 2, 165, 254);
   vignette.addColorStop(0, '#1c221720');
@@ -111,6 +111,10 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], fore
       const ctx = context;
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(backdrop, 0, 0, FIELD.w, FIELD.h);
+      if (look.tint) {
+        ctx.fillStyle = '#4a9ac577';
+        ctx.fillRect(0, 0, FIELD.w, FIELD.h);
+      }
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, FIELD.w, FIELD.h);
       for (const { x, y, w, h } of OBSTACLES) {
@@ -175,9 +179,20 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], fore
             const hitAge = state.tick - (hurt.get(enemy.id) ?? -100);
             const mode = enemy.hp <= 0 ? 'defeat' : enemy.tell ? 'attack_a' : hitAge < 6 ? 'hit' : 'walk';
             shadow(ctx, enemy.position, boss ? 21 : 11);
-            drawSprite(ctx, sprites.get(boss ? bossSprite : enemy.kind)!, mode, reduced ? 0 :
-              enemy.hp <= 0 ? state.tick - (down.get(enemy.id) ?? state.tick) : state.tick, enemy.position.x,
-            enemy.position.y, enemy.direction.x, boss ? 96 : 53);
+            if (boss && bossArt) {
+              const size = 86;
+              const w = size * bossArt.width / Math.max(bossArt.height, bossArt.width);
+              const h = size * bossArt.height / Math.max(bossArt.height, bossArt.width);
+              const lift = reduced ? 0 : Math.sin(state.tick / 6) * (enemy.tell ? 1.6 : 3.5);
+              ctx.save();
+              if (enemy.hp <= 0) ctx.globalAlpha = .5;
+              ctx.drawImage(bossArt, enemy.position.x - w / 2, enemy.position.y - h - 3 + lift, w, h);
+              ctx.restore();
+            } else {
+              drawSprite(ctx, sprites.get(boss ? look.bossSprite : enemy.kind)!, mode, reduced ? 0 :
+                enemy.hp <= 0 ? state.tick - (down.get(enemy.id) ?? state.tick) : state.tick, enemy.position.x,
+                enemy.position.y, enemy.direction.x, boss ? 96 : 53);
+            }
             const guarded = state.tick < (enemy.guardUntil ?? 0);
             if (guarded) {
               ctx.beginPath();

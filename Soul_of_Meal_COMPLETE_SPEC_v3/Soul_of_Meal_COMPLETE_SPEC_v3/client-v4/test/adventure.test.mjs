@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Combat, covered, direction, moveInside, replayCombat, routedDirection } from '../src/adventure/combat.ts';
 import { ADVENTURE_RULES, SPIRITS } from '../src/adventure/content.ts';
-import { advanceQuest, adventureRewards, cookMemory, FOREST_REWARD, HERB, MEAL, stage } from '../src/adventure/progress.ts';
-import { SaveStore } from '../src/core/save.ts';
+import { advanceQuest, adventureRewards, cookMemory, FOREST_REWARD, HERB, MEAL, stage, storyAdvance, storyStep, storyRewardId, storyProgress, solveStory } from '../src/adventure/progress.ts';
+import { CHAPTERS, STORY_REGIONS, STORY_RULES } from '../src/adventure/story-content.ts';
+import { SAVE_KEY, SaveStore } from '../src/core/save.ts';
 import { effects } from '../src/adventure/effects.js';
 
 const party = ['chr_bunbo_holinh', 'chr_pho_lamvu', 'chr_banhbao_bachngoc', 'chr_caphe_davu'];
 
-function play(seed, encounter) {
-  const match = new Combat(seed, encounter, party);
+function play(seed, encounter, rules = ADVENTURE_RULES) {
+  const match = new Combat(seed, encounter, party, {}, rules);
   const events = [];
   for (let i = 0; i < 1500; i++) {
     const state = match.snapshot();
@@ -135,4 +136,69 @@ test('chapter completion and reward receipts survive concurrent claims and reloa
   assert.equal(saved.inventory.stacks[MEAL], 1);
   assert.equal(saved.quest.diepNhiBond, 1);
   assert.equal(stage(saved), 'completed');
+});
+
+test('Adventure advances from Chapter I to VII only through puzzle, battle and report, with secure retries', async () => {
+  const values = new Map();
+  let rejectWrite = false;
+  const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => {
+    if (key === SAVE_KEY && rejectWrite) throw new Error('Storage full');
+    values.set(key, value);
+  } };
+  const saves = new SaveStore(storage);
+  const read = () => new SaveStore(storage).inspect().save;
+  await saves.open('new');
+  assert.equal(storyStep(read(), 'caldera'), 'locked');
+  assert.equal(await storyAdvance(saves, 'caldera', 'meet'), false);
+  await advanceQuest(saves, 'new', 'briefed');
+  await advanceQuest(saves, 'briefed', 'ready');
+  const service = adventureRewards(saves);
+  const forest = play(24, 'forest').match.replay();
+  await service.begin({ id: 'forest', modeId: 'forest', seed: 24, rulesVersion: ADVENTURE_RULES, rewardTableId: FOREST_REWARD });
+  await service.finishAndGrant('forest', ADVENTURE_RULES, { result: 'won', replayHash: forest.hash });
+  await cookMemory(saves);
+  await advanceQuest(saves, 'cooked', 'completed');
+  let previousGold = read().profile.gold;
+  for (const [index, region] of STORY_REGIONS.entries()) {
+    const chapter = CHAPTERS[region];
+    assert.equal(storyStep(read(), region), 'meet');
+    if (STORY_REGIONS[index + 1]) assert.equal(storyStep(read(), STORY_REGIONS[index + 1]), 'locked');
+    assert.equal(await storyAdvance(saves, region, 'report'), false);
+    assert.equal(await storyAdvance(saves, region, 'meet'), true);
+    assert.equal(await solveStory(saves, region, chapter.order), false);
+    assert.equal(await storyAdvance(saves, region, 'clue'), true);
+    assert.equal(await solveStory(saves, region, [...chapter.order].reverse()), false);
+    assert.equal(await solveStory(saves, region, chapter.order), true);
+    assert.equal(storyStep(read(), region), 'battle');
+
+    const begin = id => service.begin({ id, modeId: region, seed: 24, rulesVersion: STORY_RULES, rewardTableId: storyRewardId(region) });
+    const lose = `${region}-loss`;
+    await begin(lose);
+    assert.deepEqual((await service.finishAndGrant(lose, STORY_RULES, { result: 'lost' })).lines, []);
+    assert.equal(storyStep(read(), region), 'battle');
+    const { match, events } = play(24, region, STORY_RULES);
+    const log = match.replay();
+    assert.equal(match.snapshot().outcome, 'won', region);
+    assert.deepEqual(events.filter(event => event.type === 'phase').map(event => event.phase), [2, 3], region);
+    assert.deepEqual(replayCombat(log).snapshot(), match.snapshot());
+    const result = { result: 'won', replayHash: log.hash };
+    await begin(region);
+    if (index === 0) {
+      rejectWrite = true;
+      await assert.rejects(() => service.finishAndGrant(region, STORY_RULES, result), /Storage full/);
+      assert.equal(storyStep(read(), region), 'battle');
+      assert.equal(read().profile.gold, previousGold);
+      rejectWrite = false;
+    }
+    const first = await service.finishAndGrant(region, STORY_RULES, result);
+    assert.deepEqual(await service.finishAndGrant(region, STORY_RULES, result), first);
+    assert.equal(storyStep(read(), region), 'report');
+    assert.equal(read().profile.gold, previousGold + 60 + index * 10);
+    previousGold = read().profile.gold;
+    assert.equal(await storyAdvance(saves, region, 'report', region === 'eclipse' ? 'help' : undefined), true);
+    assert.equal(storyStep(read(), region), 'complete');
+  }
+  assert.equal(read().quest.v4TwilightChoice, 'help');
+  assert.equal(storyProgress(read()).completed, STORY_REGIONS.length);
+  assert.throws(() => new Combat(24, 'ruins', party, {}, ADVENTURE_RULES), /Invalid encounter rules/);
 });

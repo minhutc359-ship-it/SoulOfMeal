@@ -1,0 +1,146 @@
+.world-quest {
+  max-width: min(310px, calc(100% - var(--fx) - var(--fr)));
+  padding: .55rem .65rem;
+}
+.world-quest #world-go {
+  min-height: 44px;
+  margin-top: .34rem;
+  padding: .2rem .55rem;
+  color: #ffe9bc;
+  background: #2b3d30;
+  border-color: #e7c18485;
+  font-size: .69rem;
+  pointer-events: auto;
+}
+.world-map {
+  position: absolute;
+  bottom: var(--fb);
+  right: var(--fr);
+}
+.world-map > summary,
+#world-puzzle summary {
+  display: grid;
+  align-content: center;
+  min-height: 44px;
+  padding: .35rem .7rem;
+  cursor: pointer;
+  color: #fbe7bf;
+}
+.world-map > summary {
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #1b2b22f5;
+  font-size: .78rem;
+}
+.world-map[open] > summary { border-color: #fce0a0; }
+.world-map #world-spots {
+  position: absolute;
+  inset: auto 0 calc(100% + .36rem) auto;
+  width: min(88vw, 294px);
+  justify-content: flex-start;
+  padding: .48rem;
+  background: #142219fa;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  box-shadow: 0 5px 18px #0b110aac;
+}
+.world-map #world-spots button { flex: 1 1 40%; }
+.world-shell .joystick { bottom: calc(var(--fb) + 10px); }
+.world-shell #world-interact { bottom: calc(var(--fb) + 53px); }
+.world-shell #world-emote { bottom: calc(var(--fb) + 5px); max-width: calc(100% - 250px); }
+.world-shell #world-interact:disabled { opacity: .55; }
+.world-shell .world-map { z-index: 3; }
+.story-dialog, #world-dialog {
+  max-height: calc(100dvh - 1.3rem);
+  padding: clamp(.8rem, 4vw, 1.35rem);
+  overflow: auto;
+  background: linear-gradient(145deg, #2b3c2b, #142219);
+  border-color: var(--line);
+}
+.story-dialog h3 { margin: 0; color: #ffe1a0; font: 700 1.45rem Georgia, serif; }
+.story-dialog p { margin: .55rem 0; font-size: .89rem; }
+.story-dialog .actions { margin-top: .7rem; gap: .38rem; }
+.story-dialog .actions button { padding-inline: .6rem; font-size: .84rem; }
+#world-log ol {
+  display: grid;
+  gap: .25rem;
+  margin: .5rem 0;
+  padding: 0;
+  list-style: none;
+}
+#world-log li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .18rem .55rem;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: .43rem .56rem;
+  border-left: 2px solid #94ac8750;
+  background: #18251c;
+  font-size: .84rem;
+}
+#world-log li:has(> button) { padding: 0; }
+#world-log li button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .18rem .55rem;
+  justify-content: space-between;
+  align-items: baseline;
+  width: 100%;
+  padding: .43rem .56rem;
+  border: 0;
+  border-radius: 0;
+  background: #23342a;
+  text-align: left;
+  font-size: .84rem;
+}
+#world-log li[aria-current] { border-color: var(--gold); background: #2e3e29; }
+#world-log li small { color: #decb9f; }
+#world-puzzle details { border-left: 2px solid var(--line); }
+#world-puzzle details p { padding: 0 .65rem .5rem; }
+.puzzle-options { display: flex; flex-wrap: wrap; gap: .38rem; margin-top: .63rem; }
+.puzzle-options button { flex: 1 1 8.5rem; font-size: .84rem; }
+#world-puzzle [role='status'] { min-height: 1.35rem; color: #ffdc98; }
+.story-cutscene {
+  align-items: end;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background-image: linear-gradient(0deg, #101910 2%, #141c14da 29%, #13190e10 75%), var(--field-art);
+  background-position: center;
+}
+.cutscene-actor {
+  position: absolute;
+  left: 50%;
+  bottom: min(34dvh, 275px);
+  transform: translateX(-50%);
+  height: min(46dvh, 410px);
+  max-width: 85%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 8px 15px #0b140c86);
+  user-select: none;
+  pointer-events: none;
+}
+.cutscene-copy {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 42rem);
+  margin-bottom: min(5dvh, 1.5rem);
+  padding: clamp(.8rem, 3vw, 1.5rem);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: linear-gradient(115deg, #1a2d22f5, #17231ef5);
+}
+.cutscene-copy h2 { margin: .5rem 0 .8rem; font-size: clamp(1.6rem, 7vw, 3.05rem); color: #ffe0a9; }
+.cutscene-line strong { color: #f3cc83; font-size: .89rem; }
+.cutscene-line p { margin: .35rem 0 .2rem; }
+.cutscene-copy .actions { margin-top: .8rem; }
+@media (orientation: portrait) {
+  .world-shell .field-canvas { top: clamp(178px, 31dvh, 250px); }
+  .world-shell #world-emote { bottom: calc(var(--fb) + 112px); left: auto; right: var(--fr); transform: none; max-width: 47%; }
+}
+@media (orientation: landscape) and (max-height: 485px) {
+  .world-quest { max-width: min(260px, 49%); padding: .35rem .5rem; }
+  .world-quest #world-go { margin-top: .15rem; }
+}

@@ -65,6 +65,8 @@ function showHub(save: Save, notice: string) {
   game.dataset.scene = 'village';
   title.textContent = 'Làng Khởi Vị';
   detail.textContent = save.profile.name;
+  element('enter-village').querySelector('span')!.textContent = save.quest.forestMemory === 'completed'
+    ? 'Tiếp tục hành trình' : 'Vào làng';
   titleActions.hidden = true;
   hubActions.hidden = false;
   profile.hidden = false;

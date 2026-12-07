@@ -1,3 +1,5 @@
+import type { StoryRegion } from './story-content.ts';
+
 export type Point = { x: number; y: number };
 export type Shape = 'cone' | 'circle' | 'line' | 'projectile';
 export type Element = 'fire' | 'water' | 'wood' | 'light' | 'shadow';
@@ -114,6 +116,12 @@ export const ENCOUNTERS = {
   training: [[{ kind: 'mushroom', x: 329, y: 155 }], [{ kind: 'pepper', x: 338, y: 180 }]],
   forest: [[{ kind: 'mushroom', x: 325, y: 155 }, { kind: 'pepper', x: 361, y: 200 }],
     [{ kind: 'boss', x: 361, y: 153 }]],
-} satisfies Record<string, { kind: EnemyKind; x: number; y: number }[][]>;
+  caldera: [[{ kind: 'pepper', x: 329, y: 153 }], [{ kind: 'boss', x: 356, y: 155 }]],
+  river: [[{ kind: 'mushroom', x: 320, y: 139 }, { kind: 'pepper', x: 363, y: 209 }], [{ kind: 'boss', x: 350, y: 151 }]],
+  snow: [[{ kind: 'mushroom', x: 282, y: 150 }, { kind: 'mushroom', x: 347, y: 205 }], [{ kind: 'boss', x: 358, y: 187 }]],
+  storm: [[{ kind: 'pepper', x: 290, y: 134 }, { kind: 'pepper', x: 369, y: 203 }], [{ kind: 'boss', x: 351, y: 160 }]],
+  eclipse: [[{ kind: 'mushroom', x: 305, y: 137 }, { kind: 'pepper', x: 366, y: 206 }], [{ kind: 'boss', x: 360, y: 181 }]],
+  ruins: [[{ kind: 'pepper', x: 328, y: 149 }, { kind: 'mushroom', x: 357, y: 203 }], [{ kind: 'boss', x: 359, y: 151 }]],
+} satisfies Record<StoryRegion | 'training' | 'forest' | 'challenge', { kind: EnemyKind; x: number; y: number }[][]>;
 
 export type Encounter = keyof typeof ENCOUNTERS;

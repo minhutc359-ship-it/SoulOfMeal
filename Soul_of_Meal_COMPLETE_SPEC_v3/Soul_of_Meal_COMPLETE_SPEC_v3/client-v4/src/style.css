@@ -160,3 +160,14 @@ dd { margin: .2rem 0 0; font-size: 1.25rem; font-weight: 680; }
   #game .panel { padding-block: 1rem .3rem; }
   #game h1 { font-size: clamp(2.55rem, 10vw, 4rem); }
 }
+
+#hub-actions #enter-village {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: .2rem;
+  padding: .72rem .84rem;
+  background-image: linear-gradient(90deg, #172a19fc, #2639279c 54%, #18281c29), var(--menu-art);
+}
+#enter-village strong { font-size: clamp(1.16rem, 4.9vw, 1.65rem); color: #ffe9bc; }
+#enter-village span { font: 600 .75rem system-ui, sans-serif; color: #eeddb8; }
+#hub-actions button:not(#enter-village) { min-height: 46px; }

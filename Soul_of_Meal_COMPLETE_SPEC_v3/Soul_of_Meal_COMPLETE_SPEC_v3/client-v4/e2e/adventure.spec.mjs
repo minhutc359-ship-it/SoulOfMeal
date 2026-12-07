@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 async function interact(page, landmark) {
+  await page.locator('#world-map summary').click();
   await page.locator('#world-spots').getByRole('button', { name: landmark, exact: true }).click();
   const button = page.locator('#world-interact');
   await expect(button).toContainText(landmark);
@@ -14,6 +15,8 @@ test('village introduction unlocks the forest and a real fight', async ({ page }
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await page.getByRole('button', { name: 'Vào làng' }).click();
+  await expect(page.getByRole('heading', { name: 'Đêm Thất Vị' })).toBeVisible();
+  await page.getByRole('button', { name: 'Bỏ qua mở đầu' }).click();
   await expect(page.locator('#world-emote')).toContainText('Đi bộ bằng WASD');
   await interact(page, 'Lilia');
   await page.getByRole('button', { name: 'Nhận nhiệm vụ' }).click();

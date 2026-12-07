@@ -271,7 +271,7 @@
       "priority": "P0",
       "status": "PARTIAL",
       "evidence": [
-        "Browser walkthrough reaches the forest fight and reloads its checkpoint. Deterministic fixture completes the sequence through its validated rewards. Full cinematic and content polish pending."
+        "Adventure now has a three-panel illustrated opening with skip and replay, persisted forest clues, and a Chapter I ending leading to Chapter II. Browser and simulation fixtures cover checkpoints and rewards. Cinematic motion and device sign-off remain open."
       ]
     },
     {
@@ -301,7 +301,7 @@
       "priority": "P0",
       "status": "PARTIAL",
       "evidence": [
-        "Hub admits story, practice and festival. Rewarded festival is locked with a reason before the chapter is complete. Building UX and profile settings remain open."
+        "Hub prioritizes Adventure. Exploration uses a pinned current objective, a folded map, and a chapter journal with gated travel. Rewarded festival still explains its Chapter I gate. Building UX and profile settings remain open."
       ]
     },
     {
@@ -650,8 +650,12 @@
         "M9-01"
       ],
       "priority": "P2",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "User prioritized Adventure. Main route now connects Chapters II–VII. Each region has dialogue, a clue puzzle, a gated three-phase fight, a saved report step and a named memory. Chapter VI's choice changes dialogue in VII.",
+        "Seven chapter clears verified in simulation, including replay, non-duplicate rewards and save retry. Chromium verified mobile and desktop checkpoints, puzzle rejection, journal travel and epilogue.",
+        "Preview currently uses one walkable map per new chapter and reuses original artwork, including static boss art in five fights. Multiple maps, side quests, per-region recipe unlocks and final asset/device approval remain open."
+      ]
     },
     {
       "id": "M9-03",

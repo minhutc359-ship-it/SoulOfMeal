@@ -1,6 +1,5 @@
 import { FixedClock } from '../core/clock.ts';
 import { arenaView } from './arena-view.ts';
-import { CHALLENGE_BOSSES } from './challenge-content.ts';
 import { combatPlayback } from './combat.ts';
 import type { Replay } from './combat.ts';
 
@@ -80,9 +79,7 @@ export function mountReplay(dialog: HTMLDialogElement, signal: AbortSignal, redu
     status.textContent = 'Đang chuẩn bị phát lại…';
     const request = load;
     try {
-      const forest = data.encounter === 'forest' ||
-        (data.challenge && CHALLENGE_BOSSES[data.challenge.boss].arena === 'forest');
-      const loaded = await arenaView(canvas, data.party, Boolean(forest), reduced, data.challenge);
+      const loaded = await arenaView(canvas, data.party, data.encounter, reduced, data.challenge);
       if (request !== load || !dialog.open || signal.aborted) { loaded.dispose(); return; }
       view = loaded;
       log = data;
