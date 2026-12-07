@@ -59,3 +59,100 @@ dd { margin: .2rem 0 0; font-size: 1.25rem; font-weight: 680; }
   #game { align-items: end; justify-items: center; background-position: 67% center; }
   .panel { margin-top: 24svh; }
 }
+
+#game .panel {
+  width: min(100%, 31rem);
+  padding: 1.25rem 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+#game .edition {
+  display: inline-flex;
+  align-items: center;
+  gap: .7rem;
+  color: #ffda94;
+  font: 700 .94rem Georgia, serif;
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  text-shadow: 0 2px 7px #120d09;
+}
+#game .edition::before, #game .edition::after {
+  content: '';
+  width: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, #efc67960, #f7d794);
+}
+#game h1 {
+  color: #ffe6b7;
+  text-shadow: 0 2px #533016, 0 5px 24px #100d08ef;
+}
+#scene-detail { text-shadow: 0 2px 5px #0d1109; }
+#title-actions > button:first-child {
+  min-width: 9rem;
+  color: #29150b;
+  border: 1px solid #ffe0af;
+  background: linear-gradient(#ffe2a4, #db9b50);
+  box-shadow: inset 0 0 0 3px #fff0bf55, 0 4px 16px #1410088c;
+  font: 700 1.04rem Georgia, serif;
+}
+#game[data-scene='village'] {
+  background-image: linear-gradient(90deg, #141c16f5 0%, #17261dc2 39%, #17251a26 81%), var(--scene-art);
+}
+#profile {
+  width: max-content;
+  max-width: 100%;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding: .5rem .15rem;
+  border-block: 1px solid #edc27c90;
+  background: #1b281fed;
+}
+#profile div {
+  min-width: 0;
+  border-radius: 0;
+  border-inline-end: 1px solid #c5b08666;
+  padding: .2rem clamp(.5rem, 2vw, 1.2rem);
+  background: none;
+  text-align: center;
+  white-space: nowrap;
+}
+#profile div:last-child { border: 0; }
+#profile dt { font-size: .77rem; }
+#profile dd { font: 700 1.12rem Georgia, serif; color: #ffe3a7; }
+#hub-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .48rem;
+}
+#hub-actions button {
+  --menu-art: url('../../client/assets/original/scenes/village.webp');
+  min-height: 58px;
+  padding: .65rem .7rem;
+  border: 1px solid #ddb67c;
+  color: #fff1d3;
+  background: linear-gradient(90deg, #14241afc, #1b271cc8 50%, #18281c3d), var(--menu-art) center / cover;
+  text-align: left;
+  font: 700 clamp(.86rem, 2.5vw, 1.1rem) Georgia, serif;
+  text-shadow: 0 2px 4px #101b13;
+}
+#hub-actions #enter-village-life { --menu-art: url('../../client/assets/original/scenes/village_kitchen.webp'); }
+#hub-actions #enter-festival { --menu-art: url('../../client/assets/original/scenes/caldera.webp'); }
+#hub-actions #enter-practice { --menu-art: url('../../client/assets/original/scenes/arena.webp'); }
+#hub-actions #back-to-title {
+  min-height: 44px;
+  grid-column: 1 / -1;
+  color: #efdfbf;
+  background: #252f26c7;
+  border-color: #b39c707d;
+  font: 650 .82rem system-ui, sans-serif;
+}
+@media (max-width: 42rem) {
+  #game, #game[data-scene='village'] {
+    background-image: linear-gradient(0deg, #141c16fc 4%, #17251cda 35%, #15231918 78%), var(--scene-art);
+  }
+  #game .panel { padding-block: 1rem .3rem; }
+  #game h1 { font-size: clamp(2.55rem, 10vw, 4rem); }
+}

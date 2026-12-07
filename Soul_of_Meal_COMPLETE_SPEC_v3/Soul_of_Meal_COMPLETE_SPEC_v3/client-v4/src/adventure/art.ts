@@ -19,6 +19,19 @@ import forestUrl from '../../../client/assets/original/scenes/forest.webp';
 import villageUrl from '../../../client/assets/original/scenes/village.webp';
 import liliaUrl from '../../../client/assets/original/actors/npc_lilia.webp';
 
+import bunboPortrait from '../../../client/assets/avatars/avatar_bunbo_holinh.png';
+import phoPortrait from '../../../client/assets/avatars/avatar_pho_lamvu.png';
+import goiPortrait from '../../../client/assets/avatars/avatar_goicuon_diepnhi.png';
+import baoPortrait from '../../../client/assets/avatars/avatar_banhbao_bachngoc.png';
+import caphePortrait from '../../../client/assets/avatars/avatar_caphe_davu.png';
+import fireIcon from '../../../client/assets/original/effects/fire_impact.webp';
+import waterIcon from '../../../client/assets/original/effects/water_impact.webp';
+import woodIcon from '../../../client/assets/original/effects/wood_impact.webp';
+import lightIcon from '../../../client/assets/original/effects/light_impact.webp';
+import shadowIcon from '../../../client/assets/original/effects/shadow_impact.webp';
+import victory from '../../../client/assets/original/ui/battle-victory.webp';
+import defeat from '../../../client/assets/original/ui/battle-defeat.webp';
+
 type Frame = { x: number; y: number; w: number; h: number };
 type Direction = { frames: string[]; anchor_normalized?: number[] };
 type Clip = { fps: number; loop: boolean; directions: Record<string, Direction> };
@@ -51,7 +64,12 @@ export function imageAsset(url: string) {
   return asset;
 }
 
-export const artwork = { arena: arenaUrl, forest: forestUrl, village: villageUrl, lilia: liliaUrl };
+export const artwork = { arena: arenaUrl, forest: forestUrl, village: villageUrl, lilia: liliaUrl, victory, defeat };
+export const portraits = {
+  chr_bunbo_holinh: bunboPortrait, chr_pho_lamvu: phoPortrait, chr_goicuon_diepnhi: goiPortrait,
+  chr_banhbao_bachngoc: baoPortrait, chr_caphe_davu: caphePortrait,
+};
+export const elementIcons = { fire: fireIcon, water: waterIcon, wood: woodIcon, light: lightIcon, shadow: shadowIcon };
 
 export async function loadSprites(ids: readonly string[]) {
   const entries = await Promise.all(ids.map(async id => {

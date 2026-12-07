@@ -50,21 +50,23 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   const reduce = getSave(saves).settings.reducedMotion === true || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   host.innerHTML = `
-    <section class="adventure" aria-labelledby="world-title">
-      <header class="play-header">
-        <div><p class="edition">Phiêu lưu · Chương I</p><h2 id="world-title" tabindex="-1"></h2></div>
-        <button class="secondary" id="world-back" type="button">Về hồ sơ</button>
-      </header>
-      <p id="world-quest"></p>
-      <canvas id="world-canvas" width="480" height="270" tabindex="0" aria-label="Bản đồ đi bộ"></canvas>
-      <div class="world-controls">
-        ${PAD}
-        <div class="world-tools">
-          <button id="world-interact" type="button" disabled>Tương tác <kbd>F</kbd></button>
-          <div id="world-spots" aria-label="Địa điểm"></div>
+    <section class="field-shell world-shell" aria-labelledby="world-title" style="--field-art: url('${artwork[initialArea]}')">
+      <div class="field-stage">
+        <canvas id="world-canvas" class="field-canvas" width="480" height="270" tabindex="0"
+          aria-label="Bản đồ đi bộ. Di chuyển bằng WASD hoặc chạm điểm đến."></canvas>
+        <div class="world-quest">
+          <strong>Món canh ký ức</strong>
+          <p id="world-quest"></p>
         </div>
+        ${PAD}
+        <button id="world-interact" type="button" disabled><span>Tương tác</span><kbd>F</kbd></button>
+        <div id="world-spots" aria-label="Địa điểm"></div>
+        <p id="world-emote" class="field-hint" role="status">Đang tải khu vực…</p>
       </div>
-      <p id="world-emote" role="status">Đang tải khu vực…</p>
+      <header class="field-top">
+        <h2 id="world-title" tabindex="-1"></h2>
+        <div class="field-toolbar"><button id="world-back" type="button">Về hồ sơ</button></div>
+      </header>
       <dialog id="world-dialog" aria-labelledby="world-dialog-title">
         <h3 id="world-dialog-title"></h3>
         <p id="world-dialog-line"></p>
@@ -141,7 +143,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
           'Đón Diệp Nhi', () => void record(() => advanceQuest(saves, 'cooked', 'completed'),
             () => { prompt.textContent = 'Hoàn thành Chương I. Đã mở liên kết với Diệp Nhi.'; }));
         else if (current === 'completed') say('Lilia', 'Mỗi lần bếp nổi lửa, Diệp Nhi lại mang vào một nhánh rau thơm.');
-        else say('Lilia', 'Mình sẽ chờ ở đây. Bạn có thể xem mục tiêu ngay dưới tên khu vực.');
+        else say('Lilia', 'Mình sẽ chờ ở đây. Bạn có thể xem mục tiêu Món canh ký ức trên bản đồ.');
         break;
       case 'chest':
         if (current === 'new') say('Rương ký ức', 'Lilia đang giữ chìa khóa. Hãy gặp cô ấy trước.');
@@ -222,7 +224,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     if (next !== near) {
       near = next;
       interact.disabled = !near;
-      interact.firstChild!.textContent = near ? `${near.name} ` : 'Tương tác ';
+      interact.querySelector('span')!.textContent = near?.name ?? 'Tương tác';
     }
   }
 
@@ -230,7 +232,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     .then(([backdrop, sprites, lilia]) => {
       if (signal.aborted || !ctx) return;
       ready = true;
-      prompt.textContent = 'Đi bộ bằng WASD hoặc chọn điểm trên bản đồ. Đến gần rồi bấm F hoặc Tương tác.';
+      prompt.textContent = 'Đi bộ bằng WASD, kéo cần hoặc chạm bản đồ.';
       let last = performance.now();
       function render(now: number) {
         const delta = now - last;
@@ -241,7 +243,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         paint.drawImage(backdrop, 0, 0, 480, 270);
         const shade = paint.createLinearGradient(0, 0, 0, 270);
         shade.addColorStop(0, '#17171924');
-        shade.addColorStop(1, '#1e1c159c');
+        shade.addColorStop(1, '#1e1c1550');
         paint.fillStyle = shade;
         paint.fillRect(0, 0, 480, 270);
         for (const node of scene.nodes) {

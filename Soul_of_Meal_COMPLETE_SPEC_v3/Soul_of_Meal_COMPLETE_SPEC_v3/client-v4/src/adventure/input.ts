@@ -7,27 +7,77 @@ const vectors: Record<string, Point> = {
   KeyD: { x: 1, y: 0 }, ArrowRight: { x: 1, y: 0 },
 };
 
-export function movementControls(pad: HTMLElement, signal: AbortSignal, changed: (point: Point) => void,
+const neutral = { x: 0, y: 0 };
+
+export function movementControls(root: HTMLElement, signal: AbortSignal, changed: (point: Point) => void,
   enabled: () => boolean, action: (code: string) => boolean = () => false) {
+  const pad = root.querySelector<HTMLElement>('.joystick')!;
+  const thumb = pad.querySelector<HTMLElement>('.joystick-thumb')!;
   const keys = new Set<string>();
-  const pointers = new Map<number, string>();
+  let pointer: { id: number; x: number; y: number; radius: number } | undefined;
+  let stick = neutral;
+  let previous = neutral;
 
   function publish() {
-    const codes = new Set([...keys, ...pointers.values()]);
-    const point = { x: 0, y: 0 };
-    for (const code of codes) {
-      const vector = vectors[code];
-      if (vector) { point.x += vector.x; point.y += vector.y; }
+    const point = { ...neutral };
+    for (const vector of new Set([...keys].map(code => vectors[code]!))) {
+      point.x += vector.x;
+      point.y += vector.y;
     }
-    changed({ x: Math.sign(point.x), y: Math.sign(point.y) });
+    const next = keys.size ? point : stick;
+    if (next.x === previous.x && next.y === previous.y) return;
+    previous = next;
+    changed(next);
   }
 
-  function clear() { keys.clear(); pointers.clear(); publish(); }
+  function release() {
+    const id = pointer?.id;
+    pointer = undefined;
+    if (id !== undefined && pad.hasPointerCapture(id)) pad.releasePointerCapture(id);
+    stick = neutral;
+    thumb.style.transform = '';
+    delete pad.dataset.held;
+    publish();
+  }
+
+  function clear() {
+    keys.clear();
+    release();
+  }
+
+  function steer(event: PointerEvent) {
+    if (pointer?.id !== event.pointerId) return;
+    const x = event.clientX - pointer.x;
+    const y = event.clientY - pointer.y;
+    const distance = Math.hypot(x, y);
+    const scale = distance ? Math.min(1, pointer.radius / distance) : 1;
+    thumb.style.transform = `translate(${x * scale}px, ${y * scale}px)`;
+    stick = distance >= 7 ? { x: x / distance, y: y / distance } : neutral;
+    publish();
+  }
+
+  pad.addEventListener('pointerdown', event => {
+    if (!enabled() || pointer || event.button !== 0) return;
+    event.preventDefault();
+    const bounds = pad.getBoundingClientRect();
+    pointer = { id: event.pointerId, x: bounds.left + bounds.width / 2,
+      y: bounds.top + bounds.height / 2, radius: bounds.width * .29 };
+    pad.setPointerCapture(event.pointerId);
+    pad.dataset.held = 'true';
+    steer(event);
+  }, { signal });
+  pad.addEventListener('pointermove', steer, { signal });
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
+    pad.addEventListener(type, event => { if (pointer?.id === event.pointerId) release(); }, { signal });
+  }
 
   window.addEventListener('keydown', event => {
     if (!enabled() || event.metaKey || event.ctrlKey || event.altKey) return;
-    const native = event.target instanceof HTMLElement && ['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON'].includes(event.target.tagName);
-    if (native && ['Space', 'Enter', 'ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(event.code)) return;
+    if (event.target instanceof HTMLElement) {
+      if (event.target.closest('input, select, textarea, [contenteditable]')) return;
+      if (event.target.closest('button, summary') &&
+        (event.code === 'Space' || event.code === 'Enter' || event.code.startsWith('Arrow'))) return;
+    }
     if (vectors[event.code]) {
       event.preventDefault();
       keys.add(event.code);
@@ -38,39 +88,15 @@ export function movementControls(pad: HTMLElement, signal: AbortSignal, changed:
     if (keys.delete(event.code)) publish();
   }, { signal });
   window.addEventListener('blur', clear, { signal });
+  window.addEventListener('resize', release, { signal });
   document.addEventListener('visibilitychange', () => { if (document.hidden) clear(); }, { signal });
-
-  for (const button of pad.querySelectorAll<HTMLButtonElement>('[data-move]')) {
-    button.addEventListener('pointerdown', event => {
-      if (!enabled() || event.button !== 0) return;
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      pointers.set(event.pointerId, button.dataset.move!);
-      publish();
-    }, { signal });
-    for (const eventType of ['pointerup', 'pointercancel', 'lostpointercapture'] as const) {
-      button.addEventListener(eventType, event => { if (pointers.delete(event.pointerId)) publish(); }, { signal });
-    }
-    button.addEventListener('keydown', event => {
-      if (!enabled() || !['Space', 'Enter'].includes(event.code)) return;
-      event.preventDefault();
-      keys.add(button.dataset.move!);
-      publish();
-    }, { signal });
-    button.addEventListener('keyup', event => {
-      if (['Space', 'Enter'].includes(event.code) && keys.delete(button.dataset.move!)) publish();
-    }, { signal });
-    button.addEventListener('blur', () => { if (keys.delete(button.dataset.move!)) publish(); }, { signal });
-  }
+  signal.addEventListener('abort', clear, { once: true });
   return clear;
 }
 
 export const PAD = `
-  <div class="d-pad" aria-label="Di chuyển">
-    <button class="dir up" type="button" data-move="ArrowUp" aria-label="Đi lên">↑</button>
-    <button class="dir left" type="button" data-move="ArrowLeft" aria-label="Đi trái">←</button>
-    <button class="dir down" type="button" data-move="ArrowDown" aria-label="Đi xuống">↓</button>
-    <button class="dir right" type="button" data-move="ArrowRight" aria-label="Đi phải">→</button>
+  <div class="joystick" role="img" aria-label="Joystick di chuyển">
+    <span class="joystick-ring"></span><span class="joystick-thumb"></span>
   </div>`;
 
 export function canvasPoint(canvas: HTMLCanvasElement, event: PointerEvent): Point {

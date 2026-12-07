@@ -3,10 +3,11 @@ import { FixedClock } from '../core/clock.ts';
 import type { Receipt, SaveStore } from '../core/save.ts';
 import { combatAudio } from './audio.ts';
 import { arenaView } from './arena-view.ts';
-import { Combat } from './combat.ts';
+import { artwork, elementIcons, portraits } from './art.ts';
+import { Combat, direction } from './combat.ts';
 import type { ArenaInput } from './combat.ts';
-import { ADVENTURE_RULES, FIELD, SPIRITS, TIME_LIMIT, isSpirit } from './content.ts';
-import type { Action, Encounter, SpiritId } from './content.ts';
+import { ADVENTURE_RULES, ENEMIES, FIELD, OBSTACLES, SPIRITS, TIME_LIMIT, isSpirit } from './content.ts';
+import type { Action, Encounter, Point, SpiritId } from './content.ts';
 import { canvasPoint, movementControls, PAD } from './input.ts';
 import { adventureRewards, FOREST_REWARD, getSave, TRIAL_REWARD } from './progress.ts';
 
@@ -15,9 +16,29 @@ const KEY_ACTIONS: Record<string, Action> = {
   Space: 'dash', KeyL: 'parry',
 };
 const ACTIONS = [
-  ['attack', 'Đánh', 'J'], ['heavy', 'Đánh mạnh', 'K'], ['skill1', 'Kỹ năng I', 'Q'],
-  ['skill2', 'Kỹ năng II', 'E'], ['ultimate', 'Tuyệt kỹ', 'R'], ['dash', 'Né', 'Space'], ['parry', 'Đỡ', 'L'],
+  ['attack', 'Đánh', 'J', '⚔'], ['heavy', 'Đánh mạnh', 'K', '✸'], ['skill1', 'Kỹ năng I', 'Q', ''],
+  ['skill2', 'Kỹ năng II', 'E', ''], ['ultimate', 'Tuyệt kỹ', 'R', ''], ['dash', 'Né', 'Space', '»'], ['parry', 'Đỡ', 'L', '⬟'],
 ] as const;
+const roman = ['I', 'II', 'III'];
+
+function renderRadar(ctx: CanvasRenderingContext2D, state: ReturnType<Combat['snapshot']>) {
+  ctx.clearRect(0, 0, FIELD.w, FIELD.h);
+  ctx.fillStyle = '#697e6d66';
+  for (const rock of OBSTACLES) ctx.fillRect(rock.x, rock.y, rock.w, rock.h);
+  ctx.strokeStyle = '#b1aa7280';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(FIELD.x1, FIELD.y1, FIELD.x2 - FIELD.x1, FIELD.y2 - FIELD.y1);
+  for (const enemy of state.enemies) {
+    if (enemy.hp <= 0) continue;
+    const size = enemy.kind === 'boss' ? 24 : 15;
+    ctx.fillStyle = '#ff916e';
+    ctx.fillRect(enemy.position.x - size / 2, enemy.position.y - size / 2, size, size);
+  }
+  ctx.fillStyle = '#b9ffda';
+  ctx.beginPath();
+  ctx.arc(state.position.x, state.position.y, 11, 0, Math.PI * 2);
+  ctx.fill();
+}
 
 export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encounter, onReturn: () => void) {
   const controller = new AbortController();
@@ -40,40 +61,67 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
   const clock = new FixedClock();
 
   host.innerHTML = `
-    <section class="adventure" aria-labelledby="arena-title">
-      <header class="play-header">
-        <div><p class="edition">Phiêu lưu</p><h2 id="arena-title" tabindex="-1"></h2></div>
-        <button class="secondary" id="arena-back" type="button">Quay lại</button>
+    <section class="field-shell arena-shell" aria-labelledby="arena-title"
+      style="--field-art: url('${encounter === 'forest' ? artwork.forest : artwork.arena}')">
+      <div id="arena-stage" class="field-stage" hidden>
+        <canvas id="arena-canvas" class="field-canvas" width="480" height="270" tabindex="0"
+          aria-label="Đấu trường. Dùng WASD hoặc phím mũi tên để di chuyển."></canvas>
+        <div class="arena-hud">
+          <div class="fighter-card">
+            <img id="fighter-portrait" alt="">
+            <div class="fighter-readout">
+              <strong id="fighter-name"></strong>
+              <span id="fighter-vitals"></span>
+              <div class="fighter-meters" aria-hidden="true">
+                <span class="meter hp"><i></i></span>
+                <span class="meter stamina"><i></i></span>
+                <span class="meter energy"><i></i></span>
+              </div>
+            </div>
+          </div>
+          <canvas id="arena-radar" width="96" height="54" aria-hidden="true"></canvas>
+        </div>
+        <div class="arena-objective">
+          <div><strong id="arena-wave"></strong><span id="arena-time"></span></div>
+          <div id="arena-boss" hidden><strong id="arena-boss-phase"></strong><span class="meter"><i></i></span></div>
+        </div>
+        ${PAD}
+        <div id="arena-actions" aria-label="Đòn đánh và kỹ năng">
+          ${ACTIONS.map(([id, label, key, icon]) => `
+            <button type="button" data-action="${id}" aria-label="${label}">
+              ${icon ? `<span class="action-icon" aria-hidden="true">${icon}</span>` : '<img alt="" class="action-icon">'}
+              <span class="action-cooldown" aria-hidden="true"></span>
+              <span class="action-key" aria-hidden="true" ${id === 'skill1' ? 'data-skill="I"'
+                : id === 'skill2' ? 'data-skill="II"' : id === 'ultimate' ? 'data-skill="✦"' : ''}>${key === 'Space' ? '␣' : key}</span>
+            </button>`).join('')}
+        </div>
+        <div id="arena-party" aria-label="Đổi Vị Linh"></div>
+        <p id="arena-help" class="field-hint">Kéo cần để di chuyển · Kéo nút kỹ năng để ngắm, thả để tung chiêu.</p>
+        <div id="arena-paused" class="field-banner" hidden>
+          <strong>Trận đấu tạm dừng</strong><span>Nhấn Esc hoặc chọn Tiếp tục.</span>
+        </div>
+      </div>
+      <header class="field-top">
+        <h2 id="arena-title" tabindex="-1"></h2>
+        <div class="field-toolbar">
+          <button id="arena-audio" type="button" aria-pressed="false" hidden>Tắt âm</button>
+          <button id="arena-pause" type="button" aria-pressed="false" hidden>Tạm dừng</button>
+          <button id="arena-back" type="button">Quay lại</button>
+        </div>
       </header>
-      <div id="arena-lobby">
+      <div id="arena-lobby" class="field-menu">
         <p>Chọn tối đa 4 Vị Linh. Vị Linh đầu tiên vào trận trước.</p>
         <fieldset id="arena-roster"><legend>Đội hình</legend></fieldset>
         <button id="arena-start" type="button">Vào trận</button>
       </div>
-      <p id="arena-message" role="status"></p>
-      <div id="arena-stage" hidden>
-        <div class="arena-top">
-          <span id="arena-wave"></span><span id="arena-time"></span>
-          <button class="secondary" id="arena-audio" type="button" aria-pressed="false">Tắt âm</button>
-          <button class="secondary" id="arena-pause" type="button" aria-pressed="false">Tạm dừng</button>
+      <p id="arena-message" class="field-message" role="status"></p>
+      <div id="arena-result" class="field-menu" hidden>
+        <h3 id="arena-result-title" tabindex="-1"></h3><p id="arena-receipt"></p>
+        <div class="actions">
+          <button id="arena-again" type="button">Thử lại</button>
+          <button id="arena-retry-save" hidden type="button">Lưu lại kết quả</button>
+          <button id="arena-replay-export" class="secondary" type="button">Tải dữ liệu trận đánh</button>
         </div>
-        <canvas id="arena-canvas" width="480" height="270" tabindex="0" aria-label="Đấu trường, nhấn WASD để di chuyển"></canvas>
-        <div class="arena-hud">
-          <strong id="fighter-name"></strong><span id="fighter-vitals"></span>
-        </div>
-        <div class="arena-controls">
-          ${PAD}
-          <div id="arena-actions">${ACTIONS.map(([id, label, key]) => `
-            <button type="button" data-action="${id}"><span>${label}</span><kbd>${key}</kbd></button>`).join('')}</div>
-        </div>
-        <div id="arena-party" aria-label="Đổi Vị Linh"></div>
-        <p class="help-line">WASD hoặc phím mũi tên để di chuyển. Chạm mục tiêu để hướng đòn đánh. Vùng cảnh báo nét đứt có thể đỡ.</p>
-      </div>
-      <div id="arena-result" hidden>
-        <h3 id="arena-result-title"></h3><p id="arena-receipt"></p>
-        <button id="arena-retry-save" hidden type="button">Lưu lại kết quả</button>
-        <button id="arena-replay-export" class="secondary" type="button">Tải dữ liệu trận đánh</button>
-        <button id="arena-again" type="button">Thử lại</button>
       </div>
     </section>`;
   const get = <T extends HTMLElement = HTMLElement>(id: string) => host.querySelector<T>(`#${id}`)!;
@@ -87,6 +135,14 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
   const retrySave = get<HTMLButtonElement>('arena-retry-save');
   const actionButtons = [...get('arena-actions').querySelectorAll<HTMLButtonElement>('button')];
   const party = get('arena-party');
+  const radar = get<HTMLCanvasElement>('arena-radar').getContext('2d');
+  radar?.scale(.2, .2);
+  const portrait = get<HTMLImageElement>('fighter-portrait');
+  const meters = [...host.querySelectorAll<HTMLElement>('.fighter-meters i')];
+  const stage = get('arena-stage');
+  const intro = get('arena-help');
+  let lastSpirit: SpiritId | undefined;
+  let aiming: { id: number; button: HTMLButtonElement; action: Action; start: Point; vector: Point | null } | undefined;
 
   get('arena-title').textContent = heading;
   get('arena-title').focus();
@@ -96,7 +152,10 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     box.type = 'checkbox';
     box.value = id;
     box.checked = chosen.has(id);
-    label.append(box, document.createTextNode(SPIRITS[id].name));
+    const image = new Image();
+    image.src = portraits[id];
+    image.alt = '';
+    label.append(box, image, document.createTextNode(SPIRITS[id].name));
     get('arena-roster').append(label);
     box.addEventListener('change', () => {
       if (box.checked && chosen.size >= 4) {
@@ -111,8 +170,12 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     }, { signal });
   }
 
-  const dispatch = (input: ArenaInput) => !paused && battle?.dispatch(input);
-  const clear = movementControls(get('arena-stage'), signal,
+  const dispatch = (input: ArenaInput) => {
+    const accepted = !paused && battle?.dispatch(input);
+    if (accepted && input.type === 'switch') clearAim();
+    return accepted;
+  };
+  const clear = movementControls(stage, signal,
     point => { battle?.dispatch({ type: 'move', direction: point }); },
     () => Boolean(battle && !battle.snapshot().outcome && !paused), code => {
       if (KEY_ACTIONS[code]) return Boolean(dispatch({ type: 'action', action: KEY_ACTIONS[code] }));
@@ -125,11 +188,15 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     paused = !paused;
     if (paused) audio?.stop();
     clear();
+    clearAim();
+    stage.toggleAttribute('data-paused', paused);
+    get('arena-paused').hidden = !paused;
     clock.reset();
     pause.textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
     pause.setAttribute('aria-pressed', String(paused));
-    info.textContent = paused ? 'Trận đấu đang tạm dừng.' : '';
-    if (!paused) canvas.focus();
+    renderHud(battle.snapshot());
+    if (paused) pause.focus();
+    else canvas.focus();
   }
 
   window.addEventListener('keydown', event => {
@@ -154,30 +221,103 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     dispatch({ type: 'aim', direction: { x: point.x - from.x, y: point.y - from.y } });
     dispatch({ type: 'action', action: 'attack' });
   }, { signal });
-  for (const button of actionButtons) button.addEventListener('click', () => {
-    dispatch({ type: 'action', action: button.dataset.action as Action });
-  }, { signal });
+  function clearAim() {
+    if (!aiming) return;
+    const { button, id } = aiming;
+    aiming = undefined;
+    delete button.dataset.aiming;
+    if (button.hasPointerCapture(id)) button.releasePointerCapture(id);
+  }
+
+  function moveAim(event: PointerEvent) {
+    if (aiming?.id !== event.pointerId) return;
+    const x = event.clientX - aiming.start.x;
+    const y = event.clientY - aiming.start.y;
+    aiming.vector = Math.hypot(x, y) >= 10 ? direction({ x, y }) : null;
+  }
+
+  window.addEventListener('blur', clearAim, { signal });
+  window.addEventListener('resize', clearAim, { signal });
+  signal.addEventListener('abort', clearAim, { once: true });
+  for (const button of actionButtons) {
+    const action = button.dataset.action as Action;
+    const targeted = action !== 'dash' && action !== 'parry';
+    button.addEventListener('click', event => {
+      if (!targeted || event.detail === 0) dispatch({ type: 'action', action });
+    }, { signal });
+    if (!targeted) continue;
+    button.addEventListener('pointerdown', event => {
+      if (aiming || !battle || paused || button.disabled || event.button !== 0) return;
+      aiming = { id: event.pointerId, action, button, start: { x: event.clientX, y: event.clientY }, vector: null };
+      button.dataset.aiming = 'true';
+      button.setPointerCapture(event.pointerId);
+    }, { signal });
+    button.addEventListener('pointermove', moveAim, { signal });
+    button.addEventListener('pointerup', event => {
+      if (aiming?.id !== event.pointerId) return;
+      moveAim(event);
+      const vector = aiming.vector;
+      clearAim();
+      if (button.disabled || paused) return;
+      if (vector && battle?.abilityFor(action)?.shape !== 'circle') dispatch({ type: 'aim', direction: vector });
+      dispatch({ type: 'action', action });
+    }, { signal });
+    for (const type of ['pointercancel', 'lostpointercapture'] as const) {
+      button.addEventListener(type, event => { if (aiming?.id === event.pointerId) clearAim(); }, { signal });
+    }
+  }
 
   function renderHud(state: ReturnType<Combat['snapshot']>) {
     const fighter = state.party[state.slot]!;
     const spirit = SPIRITS[fighter.id];
+    const maxHp = fighter.maxHp ?? spirit.maxHp;
     get('arena-wave').textContent = `Đợt ${state.wave}/${state.totalWaves}`;
-    get('arena-time').textContent = `${Math.ceil((TIME_LIMIT - state.tick) / 30)} giây`;
-    get('fighter-name').textContent = spirit.name;
-    get('fighter-vitals').textContent = `HP ${fighter.hp}/${fighter.maxHp ?? spirit.maxHp} · Thể lực ${Math.floor(fighter.stamina)} · Năng lượng ${fighter.energy}%`;
-    for (const button of actionButtons) {
-      const action = button.dataset.action as Action;
-      const left = (fighter.cooldowns[action] ?? 0) - state.tick;
-      const skill = action === 'skill1' || action === 'skill2' || action === 'ultimate' ? spirit[action] : null;
-      const label = skill?.label ?? ACTIONS.find(item => item[0] === action)![1];
-      const text = left > 0 ? `${label} · ${Math.ceil(left / 30)}s` : label;
-      const span = button.querySelector('span')!;
-      if (span.textContent !== text) span.textContent = text;
-      button.disabled = Boolean(state.outcome) || paused || left > 0 || (skill?.energy ?? 0) > fighter.energy;
+    const seconds = Math.ceil((TIME_LIMIT - state.tick) / 30);
+    get('arena-time').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    if (lastSpirit !== fighter.id) {
+      lastSpirit = fighter.id;
+      portrait.src = portraits[fighter.id];
+      get('fighter-name').textContent = spirit.name;
     }
+    get('fighter-vitals').textContent = `HP ${fighter.hp}/${maxHp} · TL ${Math.floor(fighter.stamina)} · NL ${fighter.energy}%`;
+    [fighter.hp / maxHp, fighter.stamina / 100, fighter.energy / 100].forEach((value, index) => {
+      meters[index]!.style.transform = `scaleX(${value})`;
+    });
+    if (radar) renderRadar(radar, state);
+    const boss = state.enemies.find(enemy => enemy.kind === 'boss' && enemy.hp > 0);
+    get('arena-boss').hidden = !boss;
+    if (boss) {
+      get('arena-boss-phase').textContent = `Nấm Vương · Pha ${roman[boss.phase - 1]}`;
+      get('arena-boss').querySelector('i')!.style.transform = `scaleX(${boss.hp / ENEMIES.boss.hp})`;
+    }
+    actionButtons.forEach((button, index) => {
+      const [action, fallback, key] = ACTIONS[index]!;
+      const ability = battle?.abilityFor(action);
+      const label = ability?.label ?? fallback;
+      if (button.getAttribute('aria-label') !== label) {
+        button.setAttribute('aria-label', label);
+        button.title = `${label} (${key})`;
+      }
+      const icon = button.querySelector('img');
+      if (icon && icon.getAttribute('src') !== elementIcons[spirit.element]) icon.src = elementIcons[spirit.element];
+      const left = Math.max(0, (fighter.cooldowns[action] ?? 0) - state.tick);
+      const duration = ability?.cooldown ?? (action === 'dash' ? 15 : 10);
+      const countdown = button.querySelector('.action-cooldown')!;
+      const text = left ? (left >= 30 ? String(Math.ceil(left / 30)) : (left / 30).toFixed(1)) : '';
+      if (countdown.textContent !== text) countdown.textContent = text;
+      button.style.setProperty('--recharge', `${360 * left / duration}deg`);
+      const low = (ability?.energy ?? 0) > fighter.energy ||
+        (ability?.stamina ?? (action === 'dash' ? 25 : action === 'parry' ? 15 : 0)) > fighter.stamina;
+      button.toggleAttribute('data-low', low);
+      button.disabled = Boolean(state.outcome) || paused || left > 0 || low;
+      if (button.disabled && aiming?.button === button) clearAim();
+    });
     [...party.querySelectorAll('button')].forEach((button, index) => {
+      const member = state.party[index]!;
       button.setAttribute('aria-pressed', String(index === state.slot));
-      button.disabled = paused || Boolean(state.outcome) || state.party[index]!.hp === 0;
+      button.disabled = paused || Boolean(state.outcome) || member.hp === 0;
+      button.toggleAttribute('data-down', member.hp === 0);
+      button.querySelector('i')!.style.transform = `scaleX(${member.hp / (member.maxHp ?? SPIRITS[member.id].maxHp)})`;
     });
   }
 
@@ -211,9 +351,12 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     const state = battle!.snapshot();
     if (!state.outcome) return;
     get('arena-result').hidden = false;
+    get('arena-result').style.setProperty('--result-art', `url('${state.outcome === 'won' ? artwork.victory : artwork.defeat}')`);
+    stage.inert = true;
     get('arena-result-title').textContent = state.outcome === 'won' ? 'Chiến thắng'
       : state.outcome === 'lost' ? 'Đội hình đã kiệt sức' : 'Hết thời gian';
     pause.disabled = true;
+    get('arena-result-title').focus();
     if (state.outcome === 'won') audio?.play('victory');
     clear();
     info.textContent = '';
@@ -227,6 +370,12 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     audio = combatAudio(save.settings.sfx);
     syncMute();
     paused = false;
+    clearAim();
+    stage.inert = false;
+    stage.removeAttribute('data-paused');
+    intro.hidden = false;
+    get('arena-paused').hidden = true;
+    pause.hidden = mute.hidden = true;
     receipt = undefined;
     pause.disabled = false;
     pause.setAttribute('aria-pressed', 'false');
@@ -258,16 +407,18 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
       party.replaceChildren(...ids.map((spiritId, index) => {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'secondary';
-        button.textContent = `${index + 1} · ${SPIRITS[spiritId].name}`;
+        button.setAttribute('aria-label', `Đổi sang ${SPIRITS[spiritId].name}`);
+        button.title = `${SPIRITS[spiritId].name} (${index + 1})`;
+        button.innerHTML = `<img src="${portraits[spiritId]}" alt=""><span aria-hidden="true">${index + 1}</span><b class="meter" aria-hidden="true"><i></i></b>`;
         button.addEventListener('click', () => dispatch({ type: 'switch', slot: index }), { signal });
         return button;
       }));
       get('arena-lobby').hidden = true;
-      get('arena-stage').hidden = false;
+      stage.hidden = pause.hidden = mute.hidden = false;
       info.textContent = '';
       clock.reset();
       let previous = performance.now();
+      let hudTick = -1;
       const frame = (now: number) => {
         const delta = Math.min(100, now - previous);
         previous = now;
@@ -280,17 +431,25 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
           if (event.type === 'hit' && event.amount > 0) audio?.play('impact');
           if (event.type === 'defense' && event.action === 'parry') audio?.play('guard');
         }
-        const phase = events.find(event => event.type === 'phase');
-        if (phase) info.textContent = `Nấm Vương chuyển sang pha ${phase.phase}.`;
-        loaded.render(snapshot, delta, paused);
-        renderHud(snapshot);
+        const ability = aiming ? match.abilityFor(aiming.action) : null;
+        const guide = ability && aiming ? { ability, direction: aiming.vector ?? snapshot.aim } : undefined;
+        loaded.render(snapshot, delta, paused, guide);
+        if (snapshot.tick !== hudTick) {
+          hudTick = snapshot.tick;
+          if (!intro.hidden && hudTick >= 150) intro.hidden = true;
+          renderHud(snapshot);
+        }
         if (snapshot.outcome) showResult();
         else animation = requestAnimationFrame(frame);
       };
+      renderHud(match.snapshot());
       canvas.focus();
       animation = requestAnimationFrame(frame);
     } catch {
-      if (!signal.aborted) info.textContent = 'Chưa mở được đấu trường. Hãy thử vào trận lại.';
+      if (!signal.aborted) {
+        get('arena-lobby').hidden = false;
+        info.textContent = 'Chưa mở được đấu trường. Hãy thử vào trận lại.';
+      }
       if (view) { view.dispose(); view = undefined; }
       audio?.dispose();
     } finally {

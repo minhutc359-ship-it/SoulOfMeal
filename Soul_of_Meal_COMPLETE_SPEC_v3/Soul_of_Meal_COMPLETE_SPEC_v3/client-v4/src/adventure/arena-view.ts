@@ -1,12 +1,40 @@
 import { drawSprite, imageAsset, loadSprites, artwork } from './art.ts';
 import { ENEMIES, FIELD, OBSTACLES, SPIRITS } from './content.ts';
-import type { Point, SpiritId } from './content.ts';
+import type { Ability, Point, Shape, SpiritId } from './content.ts';
 import type { Combat, CombatEvent } from './combat.ts';
 import { createEffects } from './presentation.js';
 
 type View = ReturnType<Combat['snapshot']>;
 type Floater = { text: string; point: Point; start: number; tone: string };
 type Tell = NonNullable<View['enemies'][number]['tell']>;
+
+type AimGuide = { ability: Ability; direction: Point };
+
+function attackPath(ctx: CanvasRenderingContext2D, shape: Shape, range: number) {
+  ctx.beginPath();
+  if (shape === 'circle') ctx.arc(0, 0, range, 0, Math.PI * 2);
+  else if (shape === 'line' || shape === 'projectile') ctx.rect(0, -8, range, 16);
+  else {
+    const angle = Math.acos(.42);
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, range, -angle, angle);
+    ctx.closePath();
+  }
+}
+
+function drawAim(ctx: CanvasRenderingContext2D, position: Point, { ability, direction }: AimGuide) {
+  ctx.save();
+  ctx.translate(position.x, position.y);
+  ctx.rotate(Math.atan2(direction.y, direction.x));
+  ctx.fillStyle = '#8df9d631';
+  ctx.strokeStyle = '#b9ffdc';
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([5, 3]);
+  attackPath(ctx, ability.shape, ability.range);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
 
 function drawTell(ctx: CanvasRenderingContext2D, tell: Tell, tick: number) {
   const { origin, direction, range, shape } = tell;
@@ -18,15 +46,7 @@ function drawTell(ctx: CanvasRenderingContext2D, tell: Tell, tick: number) {
   ctx.setLineDash(tell.parryable ? [4, 3] : []);
   ctx.strokeStyle = tell.parryable ? '#ffd47d' : '#ff8870';
   ctx.fillStyle = remaining < 9 ? '#e762486f' : '#b85c3f47';
-  ctx.beginPath();
-  if (shape === 'circle') ctx.arc(0, 0, range, 0, Math.PI * 2);
-  else if (shape === 'line') ctx.rect(0, -8, range, 16);
-  else {
-    const angle = Math.acos(.42);
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, range, -angle, angle);
-    ctx.closePath();
-  }
+  attackPath(ctx, shape, range);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
@@ -56,6 +76,9 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], fore
   const [backdrop, sprites] = await Promise.all([
     imageAsset(forest ? artwork.forest : artwork.arena), loadSprites([...ids, 'mushroom', 'pepper']),
   ]);
+  const vignette = context.createRadialGradient(FIELD.w / 2, 165, 55, FIELD.w / 2, 165, 254);
+  vignette.addColorStop(0, '#1c221720');
+  vignette.addColorStop(1, '#161a14a6');
   const fx = await createEffects(canvas, sprites, ids, reduced);
   const floaters: Floater[] = [];
   const hurt = new Map<string, number>();
@@ -80,24 +103,38 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], fore
       }
       while (floaters.length > 28) floaters.shift();
     },
-    render(state: View, delta: number, paused: boolean) {
+    render(state: View, delta: number, paused: boolean, guide?: AimGuide) {
       const ctx = context;
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(backdrop, 0, 0, FIELD.w, FIELD.h);
-      ctx.fillStyle = '#211b1982';
+      ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, FIELD.w, FIELD.h);
-      ctx.fillStyle = '#745b3540';
-      ctx.fillRect(FIELD.x1, FIELD.y1, FIELD.x2 - FIELD.x1, FIELD.y2 - FIELD.y1);
-      ctx.strokeStyle = '#e9d19558';
-      ctx.strokeRect(FIELD.x1 + .5, FIELD.y1 + .5, FIELD.x2 - FIELD.x1, FIELD.y2 - FIELD.y1);
-      for (const obstacle of OBSTACLES) {
-        ctx.fillStyle = '#302c25';
-        ctx.fillRect(obstacle.x, obstacle.y + 5, obstacle.w, obstacle.h - 3);
-        ctx.fillStyle = '#7d775d';
-        ctx.fillRect(obstacle.x + 2, obstacle.y, obstacle.w - 4, obstacle.h - 4);
-        ctx.fillStyle = '#a9a37e';
-        ctx.fillRect(obstacle.x + 5, obstacle.y + 2, obstacle.w - 10, 3);
+      for (const { x, y, w, h } of OBSTACLES) {
+        ctx.fillStyle = '#201e19a6';
+        ctx.beginPath();
+        ctx.ellipse(x + w / 2, y + h - 2, w * .58, h * .37, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x + 1, y + h - 3);
+        ctx.lineTo(x + 4, y + 4);
+        ctx.lineTo(x + w * .67, y);
+        ctx.lineTo(x + w - 2, y + 5);
+        ctx.lineTo(x + w, y + h - 4);
+        ctx.lineTo(x + w * .46, y + h);
+        ctx.closePath();
+        ctx.fillStyle = '#645d4d';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(x + 4, y + 4);
+        ctx.lineTo(x + w * .67, y);
+        ctx.lineTo(x + w - 2, y + 5);
+        ctx.lineTo(x + w * .58, y + h * .54);
+        ctx.lineTo(x + 2, y + h * .6);
+        ctx.closePath();
+        ctx.fillStyle = '#939072';
+        ctx.fill();
       }
+      if (guide) drawAim(ctx, state.position, guide);
       for (const enemy of state.enemies) if (enemy.tell) drawTell(ctx, enemy.tell, state.tick);
       const active = state.party[state.slot]!;
       if (!paused) fx.tick(state.tick, delta / 1000);

@@ -5,6 +5,7 @@ import { getSave } from './progress.ts';
 import { openWorld } from './world.ts';
 import type { Area } from './world.ts';
 import './play.css';
+import './field.css';
 
 export function mountAdventure(host: HTMLElement, saves: SaveStore, practice: boolean, onExit: (save: Save) => void) {
   let dispose: (() => void) | undefined;

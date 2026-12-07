@@ -69,3 +69,9 @@ Never overwrite prior session evidence. If user changes direction, record new AD
 - M5-05: cumulative XP thresholds, three equipment slots, ranks 1–5 and a prepared meal boost feed combat. Replay v2 captures the loadout and reads v1. Economy scenarios at 30/60/120 minutes use actual reward and inventory transactions. See [14_VILLAGE_ECONOMY.md](14_VILLAGE_ECONOMY.md).
 - Verification: typecheck, 26 Node tests, 18 Chromium Playwright cases across desktop and mobile emulation, V4 build and the 52-ticket pack. Added evidence covers save failure/retry, clock rollback, duplicate harvest/claims, offline orders and gear/buff replay.
 - M5 ticket acceptance stays partial while previous device and asset gates remain open. Final balance and OS/device playtesting are pending. M6–M11 are still open.
+
+## Session 2026-12-07 — Full-screen combat and exploration HUD
+
+- Reworked the title and village hub around the original scene art. Arena and exploration now render directly beneath their HUDs, with a floating movement stick and a separate touch action cluster.
+- Arena adds a live field map, party portraits, HP/stamina/energy bars, boss phase and HP, radial cooldowns and pause/result overlays. Hold and drag an attack or skill to preview its range and release to cast. The existing simulation still resolves directional hits, cooldowns and replay events.
+- Verification includes independent simultaneous movement and aiming touches, touch cancellation, landscape resizing, mouse and keyboard input, a build smoke test at an emulated iPhone viewport, 20 Playwright cases, 26 Node tests, typecheck, the V4 build and both package validators. Physical-device testing remains open.

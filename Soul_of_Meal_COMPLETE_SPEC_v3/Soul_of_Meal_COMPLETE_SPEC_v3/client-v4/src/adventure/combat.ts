@@ -246,6 +246,14 @@ export class Combat {
     return true;
   }
 
+  abilityFor(action: Action): Ability | null {
+    const spirit = SPIRITS[this.active.id];
+    if (action === 'attack') return spirit.basics[this.tick <= this.comboUntil ? this.combo : 0]!;
+    if (action === 'heavy') return HEAVY;
+    if (action === 'skill1' || action === 'skill2' || action === 'ultimate') return spirit[action];
+    return null;
+  }
+
   private use(action: Action) {
     if (this.cast) {
       const age = this.tick - this.cast.started;
@@ -259,11 +267,7 @@ export class Combat {
       }
     }
     const fighter = this.active;
-    const spirit = SPIRITS[fighter.id];
-    let ability: Ability | null = null;
-    if (action === 'attack') ability = spirit.basics[this.tick <= this.comboUntil ? this.combo : 0]!;
-    if (action === 'heavy') ability = HEAVY;
-    if (action === 'skill1' || action === 'skill2' || action === 'ultimate') ability = spirit[action];
+    const ability = this.abilityFor(action);
     const stamina = action === 'dash' ? 25 : action === 'parry' ? 15 : ability?.stamina ?? 0;
     const energy = ability?.energy ?? 0;
     if (fighter.stamina < stamina || fighter.energy < energy || (fighter.cooldowns[action] ?? 0) > this.tick) return false;
