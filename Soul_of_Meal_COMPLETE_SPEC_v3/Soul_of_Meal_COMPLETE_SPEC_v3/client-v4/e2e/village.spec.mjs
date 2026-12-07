@@ -23,7 +23,9 @@ test('grow and harvest crops, cook a meal and reload the shared bag', async ({ p
   await page.getByRole('button', { name: 'Tưới luống 2' }).click();
   await expect(page.getByRole('status')).toContainText('Đã tưới Gừng');
   await expect(page.getByRole('button', { name: 'Thu hoạch luống 2' })).toBeDisabled();
-  await page.clock.fastForward(40_000);
+  const wateredAt = await page.evaluate(() => Date.now());
+  await page.clock.setSystemTime(wateredAt + 60_000);
+  await page.clock.runFor(1100);
   await expect(page.getByText('Có thể thu hoạch', { exact: true })).toHaveCount(2);
   await page.getByRole('button', { name: 'Thu hoạch luống 1' }).click();
   await expect(page.getByRole('button', { name: 'Gieo luống 1' })).toBeEnabled();
