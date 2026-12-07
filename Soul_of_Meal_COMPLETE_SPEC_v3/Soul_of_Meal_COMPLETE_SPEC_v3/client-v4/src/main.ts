@@ -129,7 +129,7 @@ exportButton.addEventListener('click', () => {
 });
 showTitle();
 
-async function enterMode(mode: 'village' | 'practice' | 'festival' | 'life' | 'challenge') {
+async function enterMode(mode: 'village' | 'practice' | 'festival' | 'life' | 'challenge' | 'survival') {
   if (!store || busy) return;
   const saves = store;
   busy = true;
@@ -152,6 +152,11 @@ async function enterMode(mode: 'village' | 'practice' | 'festival' | 'life' | 'c
       game.hidden = true;
       adventure.hidden = false;
       disposeScene = mountVillage(adventure, saves, returnToHub);
+    } else if (mode === 'survival') {
+      const { mountSurvival } = await import('./survival/entry.ts');
+      game.hidden = true;
+      adventure.hidden = false;
+      disposeScene = mountSurvival(adventure, saves, returnToHub);
     } else {
       const { mountAdventure } = await import('./adventure/entry.ts');
       game.hidden = true;
@@ -171,3 +176,4 @@ element('enter-festival').addEventListener('click', () => void enterMode('festiv
 
 element('enter-village-life').addEventListener('click', () => void enterMode('life'));
 element('enter-boss').addEventListener('click', () => void enterMode('challenge'));
+element('enter-survival').addEventListener('click', () => void enterMode('survival'));

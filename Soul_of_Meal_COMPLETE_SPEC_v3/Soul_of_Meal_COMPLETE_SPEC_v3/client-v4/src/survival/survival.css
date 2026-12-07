@@ -1,0 +1,142 @@
+.survival-shell h3 { margin: 0 0 .6rem; color: #ffe1a0; font: 700 clamp(1.2rem, 6vw, 1.85rem) Georgia, serif; }
+.survival-choice {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  align-items: end;
+  gap: .7rem;
+  margin: .85rem 0 .5rem;
+}
+.survival-choice img, #survival-portrait {
+  display: block;
+  width: 43px;
+  aspect-ratio: 1;
+  border: 1px solid var(--gold);
+  border-radius: 50%;
+  background: #263a29;
+}
+.survival-choice img { width: 48px; }
+.survival-choice label { display: block; margin: 0 0 .2rem; color: #ffda9c; font-size: .76rem; }
+.survival-choice select {
+  width: 100%;
+  min-height: 44px;
+  color: #fff4d9;
+  background: #22362b;
+  padding: .35rem .55rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font: inherit;
+}
+#survival-lobby .actions { margin: .75rem 0 .55rem; }
+#survival-perk, #survival-rules { font-size: .82rem; }
+#survival-best { color: #ffe09b; }
+#survival-result {
+  background-image: linear-gradient(0deg, #151f17 14%, #182417e6 65%, #18221970), var(--survival-result-art);
+  background-size: cover;
+  background-position: center;
+}
+#survival-fighter { color: #ffe1a0; font: 700 .84rem Georgia, serif; }
+.survival-fighter .fighter-readout { min-width: 112px; }
+.survival-vital { color: #f4eccd; display: flex; justify-content: space-between; gap: .5rem; font-size: .64rem; }
+.survival-xp-bar i { background: #84cff4; }
+.survival-hp-bar i { background: #b3e295; }
+#survival-time { margin-right: .55rem; color: #ffdc9d; }
+#survival-boss .meter { margin-top: .25rem; }
+#survival-boss i { background: #ff9278; }
+#survival-hint {
+  --hint-width: min(50%, 345px);
+  bottom: calc(var(--fb) + 57px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: var(--hint-width);
+}
+#survival-dash {
+  --dash-charge: 360deg;
+  position: absolute;
+  bottom: calc(var(--fb) + 14px);
+  right: var(--fr);
+  display: grid;
+  place-content: center;
+  width: clamp(68px, 22dvh, 96px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 2px solid #a9d3b2;
+  border-radius: 50%;
+  color: #fff2d1;
+  background: radial-gradient(circle at 40% 27%, #4a7e64, #172a21 71%);
+  text-shadow: 0 2px 3px #0a2015;
+  box-shadow: inset 0 0 0 4px #0d2318aa;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+#survival-dash span { font: 700 2rem/1 Georgia, serif; }
+#survival-dash small { font-size: .69rem; }
+#survival-dash:disabled { cursor: default; opacity: .82; }
+#survival-dash:disabled::before {
+  position: absolute;
+  inset: 4px;
+  border-radius: inherit;
+  border: 2px solid transparent;
+  background: conic-gradient(#d5eabb var(--dash-charge), transparent var(--dash-charge)) border-box;
+  mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  content: '';
+}
+#survival-build {
+  position: absolute;
+  bottom: var(--fb);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(50%, 440px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .22rem;
+  pointer-events: none;
+}
+#survival-build span {
+  color: #ffe2a8;
+  padding: .18rem .39rem;
+  font-size: .68rem;
+  border-radius: 3px;
+  border: 1px solid #d0b47f86;
+  background: #20392bef;
+}
+#survival-build [data-kind='passive'] { color: #bdedc8; background: #1c3023db; border-color: #8bbba87a; }
+#survival-upgrades {
+  width: min(calc(100% - 1.6rem), 42rem);
+  max-height: calc(100dvh - 1rem);
+  padding: clamp(.65rem, 2vw, 1.2rem);
+  background: radial-gradient(ellipse at top, #314d35, #15251c 72%);
+}
+#survival-upgrades p { font-size: .8rem; line-height: 1.35; margin: 0 0 .75rem; }
+#survival-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+#survival-options button {
+  display: grid;
+  gap: .34rem;
+  padding: .65rem;
+  border-color: var(--upgrade-color);
+  text-align: left;
+  font-size: .88rem;
+  background: #253b2e;
+}
+#survival-options strong { color: var(--upgrade-color); }
+#survival-options small { color: #f7e5b8; font-size: .72rem; }
+#survival-options span { color: #f2efdd; font-size: .78rem; font-weight: 500; }
+@media (orientation: portrait) {
+  .survival-shell .field-canvas { top: clamp(142px, 29dvh, 270px); }
+  .survival-fighter { padding-inline: .25rem; gap: .36rem; }
+  #survival-hint { top: calc(var(--ft) + 136px); bottom: auto; width: calc(100% - 28px); max-width: 400px; }
+  #survival-build { bottom: calc(var(--fb) + 155px); width: calc(100% - 28px); }
+  #survival-options { grid-template-columns: 1fr; }
+}
+@media (max-height: 670px) and (orientation: portrait) {
+  #survival-hint { top: calc(var(--ft) + 124px); font-size: .69rem; }
+  #survival-build span { padding: .13rem .26rem; font-size: .62rem; }
+}
+@media (max-width: 360px) and (orientation: portrait) {
+  #survival-portrait { width: 32px; }
+  #survival-fighter { font-size: .77rem; }
+  .survival-fighter .fighter-readout { min-width: 98px; }
+  .survival-objective > div { padding-inline: .45rem; }
+}

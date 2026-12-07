@@ -451,8 +451,12 @@
         "M6-01"
       ],
       "priority": "P1",
-      "status": "TODO",
-      "evidence": []
+      "status": "PARTIAL",
+      "evidence": [
+        "Playable five-minute survival run with five waves, roster selection, automatic combat, timed boss, pooled enemies and XP orbs, three seeded choices per upgrade, and capped atomic rewards.",
+        "Seed 1 completes all 9000 ticks with the same result and upgrade options under two frame batch schedules. Fixtures cover loss, boss escape, upgrade pause, pickup/expiry, dense scenes, abandonment, reward retry and reload.",
+        "Headless Chromium verified keyboard and touch controls. Synthetic paint and readback at 480x270 with 112 enemies and 144 orbs measured 7.0 ms p50 and 9.7 ms p95 over 300 samples. Physical-device performance, gameplay balance and art sign-off still open."
+      ]
     },
     {
       "id": "M6-03",

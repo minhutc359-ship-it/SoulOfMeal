@@ -143,8 +143,8 @@ dd { margin: .2rem 0 0; font-size: 1.25rem; font-weight: 680; }
 #hub-actions #enter-practice { --menu-art: url('../../client/assets/original/scenes/arena.webp'); }
 #hub-actions #enter-boss {
   --menu-art: url('../../client/assets/original/scenes/forest.webp');
-  grid-column: 1 / -1;
 }
+#hub-actions #enter-survival { --menu-art: url('../../client/assets/original/scenes/sanctum.webp'); }
 #hub-actions #back-to-title {
   min-height: 44px;
   grid-column: 1 / -1;
