@@ -1,3 +1,7 @@
+import { imageAsset } from '../adventure/art.ts';
+import tableUrl from './art/pinball-table.webp';
+import partsUrl from './art/pinball-parts.webp';
+import parts from './art/pinball-parts.json';
 import { sceneEffects } from '../fx/scene.js';
 import { BOARD, Pinball } from './pinball.ts';
 
@@ -8,28 +12,37 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
       <span id="pinball-combo"></span></div>
     <canvas id="pinball-board" width="240" height="360" tabindex="0" aria-label="Bàn pinball hỏa linh"></canvas>
     <div id="pinball-input">
-      <button id="pinball-left" type="button" aria-label="Cần trái">←</button>
-      <button id="pinball-launch" type="button">Giữ để phóng</button>
-      <button id="pinball-right" type="button" aria-label="Cần phải">→</button>
+      <button id="pinball-left" type="button" disabled aria-label="Cần trái">←</button>
+      <button id="pinball-launch" type="button" disabled>Giữ để phóng</button>
+      <button id="pinball-right" type="button" disabled aria-label="Cần phải">→</button>
     </div>
+    <meter id="pinball-charge" min="0" max="1" value="0" aria-label="Lực phóng"></meter>
     <p id="pinball-power"></p>`;
   const get = <T extends HTMLElement = HTMLElement>(id: string) => host.querySelector<T>(`#${id}`)!;
   const canvas = get<HTMLCanvasElement>('pinball-board');
   const paint = canvas.getContext('2d', { alpha: false });
   if (!paint) throw new Error('Canvas unavailable');
-  const cues = { launch: 'fire/meteor', bumper: 'impacts/ricochet', combo: 'ui/combo-counter', drain: 'ui/heart-lost' };
-  const fx = sceneEffects(canvas, Object.values(cues), { signal, reduced });
+  const cues = { launch: 'impacts/ricochet', bumper: 'impacts/ricochet', drain: 'ui/heart-lost' };
+  const fx = sceneEffects(canvas, [...new Set(Object.values(cues))], { signal, reduced });
   let lastTick = 0;
   let lastPhase = pinball.snapshot().phase;
   let lastBalls = 3;
   const hitAt = new Map<number, number>();
+  let art: { board: HTMLImageElement; parts: HTMLImageElement } | undefined;
+  let artFailed = false;
+  void Promise.all([imageAsset(tableUrl), imageAsset(partsUrl)]).then(([board, pieces]) => {
+    if (!signal.aborted) art = { board, parts: pieces };
+  }).catch(() => { artFailed = true; });
+  const charge = get<HTMLMeterElement>('pinball-charge');
+  const controls = { left: get<HTMLButtonElement>('pinball-left'), launch: get<HTMLButtonElement>('pinball-launch'), right: get<HTMLButtonElement>('pinball-right') };
+  const pointers = new Map<'left' | 'right' | 'launch', number>();
   const keys: Record<string, 'left' | 'right' | 'launch'> = {
     ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'launch',
   };
   const format = new Intl.NumberFormat('vi-VN');
 
   function set(control: 'left' | 'right' | 'launch', pressed: boolean) {
-    if (pressed && !enabled()) return;
+    if (pressed && (!enabled() || !art)) return;
     if (control === 'launch') {
       if (pressed) pinball.startCharge();
       else if (enabled()) pinball.launch();
@@ -41,6 +54,7 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
     pinball.flip('left', false);
     pinball.flip('right', false);
     pinball.cancelCharge();
+    pointers.clear();
   }
   window.addEventListener('blur', clearInput, { signal });
   window.addEventListener('keydown', event => {
@@ -54,15 +68,27 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
     if (name && !(event.target instanceof HTMLButtonElement)) set(name, false);
   }, { signal });
   for (const control of ['left', 'launch', 'right'] as const) {
-    const button = get<HTMLButtonElement>(`pinball-${control}`);
+    const button = controls[control];
     button.addEventListener('pointerdown', event => {
-      if (!enabled() || event.button !== 0) return;
+      if (!enabled() || !art || event.button !== 0 || pointers.has(control)) return;
       event.preventDefault();
+      pointers.set(control, event.pointerId);
       button.setPointerCapture(event.pointerId);
       set(control, true);
     }, { signal });
-    button.addEventListener('pointerup', () => set(control, false), { signal });
-    button.addEventListener('pointercancel', clearInput, { signal });
+    button.addEventListener('pointerup', event => {
+      if (pointers.get(control) !== event.pointerId) return;
+      pointers.delete(control);
+      set(control, false);
+    }, { signal });
+    for (const name of ['pointercancel', 'lostpointercapture'] as const) {
+      button.addEventListener(name, event => {
+        if (pointers.get(control) !== event.pointerId) return;
+        pointers.delete(control);
+        if (control === 'launch') pinball.cancelCharge();
+        else pinball.flip(control, false);
+      }, { signal });
+    }
     button.addEventListener('keydown', event => {
       if (event.code !== 'Space' && event.code !== 'Enter') return;
       event.preventDefault();
@@ -74,11 +100,23 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
     button.addEventListener('blur', clearInput, { signal });
   }
 
-  function line(ctx: CanvasRenderingContext2D, wall: { a: { x: number; y: number }; b: { x: number; y: number } }) {
-    ctx.beginPath();
-    ctx.moveTo(wall.a.x, wall.a.y);
-    ctx.lineTo(wall.b.x, wall.b.y);
-    ctx.stroke();
+  type Part = keyof typeof parts;
+  function sprite(ctx: CanvasRenderingContext2D, name: Part, x: number, y: number, w: number, h: number) {
+    const [sx, sy, sw, sh] = parts[name];
+    ctx.drawImage(art!.parts, sx!, sy!, sw!, sh!, x, y, w, h);
+  }
+  function segment(ctx: CanvasRenderingContext2D, name: 'rail' | 'flipper',
+    { a, b }: { a: { x: number; y: number }; b: { x: number; y: number } }, height: number, inset: number) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    ctx.save();
+    ctx.translate(a.x, a.y);
+    if (name === 'flipper' && dx < 0) {
+      ctx.scale(-1, 1);
+      ctx.rotate(Math.atan2(dy, -dx));
+    } else ctx.rotate(Math.atan2(dy, dx));
+    sprite(ctx, name, -inset, -height / 2, Math.hypot(dx, dy) + inset * 1.5, height);
+    ctx.restore();
   }
 
   return {
@@ -90,56 +128,43 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
       const state = pinball.snapshot();
       if (enabled()) fx?.tick((state.tick - lastTick) / 60);
       lastTick = state.tick;
-      if (lastPhase === 'ready' && state.phase === 'running') fx?.play(cues.launch, BOARD.launch, { durationScale: .55 });
+      if (lastPhase === 'ready' && state.phase === 'running') fx?.play(cues.launch, BOARD.launch, { angle: -Math.PI / 2, durationScale: .4 });
       if (state.balls < lastBalls) fx?.play(cues.drain, { x: 106, y: 282 }, { durationScale: .6 });
       lastPhase = state.phase;
       lastBalls = state.balls;
-      const glow = ctx.createRadialGradient(114, 132, 24, 114, 132, 240);
-      glow.addColorStop(0, '#583424');
-      glow.addColorStop(1, '#272022');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, BOARD.w, BOARD.h);
-      ctx.fillStyle = '#4d3335';
-      ctx.fillRect(208, 102, 23, 241);
-      ctx.strokeStyle = '#d49b65';
-      ctx.lineWidth = 3;
-      for (const wall of state.walls) line(ctx, wall);
+      for (const button of Object.values(controls)) button.disabled = !art;
+      if (!art) {
+        get('pinball-power').textContent = artFailed ? 'Chưa tải được bàn. Quay lại rồi mở lại.' : 'Đang tải bàn pinball…';
+        return;
+      }
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(art.board, 0, 0, BOARD.w, BOARD.h);
+      for (const wall of state.walls) segment(ctx, 'rail', wall, 4, 1);
       ctx.textAlign = 'center';
-      ctx.font = '9px system-ui';
+      ctx.font = 'bold 8px system-ui';
       fx?.draw(ctx, 'back');
       for (const [index, bumper] of state.bumpers.entries()) {
         if (bumper.hitAt >= 0 && bumper.hitAt !== hitAt.get(index)) {
           hitAt.set(index, bumper.hitAt);
           fx?.play(cues.bumper, bumper, { durationScale: .46 });
-          if (state.combo > 1) fx?.play(cues.combo, { x: 106, y: 246 }, { durationScale: .6, count: state.combo, label: 'COMBO' });
         }
-        ctx.beginPath();
-        ctx.arc(bumper.x, bumper.y, bumper.radius, 0, Math.PI * 2);
-        ctx.fillStyle = bumper.value >= 300 ? '#b36335' : '#815234';
-        ctx.fill();
-        ctx.strokeStyle = '#f2c282';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.fillStyle = '#ffedba';
-        ctx.fillText(String(bumper.value), bumper.x, bumper.y + 3);
+        const { x, y, radius } = bumper;
+        sprite(ctx, 'bumper', x - radius, y - radius, radius * 2, radius * 2);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#241b12';
+        ctx.fillStyle = '#fff4d3';
+        ctx.strokeText(String(bumper.value), x, y + 3);
+        ctx.fillText(String(bumper.value), x, y + 3);
       }
-      ctx.lineWidth = 6;
-      ctx.lineCap = 'round';
-      for (const paddle of state.flippers) {
-        ctx.strokeStyle = paddle.pressed ? '#fff3b1' : '#e9a256';
-        line(ctx, paddle);
-      }
+      for (const paddle of state.flippers) segment(ctx, 'flipper', paddle, 8, 5);
       if (state.phase !== 'ended') {
-        ctx.beginPath();
-        ctx.arc(state.ball.x, state.ball.y, BOARD.ball, 0, Math.PI * 2);
-        ctx.fillStyle = '#fff0c7';
-        ctx.fill();
+        const { x, y } = state.ball;
+        const r = BOARD.ball;
+        sprite(ctx, 'ball', x - r, y - r, r * 2, r * 2);
       }
-      ctx.fillStyle = '#f0b873';
-      ctx.font = '700 13px Georgia';
-      ctx.fillText('HỎA LINH', 106, 220);
       fx?.draw(ctx, 'front');
       get('pinball-score').textContent = `${format.format(state.score)} điểm`;
+      charge.value = state.power;
       get('pinball-balls').textContent = `${state.balls} bi`;
       get('pinball-combo').textContent = state.combo > 1 ? `Liên hoàn ×${state.combo}` : '';
       get('pinball-power').textContent = state.phase === 'ready'

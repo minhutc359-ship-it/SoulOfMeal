@@ -3,7 +3,7 @@ import { musicScene } from '../core/music.ts';
 import { takeCombatLoadout } from '../village/loadout.ts';
 import { FixedClock } from '../core/clock.ts';
 import type { Receipt, SaveStore } from '../core/save.ts';
-import { combatAudio } from './audio.ts';
+import { combatAudio, skillCue } from './audio.ts';
 import { arenaView } from './arena-view.ts';
 import { arenaAppearance, artwork, elementIcons, portraits } from './art.ts';
 import { CHALLENGE_BOSSES, CHALLENGE_LEVELS, CHALLENGE_RULES, challengeScore } from './challenge-content.ts';
@@ -274,6 +274,21 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     if (button.hasPointerCapture(id)) button.releasePointerCapture(id);
   }
 
+  function chooseTarget(action: Action) {
+    const ability = battle?.abilityFor(action);
+    if (!battle || !ability || ability.shape === 'circle') return;
+    const state = battle.snapshot();
+    let best: Point | undefined;
+    let shortest = ability.range + 12;
+    for (const enemy of state.enemies) {
+      if (enemy.hp <= 0) continue;
+      const offset = { x: enemy.position.x - state.position.x, y: enemy.position.y - state.position.y };
+      const distance = Math.hypot(offset.x, offset.y);
+      if (distance < shortest) { shortest = distance; best = offset; }
+    }
+    return best;
+  }
+
   function moveAim(event: PointerEvent) {
     if (aiming?.id !== event.pointerId) return;
     const x = event.clientX - aiming.start.x;
@@ -304,7 +319,8 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
       const vector = aiming.vector;
       clearAim();
       if (button.disabled || paused) return;
-      if (vector && battle?.abilityFor(action)?.shape !== 'circle') dispatch({ type: 'aim', direction: vector });
+      const target = vector ?? chooseTarget(action);
+      if (target && battle?.abilityFor(action)?.shape !== 'circle') dispatch({ type: 'aim', direction: target });
       dispatch({ type: 'action', action });
     }, { signal });
     for (const type of ['pointercancel', 'lostpointercapture'] as const) {
@@ -512,13 +528,15 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
         const events = match.drainEvents();
         loaded.events(events, snapshot);
         for (const event of events) {
-          if (event.type === 'tell') audio?.play('warning');
+          if (event.type === 'tell' && snapshot.enemies.some(enemy => enemy.kind === 'boss' && enemy.id === event.enemy)) audio?.play('warning');
+          if (event.type === 'release' && snapshot.cast) {
+            const spirit = SPIRITS[snapshot.party[snapshot.slot]!.id];
+            audio?.play(skillCue(spirit.element, snapshot.cast.action), snapshot.cast.action === 'attack' ? 1.16 : 1);
+          }
           if (event.type === 'hit' && event.amount > 0) audio?.play('impact');
           if (event.type === 'defense' && event.action === 'parry') audio?.play('guard');
         }
-        const ability = aiming ? match.abilityFor(aiming.action) : null;
-        const guide = ability && aiming ? { ability, direction: aiming.vector ?? snapshot.aim } : undefined;
-        loaded.render(snapshot, delta, paused, guide);
+        loaded.render(snapshot, delta, paused);
         if (snapshot.tick !== hudTick) {
           hudTick = snapshot.tick;
           if (!intro.hidden && hudTick >= 150) intro.hidden = true;

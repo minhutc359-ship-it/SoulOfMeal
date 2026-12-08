@@ -24,7 +24,7 @@ export type Area = 'village' | 'forest' | Room | StoryRegion;
 export type Transition = { area: Area } | { encounter: Encounter } | { activity: Activity }
   | { cinematic: 'opening' | 'epilogue'; destination: Area };
 const ambience = {
-  village: 'fire/campfire', forest: 'weather/fireflies', caldera: 'fire/brazier', river: 'water/fountain',
+  village: 'fire/campfire', forest: 'weather/falling-leaves', caldera: 'fire/brazier', river: 'water/fountain',
   snow: 'weather/snow', storm: 'lightning/spark-arc', eclipse: 'fire/spirit-flame', ruins: 'arcane/rune-circle',
 } as const;
 const trailSteps = ['search', 'help'] as const;
@@ -46,7 +46,8 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   let route: Point[] = [];
   let walking = false;
   let velocity: Point = { x: 0, y: 0 };
-  let facing = 1;
+  let facing: Point = { x: 1, y: 0 };
+  let previousPosition = position;
   let tick = 0;
   let frame = 0;
   let ready = false;
@@ -150,8 +151,14 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   const worldFx = sceneEffects({ width: WORLD_WIDTH, height: WORLD_HEIGHT }, [
     ...(ambient ? [ambient] : []), ...(region === 'caldera' ? ['fire/candle'] : []), 'pickups/chest-open', 'ui/quest-complete', 'pickups/key-glint', 'nature/healing-bloom',
   ], { reduced: reduce, signal });
-  if (ambient) void worldFx?.ready.then(() => worldFx.play(ambient,
-    initialArea === 'village' ? { x: 203, y: 174 } : initialArea === 'snow' ? { x: 250, y: 272 } : { x: 258, y: 106 }, { ambient: true, seed: 24 }));
+  const ambientAnchor = initialArea === 'village' ? { x: 203, y: 174 }
+    : initialArea === 'snow' ? { x: 250, y: 272 } : initialArea === 'forest' ? { x: 238, y: 216 } : { x: 258, y: 106 };
+  if (ambient) void worldFx?.ready.then(() => worldFx.play(ambient, ambientAnchor, {
+    ambient: true,
+    seed: 24,
+    // The leaf and snow background passes include scenery that would cover the map.
+    layer: initialArea === 'snow' || initialArea === 'forest' ? 'front' : 'both',
+  }));
   const workshopLamp = scene.nodes.find(node => node.id === 'coal-lamp');
   function lightWorkshop() {
     if (workshopLamp) worldFx?.play('fire/candle', { x: workshopLamp.x, y: workshopLamp.y - 14 },
@@ -237,7 +244,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         { x: goal.x - 15, y: goal.y + 5 }, { x: goal.x + 15, y: goal.y + 5 },
         { x: goal.x, y: goal.y + 15 }, { x: goal.x, y: goal.y - 15 },
       ].find(walk.walkable);
-      if (nearby) position = nearby;
+      if (nearby) previousPosition = position = nearby;
     }
   }
 
@@ -561,6 +568,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     if (hasModal()) return;
     for (let i = 0; i < ticks; i++) {
       tick++;
+      previousPosition = position;
       const destination = route[0];
       const toward = destination ? { x: destination.x - position.x, y: destination.y - position.y } : velocity;
       const distance = Math.hypot(toward.x, toward.y);
@@ -574,7 +582,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
       const next = walk.move(position, vector.x * speed, vector.y * speed);
       walking = gap(next, position) > .01;
       if (walking) {
-        if (vector.x) facing = vector.x < 0 ? -1 : 1;
+        facing = direction({ x: next.x - position.x, y: next.y - position.y });
         position = next;
       } else if (destination) route = [];
     }
@@ -606,7 +614,15 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
       function render(now: number) {
         const delta = now - last;
         last = now;
-        clock.advance(delta, update);
+        const interpolation = clock.advance(delta, update);
+        const framePosition = walking && !reduce ? {
+          x: previousPosition.x + (position.x - previousPosition.x) * interpolation,
+          y: previousPosition.y + (position.y - previousPosition.y) * interpolation,
+        } : position;
+        const visibleActors = [framePosition, ...visibleNodes.filter(node => node.actor)];
+        const resolveAlpha = (x: number, y: number, width: number, height: number) =>
+          visibleActors.some(actor => actor.y < y && actor.y > y - height + 8
+            && Math.abs(actor.x - x) < width * .38) ? .52 : 1;
         const paint = ctx!;
         paint.imageSmoothingEnabled = true;
         paint.drawImage(backdrop, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
@@ -616,7 +632,12 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         worldFx?.draw(paint, 'back');
         const layers = props
           .filter(prop => !prop.appearsAt || visibleNodes.some(node => node.id === prop.appearsAt))
-          .map(prop => ({ depth: prop.y, draw: () => drawProp(paint, prop, memoryOpened) }));
+          .map(prop => ({ depth: prop.y, draw: () => {
+            paint.save();
+            paint.globalAlpha = resolveAlpha(prop.x, prop.y, prop.width, prop.width * prop.image.height / prop.image.width);
+            drawProp(paint, prop, memoryOpened);
+            paint.restore();
+          } }));
         for (const node of visibleNodes) {
           const actor = node.actor;
           if (actor) layers.push({ depth: node.y, draw: () => {
@@ -624,10 +645,10 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
             drawSprite(paint, sprites.get(actor)!, 'idle', reduce ? 0 : tick, node.x, node.y, 1, 49);
           } });
         }
-        layers.push({ depth: position.y, draw: () => {
+        layers.push({ depth: framePosition.y, draw: () => {
           paint.imageSmoothingEnabled = false;
           drawSprite(paint, sprites.get('travel')!, walking ? 'walk' : 'idle',
-            reduce ? 0 : tick, position.x, position.y, facing, 49);
+            reduce ? 0 : tick, framePosition.x, framePosition.y, facing, 49);
         } });
         for (const mask of scene.occlusion ?? []) {
           layers.push({ depth: mask.depth, draw: () => {
@@ -635,6 +656,9 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
             paint.beginPath();
             mask.points.forEach(([x, y], index) => index ? paint.lineTo(x!, y!) : paint.moveTo(x!, y!));
             paint.closePath();
+            if (visibleActors.some(actor => actor.y < mask.depth && paint.isPointInPath(actor.x, actor.y - 20))) {
+              paint.globalAlpha = .52;
+            }
             paint.clip();
             paint.imageSmoothingEnabled = true;
             paint.drawImage(backdrop, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
@@ -644,7 +668,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         layers.sort((a, b) => a.depth - b.depth).forEach(layer => layer.draw());
         worldFx?.draw(paint, 'front');
         for (const node of visibleNodes) drawPin(paint, node, node === near, node.id === target);
-        camera.follow(position);
+        camera.follow(framePosition);
         drawMinimap(minimap, canvas, position, visibleNodes, target);
         if (atlas.open) drawMinimap(overviewPaint, canvas, position, visibleNodes, target);
         frame = requestAnimationFrame(render);

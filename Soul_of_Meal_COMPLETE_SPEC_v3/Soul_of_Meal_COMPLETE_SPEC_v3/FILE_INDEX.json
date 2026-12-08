@@ -2774,8 +2774,8 @@
     },
     {
       "path": "client/src/core/mp3AudioBank.js",
-      "bytes": 3849,
-      "sha256": "4b3daa9aca9b38390792ae3dfda9602dbcb4de0bb8ab37a26a9f245d5edb2791"
+      "bytes": 3929,
+      "sha256": "9a2e73c9b557822c99381f0748a8477131a9a7b374b0fe95ba5c1c48855aa519"
     },
     {
       "path": "client/tests/mp3AudioBank.test.js",

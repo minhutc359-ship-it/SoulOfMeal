@@ -1,0 +1,152 @@
+{
+  "source_sha256": {
+    "field": "9b16bb5b52a96340b1fb15310191e72668e01c862ffc12af709f24a98d8f3013",
+    "frost": "bb7afe9cb439f87c48f121ad5ff019cfc74d48ddce7a574144b34593e4d3d68a"
+  },
+  "review": "preview-draft",
+  "fps": 7,
+  "anchor_normalized": [
+    0.5,
+    0.89375
+  ],
+  "frames": {
+    "mushroom_s_0": {
+      "x": 2,
+      "y": 2,
+      "w": 160,
+      "h": 160
+    },
+    "mushroom_s_1": {
+      "x": 166,
+      "y": 2,
+      "w": 160,
+      "h": 160
+    },
+    "mushroom_n_0": {
+      "x": 330,
+      "y": 2,
+      "w": 160,
+      "h": 160
+    },
+    "mushroom_n_1": {
+      "x": 494,
+      "y": 2,
+      "w": 160,
+      "h": 160
+    },
+    "pepper_s_0": {
+      "x": 2,
+      "y": 166,
+      "w": 160,
+      "h": 160
+    },
+    "pepper_s_1": {
+      "x": 166,
+      "y": 166,
+      "w": 160,
+      "h": 160
+    },
+    "pepper_n_0": {
+      "x": 330,
+      "y": 166,
+      "w": 160,
+      "h": 160
+    },
+    "pepper_n_1": {
+      "x": 494,
+      "y": 166,
+      "w": 160,
+      "h": 160
+    },
+    "travel_s_0": {
+      "x": 2,
+      "y": 330,
+      "w": 160,
+      "h": 160
+    },
+    "travel_s_1": {
+      "x": 166,
+      "y": 330,
+      "w": 160,
+      "h": 160
+    },
+    "travel_n_0": {
+      "x": 330,
+      "y": 330,
+      "w": 160,
+      "h": 160
+    },
+    "travel_n_1": {
+      "x": 494,
+      "y": 330,
+      "w": 160,
+      "h": 160
+    },
+    "frost_s_0": {
+      "x": 2,
+      "y": 494,
+      "w": 160,
+      "h": 160
+    },
+    "frost_s_1": {
+      "x": 166,
+      "y": 494,
+      "w": 160,
+      "h": 160
+    },
+    "frost_n_0": {
+      "x": 330,
+      "y": 494,
+      "w": 160,
+      "h": 160
+    },
+    "frost_n_1": {
+      "x": 494,
+      "y": 494,
+      "w": 160,
+      "h": 160
+    }
+  },
+  "units": {
+    "mushroom": {
+      "S": [
+        "mushroom_s_0",
+        "mushroom_s_1"
+      ],
+      "N": [
+        "mushroom_n_0",
+        "mushroom_n_1"
+      ]
+    },
+    "pepper": {
+      "S": [
+        "pepper_s_0",
+        "pepper_s_1"
+      ],
+      "N": [
+        "pepper_n_0",
+        "pepper_n_1"
+      ]
+    },
+    "travel": {
+      "S": [
+        "travel_s_0",
+        "travel_s_1"
+      ],
+      "N": [
+        "travel_n_0",
+        "travel_n_1"
+      ]
+    },
+    "frost": {
+      "S": [
+        "frost_s_0",
+        "frost_s_1"
+      ],
+      "N": [
+        "frost_n_0",
+        "frost_n_1"
+      ]
+    }
+  }
+}

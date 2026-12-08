@@ -1,62 +1,30 @@
 import type { Challenge } from './challenge-content.ts';
 import { arenaAppearance, drawSprite, imageAsset, loadSprites } from './art.ts';
 import { ENEMIES, FIELD, OBSTACLES, SPIRITS } from './content.ts';
-import type { Ability, Encounter, Point, Shape, SpiritId } from './content.ts';
+import type { Encounter, Point, SpiritId } from './content.ts';
 import type { Combat, CombatEvent } from './combat.ts';
 import { createEffects } from './presentation.js';
-import { arenaObstacle, shieldArt, trails } from '../fx/art.ts';
+import { shieldArt, trails } from '../fx/art.ts';
 import type { Element } from './content.ts';
+import { uprightDirection } from '../fx/orientation.js';
+import tree from '../../../client/assets/original/props/tree.webp';
+import chest from '../../../client/assets/original/props/chest_closed.webp';
+import stove from '../../../client/assets/original/props/boss_stove.webp';
 
 type View = ReturnType<Combat['snapshot']>;
 type Floater = { text: string; point: Point; start: number; tone: string };
-type Tell = NonNullable<View['enemies'][number]['tell']>;
-
-type AimGuide = { ability: Ability; direction: Point };
-
-function attackPath(ctx: CanvasRenderingContext2D, shape: Shape, range: number) {
-  ctx.beginPath();
-  if (shape === 'circle') ctx.arc(0, 0, range, 0, Math.PI * 2);
-  else if (shape === 'line' || shape === 'projectile') ctx.rect(0, -8, range, 16);
-  else {
-    const angle = Math.acos(.42);
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, range, -angle, angle);
-    ctx.closePath();
-  }
-}
-
-function drawAim(ctx: CanvasRenderingContext2D, position: Point, { ability, direction }: AimGuide) {
+// A short status above a threatening boss replaces range lines on the ground.
+function warnBoss(ctx: CanvasRenderingContext2D, point: Point, parryable: boolean) {
   ctx.save();
-  ctx.translate(position.x, position.y);
-  ctx.rotate(Math.atan2(direction.y, direction.x));
-  ctx.fillStyle = '#8df9d631';
-  ctx.strokeStyle = '#b9ffdc';
-  ctx.lineWidth = 1.4;
-  ctx.setLineDash([5, 3]);
-  attackPath(ctx, ability.shape, ability.range);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawTell(ctx: CanvasRenderingContext2D, tell: Tell, tick: number) {
-  const { origin, direction, range, shape } = tell;
-  const remaining = Math.max(0, tell.resolves - tick);
-  ctx.save();
-  ctx.translate(origin.x, origin.y);
-  ctx.rotate(Math.atan2(direction.y, direction.x));
-  ctx.lineWidth = remaining < 7 ? 3 : 1.6;
-  ctx.setLineDash(tell.parryable ? [4, 3] : []);
-  ctx.strokeStyle = tell.parryable ? '#ffd47d' : '#ff8870';
-  ctx.fillStyle = remaining < 9 ? '#e762486f' : '#b85c3f47';
-  attackPath(ctx, shape, range);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-  ctx.font = 'bold 13px system-ui';
+  ctx.font = 'bold 10px system-ui';
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#ffedbb';
-  ctx.fillText(tell.parryable ? '!' : '!!', origin.x, origin.y - 14);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#221b16';
+  ctx.fillStyle = parryable ? '#ffd378' : '#fff0ce';
+  const text = parryable ? 'Có thể đỡ' : 'Né!';
+  ctx.strokeText(text, point.x, point.y - 82);
+  ctx.fillText(text, point.x, point.y - 82);
+  ctx.restore();
 }
 
 function healthBar(ctx: CanvasRenderingContext2D, x: number, y: number, ratio: number, width: number, color: string) {
@@ -73,7 +41,9 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
   if (!context) throw new Error('Canvas unavailable');
   const [backdrop, sprites, shield, obstacle, trailArt] = await Promise.all([
     imageAsset(look.art), loadSprites([...new Set([...ids, ...look.mobs, look.bossSprite])]),
-    imageAsset(shieldArt), imageAsset(arenaObstacle),
+    imageAsset(shieldArt),
+    imageAsset(encounter === 'forest' || encounter === 'challenge' && challenge?.boss === 'mushroom'
+      ? tree : encounter === 'caldera' || encounter === 'training' ? stove : chest),
     Promise.all(Object.entries(trails).map(async ([element, url]) => [element as Element, await imageAsset(url)] as const)),
 
   ]);
@@ -105,7 +75,7 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
       }
       while (floaters.length > 28) floaters.shift();
     },
-    render(state: View, delta: number, paused: boolean, guide?: AimGuide) {
+    render(state: View, delta: number, paused: boolean) {
       const ctx = context;
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(backdrop, 0, 0, FIELD.w, FIELD.h);
@@ -115,9 +85,6 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
       }
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, FIELD.w, FIELD.h);
-      for (const { x, y, w, h } of OBSTACLES) ctx.drawImage(obstacle, x, y - h * .45, w, h * 1.45);
-      if (guide) drawAim(ctx, state.position, guide);
-      for (const enemy of state.enemies) if (enemy.tell) drawTell(ctx, enemy.tell, state.tick);
       const active = state.party[state.slot]!;
       if (!paused) fx.tick(state.tick, delta / 1000, state);
       fx.draw(ctx, 'back');
@@ -132,12 +99,8 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
             : state.tick - (hurt.get(active.id) ?? -100) < 7 ? 'hit'
             : state.movement.x || state.movement.y ? 'walk' : state.outcome === 'won' ? 'victory' : 'idle';
           drawSprite(ctx, sprites.get(active.id)!, mode, reduced ? 0 : cast ? state.tick - cast.started : state.tick,
-            state.position.x, state.position.y, cast?.dir.x ?? state.aim.x, 62,
+            state.position.x, state.position.y, cast?.dir ?? (mode === 'walk' ? state.movement : state.aim), 62,
             cast ? cast.ends - cast.started : undefined);
-          ctx.strokeStyle = '#ffdda1d6';
-          ctx.beginPath();
-          ctx.ellipse(state.position.x, state.position.y, 11, 3, 0, 0, Math.PI * 2);
-          ctx.stroke();
           if (active.shield) ctx.drawImage(shield, state.position.x - 24, state.position.y - 49, 48, 48);
           healthBar(ctx, state.position.x, state.position.y - 52, active.hp / (active.maxHp ?? SPIRITS[active.id].maxHp), 32, '#a6db83');
         } },
@@ -149,7 +112,7 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
             drawSprite(ctx, sprites.get(boss ? look.bossSprite : look.mobs[enemy.kind === 'mushroom' ? 0 : 1])!, mode, reduced ? 0 :
               enemy.hp <= 0 ? state.tick - (down.get(enemy.id) ?? state.tick) : enemy.tell
                 ? Math.max(0, 14 + state.tick - enemy.tell.resolves) : state.tick,
-              enemy.position.x, enemy.position.y, enemy.direction.x, boss ? 96 : 53, enemy.tell ? 14 : undefined);
+              enemy.position.x, enemy.position.y, enemy.direction, boss ? 96 : 53, enemy.tell ? 14 : undefined);
             const guarded = state.tick < (enemy.guardUntil ?? 0);
             if (guarded) ctx.drawImage(shield, enemy.position.x - 40, enemy.position.y - 78, 80, 80);
             if (enemy.hp > 0) healthBar(ctx, enemy.position.x, enemy.position.y - (boss ? 72 : 44),
@@ -157,6 +120,11 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
           },
         })),
       ];
+      for (const { x, y, w, h } of OBSTACLES) {
+        const height = w * obstacle.height / obstacle.width;
+        actors.push({ id: `prop-${x}-${y}`, point: { x, y: y + h },
+          draw: () => ctx.drawImage(obstacle, x, y + h - height, w, height) });
+      }
       actors.sort((a, b) => a.point.y - b.point.y || a.id.localeCompare(b.id));
       actors.forEach(actor => actor.draw());
 
@@ -164,13 +132,18 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
         const { x, y } = projectile.position;
         ctx.save();
         ctx.translate(x, y - 12);
-        ctx.rotate(Math.atan2(projectile.direction.y, projectile.direction.x));
+        const orientation = uprightDirection(projectile.direction);
+        ctx.rotate(orientation.angle);
+        if (orientation.flip) ctx.scale(-1, 1);
         const caster = SPIRITS[projectile.source as SpiritId];
         const art = projectileArt.get(caster?.element ?? 'light');
         if (art) ctx.drawImage(art, -19, -7, 25, 14);
         ctx.restore();
       }
       fx.draw(ctx, 'front');
+      for (const enemy of state.enemies) if (enemy.kind === 'boss' && enemy.tell && enemy.hp > 0) {
+        warnBoss(ctx, enemy.position, enemy.tell.parryable);
+      }
       for (const item of floaters) {
         const age = state.tick - item.start;
         if (age > 25) continue;

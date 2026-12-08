@@ -49,7 +49,7 @@ export function drawProp(paint: CanvasRenderingContext2D, prop: Awaited<ReturnTy
 }
 
 export function drawPin(paint: CanvasRenderingContext2D, node: Landmark, active: boolean, goal: boolean) {
-  if (!active && !goal && !node.sign) return;
+  if (!active && !goal && !node.sign && !node.actor) return;
   const y = node.y + 8;
   paint.font = `${active || goal ? '700' : '600'} 7px system-ui`;
   paint.textAlign = 'center';

@@ -507,3 +507,12 @@ button:has(.action-cooldown:not(:empty)) .action-icon { opacity: .33; }
   #arena-lobby:has(#boss-lobby) #arena-roster label { gap: .24rem; font-size: .77rem; }
   #arena-lobby:has(#boss-lobby) #arena-roster img { width: 30px; }
 }
+
+@media (min-aspect-ratio: 16/9) {
+  :is(#arena-canvas, #survival-canvas) {
+    top: auto;
+    bottom: calc((100dvh - 56.25vw) * .32);
+    width: 100%;
+    transform: translateX(-50%);
+  }
+}

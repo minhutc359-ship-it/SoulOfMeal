@@ -5,6 +5,7 @@ import { effects } from '../src/fx/catalog.generated.js';
 import { PixelFxBridge, spriteActor } from '../src/fx/bridge.js';
 import { bossEffects } from '../src/adventure/effects.js';
 import { preloadEffects } from '../src/fx/scene.js';
+import { uprightDirection } from '../src/fx/orientation.js';
 import { bakeEffect } from '../src/fx/atlas.js';
 
 const pixels = new Uint8ClampedArray(28 * 38 * 4);
@@ -62,6 +63,17 @@ test('every boss phase selects a real cue without a library character stand-in',
   for (const [id, module] of modules) {
     assert.ok(module, id);
     assert.equal(Boolean(module.meta.actor), false, id);
+  }
+});
+
+test('a directional cue travels toward its target without inverting its ground edge', () => {
+  for (const [x, y] of [[-8, -3], [-4, 7], [0, -1], [0, 1], [8, -3], [4, 7]]) {
+    const pose = uprightDirection({ x, y });
+    const sign = pose.flip ? -1 : 1;
+    assert.ok(Math.abs(pose.angle) <= Math.PI / 2);
+    assert.ok(Math.abs(sign * Math.cos(pose.angle) - x / Math.hypot(x, y)) < 1e-10);
+    assert.ok(Math.abs(sign * Math.sin(pose.angle) - y / Math.hypot(x, y)) < 1e-10);
+    assert.equal(Math.abs(uprightDirection({ x, y }, false).angle), 0);
   }
 });
 

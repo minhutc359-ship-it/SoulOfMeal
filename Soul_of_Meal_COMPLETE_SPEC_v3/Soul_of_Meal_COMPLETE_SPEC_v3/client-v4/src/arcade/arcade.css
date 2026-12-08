@@ -24,8 +24,11 @@
 .enemy, .defense-projectile { position: absolute; transform: translate(-50%, -50%); }
 .enemy { width: min(9%, 55px); height: 92%; max-height: 85px; object-fit: contain; filter: drop-shadow(0 1px 1px #201b16); }
 .defense-projectile { width: 1.75rem; max-height: .9rem; object-fit: contain; }
-.adventure #pinball-board { width: auto; max-width: 100%; max-height: 56svh; margin: auto; touch-action: none; }
+.adventure #pinball-board { width: auto; max-width: 100%; max-height: 60svh; margin: auto; touch-action: none; }
 #pinball-input { display: flex; justify-content: center; gap: .55rem; margin-top: .55rem; }
 #pinball-input button { touch-action: none; }
 #pinball-power { text-align: center; }
 #arcade-result { margin-top: .55rem; border: 1px solid #ac8154; background: #463223; border-radius: .4rem; padding: .7rem; }
+
+#pinball-charge { display: block; width: min(55%, 235px); height: 13px; margin: .5rem auto 0; accent-color: #e5b970; }
+#pinball-input button { min-width: 48px; }

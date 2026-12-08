@@ -2,23 +2,23 @@ import { createSeededRng } from '../core/clock.ts';
 import { isCount } from '../core/contracts.ts';
 import type { Point, SpiritId } from '../adventure/content.ts';
 import { BOSS_TICK, BOUNDS, DASH_COOLDOWN, ENEMY_CAP, ENEMY_TYPES, FIGHTERS, MAX_RANK, ORB_CAP,
-  ORB_LIFETIME, SKILLS, SURVIVAL_TICKS, UPGRADES, UPGRADE_IDS, xpForLevel } from './content.ts';
+  ORB_LIFETIME, SKILLS, SURVIVAL_TICKS, survivalBasicReach, UPGRADES, UPGRADE_IDS, xpForLevel } from './content.ts';
 import type { EnemyType, Skill, Upgrade } from './content.ts';
 
 const square = (x: number, y: number) => x * x + y * y;
 const distance2 = (a: Point, b: Point) => square(a.x - b.x, a.y - b.y);
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
-type Enemy = Point & { kind: EnemyType; hp: number; maxHp: number; facing: number; slowedUntil: number; hitUntil: number };
+type Enemy = Point & { kind: EnemyType; hp: number; maxHp: number; facing: number; heading: Point; slowedUntil: number; hitUntil: number };
 type Orb = Point & { xp: number; expires: number };
 type Mark = Point & { kind: Skill | 'hit' | 'level' | 'orb'; fromX: number; fromY: number; radius: number; serial: number; until: number };
 type Outcome = 'won' | 'lost' | 'boss-escaped';
 
 export class Survival {
   readonly fighter: SpiritId;
-  readonly player = { x: 235, y: 154, hp: 0, maxHp: 0, facing: 1, moving: false, invulnerableUntil: 0, dashUntil: 0, dashReady: 0 };
+  readonly player = { x: 235, y: 154, hp: 0, maxHp: 0, facing: 1, heading: { x: 1, y: 0 }, moving: false, invulnerableUntil: 0, dashUntil: 0, dashReady: 0 };
   readonly roster: Enemy[] = Array.from({ length: ENEMY_CAP }, () => ({
-    kind: 'mushroom', x: 0, y: 0, hp: 0, maxHp: 0, facing: 1, slowedUntil: 0, hitUntil: 0,
+    kind: 'mushroom', x: 0, y: 0, hp: 0, maxHp: 0, facing: 1, heading: { x: 1, y: 0 }, slowedUntil: 0, hitUntil: 0,
   }));
   readonly orbs: Orb[] = Array.from({ length: ORB_CAP }, () => ({ xp: 0, x: 0, y: 0, expires: 0 }));
   readonly marks: Mark[] = Array.from({ length: 16 }, () => ({
@@ -123,6 +123,7 @@ export class Survival {
     player.x = clamp(player.x + vector.x * pace, BOUNDS.left, BOUNDS.right);
     player.y = clamp(player.y + vector.y * pace, BOUNDS.top, BOUNDS.bottom);
     player.moving = Boolean(vector.x || vector.y);
+    if (vector.x || vector.y) player.heading = vector;
     if (vector.x) player.facing = vector.x > 0 ? 1 : -1;
   }
 
@@ -160,6 +161,7 @@ export class Survival {
     enemy.y = y;
     enemy.hitUntil = enemy.slowedUntil = 0;
     enemy.facing = x > player.x ? -1 : 1;
+    enemy.heading = { x: player.x - x, y: player.y - y };
   }
 
   private nearest(origin: Point, range: number, ignored?: Enemy) {
@@ -179,7 +181,8 @@ export class Survival {
     for (const skill of SKILLS) {
       const rank = this.ranks[skill];
       if (!rank || this.tick < this.ready[skill]) continue;
-      const range = skill === 'blades' ? 42 + rank * 7 : 121 + (this.spec.reach ?? 0) + rank * 8;
+      const range = skill === 'bolt' ? survivalBasicReach(this.fighter, rank)
+        : skill === 'blades' ? 42 + rank * 7 : 121 + rank * 8;
       const target = this.nearest(player, range);
       if (!target) continue;
       this.ready[skill] = this.tick + Math.ceil(UPGRADES[skill].cooldown * (1 - .14 * this.ranks.haste));
@@ -246,6 +249,8 @@ export class Survival {
       const dx = player.x - enemy.x;
       const dy = player.y - enemy.y;
       const gap = Math.hypot(dx, dy);
+      enemy.heading.x = dx;
+      enemy.heading.y = dy;
       if (gap < spec.size + 8) { this.hurt(spec.damage + this.wave - 1); continue; }
       const speed = (spec.speed + (this.wave - 1) * 3) * (this.tick < enemy.slowedUntil ? .48 : 1) / 30;
       enemy.x += dx * speed / gap;

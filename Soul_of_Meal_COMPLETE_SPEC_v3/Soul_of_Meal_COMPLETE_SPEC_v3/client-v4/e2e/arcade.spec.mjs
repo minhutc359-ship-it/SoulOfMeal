@@ -31,6 +31,7 @@ test('festival practice supports defense placement and pinball on desktop and mo
   await page.getByRole('button', { name: 'Mở bàn pinball' }).click();
   await page.getByRole('button', { name: 'Luyện tập' }).click();
   await expect(page.getByText('3 bi', { exact: true })).toBeVisible();
+  await expect(page.locator('#pinball-launch')).toBeEnabled();
   if (info.project.use.hasTouch) await page.getByRole('button', { name: 'Giữ để phóng' }).tap();
   else { await page.locator('#pinball-board').focus(); await page.keyboard.press('Space'); }
   await expect(page.locator('#pinball-power')).toContainText('Dùng hai cần');

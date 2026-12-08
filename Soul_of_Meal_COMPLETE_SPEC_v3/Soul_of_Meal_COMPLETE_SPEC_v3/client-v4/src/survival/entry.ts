@@ -2,7 +2,7 @@ import { displayButton } from '../core/display.ts';
 import { FixedClock, localDay } from '../core/clock.ts';
 import type { Save, SaveStore } from '../core/save.ts';
 import { artwork, portraits } from '../adventure/art.ts';
-import { combatAudio } from '../adventure/audio.ts';
+import { combatAudio, skillCue } from '../adventure/audio.ts';
 import { SPIRITS, isSpirit } from '../adventure/content.ts';
 import { movementControls, PAD } from '../adventure/input.ts';
 import { getSave, stage } from '../adventure/progress.ts';
@@ -269,6 +269,8 @@ export function mountSurvival(host: HTMLElement, saves: SaveStore, onExit: (save
     void settle();
   }
 
+  let playedMark = 0;
+
   function animate(now: number) {
     const active = game!;
     const delta = Math.min(100, now - previous);
@@ -281,6 +283,18 @@ export function mountSurvival(host: HTMLElement, saves: SaveStore, onExit: (save
       if (active.tick !== before) {
         if (active.hazard.resolve !== warning && active.hazard.resolve) audio?.play('warning');
         if (active.player.hp < hp) audio?.play('impact');
+        const element = SPIRITS[active.fighter].element;
+        let latestMark = playedMark;
+        for (const mark of active.marks) {
+          latestMark = Math.max(latestMark, mark.serial);
+          if (mark.serial <= playedMark || mark.until <= active.tick) continue;
+          if (mark.kind === 'bolt') audio?.play(skillCue(element, 'attack'), 1.1);
+          if (mark.kind === 'blades') audio?.play(skillCue(element, 'skill2'));
+          if (mark.kind === 'pulse') audio?.play(skillCue('water', 'skill2'));
+          if (mark.kind === 'meteor') audio?.play(skillCue('fire', 'ultimate'));
+          if (mark.kind === 'vortex') audio?.play(skillCue('shadow', 'ultimate'));
+        }
+        playedMark = latestMark;
         view?.render(active, (active.tick - before) / 30);
         renderHud(active);
       }
@@ -302,6 +316,7 @@ export function mountSurvival(host: HTMLElement, saves: SaveStore, onExit: (save
     message.textContent = 'Đang chuẩn bị sân Sinh tồn…';
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     const id = crypto.randomUUID();
+    playedMark = 0;
     audio = combatAudio(save.settings.sfx);
     try {
       view = await survivalView(canvas, fighter, reduced);

@@ -2,7 +2,7 @@ import { SpiritRig, portraitRigDefinition, portraitSoles } from '../../../client
 import { actorArt, ROSTER } from '../collection/data.ts';
 import { CHALLENGE_BOSSES } from './challenge-content.ts';
 import type { Challenge } from './challenge-content.ts';
-import type { Encounter, SpiritId } from './content.ts';
+import type { Encounter, Point, SpiritId } from './content.ts';
 import { CHAPTERS, isStoryRegion } from './story-content.ts';
 import bunboUrl from '../../../client/assets/original/atlases/chr_bunbo_holinh.webp';
 import bunbo from '../../../client/assets/original/atlases/chr_bunbo_holinh.json';
@@ -18,6 +18,8 @@ import capheUrl from '../../../client/assets/original/atlases/chr_caphe_davu.web
 import caphe from '../../../client/assets/original/atlases/chr_caphe_davu.json';
 import mushroomUrl from '../../../client/assets/original/atlases/mob_mushroom_01.webp';
 import mushroom from '../../../client/assets/original/atlases/mob_mushroom_01.json';
+import directionalUrl from './sprites/directional.webp';
+import cardinal from './sprites/directional.json';
 import pepperUrl from '../../../client/assets/original/atlases/mob_pepper_01.webp';
 import pepper from '../../../client/assets/original/atlases/mob_pepper_01.json';
 import arenaUrl from '../../../client/assets/original/scenes/arena.webp';
@@ -63,7 +65,8 @@ type Frame = { x: number; y: number; w: number; h: number };
 type Direction = { frames: string[]; anchor_normalized?: number[] };
 type Clip = { fps: number; loop: boolean; directions: Record<string, Direction> };
 type Atlas = { frames: Record<string, Frame>; clips: Record<string, Clip> };
-export type Sprite = { image: HTMLImageElement; atlas: Atlas } | { rig: SpiritRig; size: number };
+type Cardinal = { image: HTMLImageElement; units: { N: string[]; S: string[] } };
+export type Sprite = ({ image: HTMLImageElement; atlas: Atlas } | { rig: SpiritRig; size: number }) & { cardinal?: Cardinal };
 
 const sheets: Record<string, { url: string; atlas: Atlas }> = {
   chr_bunbo_holinh: { url: bunboUrl, atlas: bunbo },
@@ -138,10 +141,13 @@ export function loadSprite(id: string): Promise<Sprite> {
   if (!pending) {
     pending = (async () => {
       const sheet = sheets[id];
-      if (sheet) return { image: await imageAsset(sheet.url), atlas: sheet.atlas };
-      const url = storyBossArt[id] ?? actorArt(id);
+      const key = id === 'chr_bunbo_holinh' ? 'travel' : id;
+      const units = cardinal.units[key as keyof typeof cardinal.units];
+      const url = sheet?.url ?? storyBossArt[id] ?? actorArt(id);
       if (!url) throw new Error(`Missing sprite ${id}`);
-      const image = await imageAsset(url);
+      const [image, extra] = await Promise.all([imageAsset(url), units ? imageAsset(directionalUrl) : undefined]);
+      const directional = units && extra ? { image: extra, units } : undefined;
+      if (sheet) return { image, atlas: sheet.atlas, cardinal: directional };
       const { width, height } = image;
       const canvas = document.createElement('canvas');
       canvas.width = width;
@@ -154,7 +160,7 @@ export function loadSprite(id: string): Promise<Sprite> {
       const definition = portraitRigDefinition as unknown as (actor: { id: string; role: string }, w: number, h: number,
         anchors: ReturnType<typeof portraitSoles>) => ReturnType<typeof portraitRigDefinition>;
       const [data, regions] = definition(spirit, width, height, soles);
-      return { rig: new SpiritRig(data, regions, image), size: Math.min(89, 106 * height / width) };
+      return { rig: new SpiritRig(data, regions, image), size: Math.min(89, 106 * height / width), cardinal: directional };
     })().catch(error => { prepared.delete(id); throw error; });
     prepared.set(id, pending);
   }
@@ -166,24 +172,38 @@ export async function loadSprites(ids: readonly string[]) {
 }
 
 export function drawSprite(ctx: CanvasRenderingContext2D, sprite: Sprite, clipName: string,
-  age: number, x: number, y: number, facing: number, size = 64, actionDuration?: number) {
+  age: number, x: number, y: number, facing: number | Point, size = 64, actionDuration?: number) {
+  const dx = typeof facing === 'number' ? facing : facing.x;
+  const dy = typeof facing === 'number' ? 0 : facing.y;
+  const lateral = dx < 0 ? 'W' : 'E';
+  const vertical = Math.abs(dy) > Math.abs(dx) * 1.15 ? (dy > 0 ? 'S' : 'N') : undefined;
+  if (vertical && sprite.cardinal && ['idle', 'walk', 'run'].includes(clipName)) {
+    const frames = sprite.cardinal.units[vertical];
+    const index = clipName === 'idle' ? 0 : Math.floor(age * cardinal.fps / 30) % frames.length;
+    const frame = cardinal.frames[frames[index]! as keyof typeof cardinal.frames];
+    const ground = cardinal.anchor_normalized[1]!;
+    ctx.drawImage(sprite.cardinal.image, frame.x, frame.y, frame.w, frame.h, x - size * .5, y - size * ground, size, size);
+    return;
+  }
   if ('rig' in sprite) {
     const id = sprite.rig.clips[clipName] ? clipName : 'idle';
     const duration = actionDuration || sprite.rig.clips[id]!.duration * 30;
     const phase = ['idle', 'walk', 'run'].includes(id) ? (age / duration) % 1 : Math.min(1, age / duration);
-    sprite.rig.draw(ctx, { id, phase, transition: undefined }, x, y, facing < 0 ? 'W' : 'E', size * .76 / sprite.size);
+    sprite.rig.draw(ctx, { id, phase, transition: undefined }, x, y, lateral, size * .76 / sprite.size);
     return;
   }
   const clip = sprite.atlas.clips[clipName] ?? sprite.atlas.clips.idle!;
-  const dir = clip.directions[facing < 0 ? 'W' : 'E'];
-  const sequence = dir ?? Object.values(clip.directions)[0]!;
+  const requested = vertical && clip.directions[vertical] ? vertical : lateral;
+  const source = clip.directions[requested] ? requested : clip.directions[lateral === 'E' ? 'W' : 'E']
+    ? (lateral === 'E' ? 'W' : 'E') : Object.keys(clip.directions)[0]!;
+  const sequence = clip.directions[source]!;
   const count = sequence.frames.length;
   const index = Math.floor(age * (actionDuration ? count / actionDuration : clip.fps / 30));
   const frame = sprite.atlas.frames[sequence.frames[clip.loop ? index % count : Math.min(index, count - 1)]!]!;
   const [anchorX = .5, anchorY = .9] = sequence.anchor_normalized ?? [];
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y));
-  if (!dir && facing < 0) ctx.scale(-1, 1);
+  if ((source === 'E' || source === 'W') && source !== lateral) ctx.scale(-1, 1);
   ctx.drawImage(sprite.image, frame.x, frame.y, frame.w, frame.h, -size * anchorX, -size * anchorY, size, size);
   ctx.restore();
 }

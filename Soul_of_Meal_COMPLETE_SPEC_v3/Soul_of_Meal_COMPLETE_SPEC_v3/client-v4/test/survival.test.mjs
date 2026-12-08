@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SaveStore, SAVE_KEY } from '../src/core/save.ts';
-import { BOSS_TICK, ENEMY_CAP, FIGHTERS, MAX_RANK, ORB_CAP, SURVIVAL_RULES, SURVIVAL_TICKS } from '../src/survival/content.ts';
+import { BOSS_TICK, ENEMY_CAP, FIGHTERS, MAX_RANK, ORB_CAP, SURVIVAL_RULES, SURVIVAL_TICKS, survivalBasicReach } from '../src/survival/content.ts';
 import { Survival } from '../src/survival/game.ts';
 import { SURVIVAL_REWARD, survivalBest, survivalDaily, survivalRewards } from '../src/survival/rewards.ts';
 
@@ -29,7 +29,14 @@ function fullRun(chunks) {
     }
     const { x, y } = run.player;
     if (Math.hypot(circle[cursor].x - x, circle[cursor].y - y) < 12) cursor = (cursor + 1) % circle.length;
-    run.steer({ x: circle[cursor].x - x, y: circle[cursor].y - y });
+    // Retrace nearby pickups between packs to keep the short-range fighter leveling.
+    const gap = entity => Math.hypot(entity.x - x, entity.y - y);
+    const nearby = run.roster.some(enemy => enemy.hp && gap(enemy) < 30);
+    const pickup = run.tick < 150 * 30 && !nearby
+      ? run.orbs.filter(orb => orb.xp && gap(orb) < 65).sort((a, b) => gap(a) - gap(b))[0]
+      : undefined;
+    const target = pickup ?? circle[cursor];
+    run.steer({ x: target.x - x, y: target.y - y });
     const warning = run.hazard.resolve - run.tick;
     if (warning > 0 && warning <= 4 && Math.hypot(run.hazard.x - x, run.hazard.y - y) < run.hazard.radius + 4) run.dash();
     for (const chunk of chunks) run.advance(chunk);
@@ -49,6 +56,20 @@ test('the full five-minute seed is winnable, finite and independent of frame bat
   assert.ok(one.sawBoss && one.sawWarning && one.run.elites > 0);
   assert.ok(one.choices.every(set => new Set(set.slice(0, 3)).size === 3));
   assert.ok(Object.values(one.run.ranks).every(rank => rank <= MAX_RANK));
+});
+
+test('Survival checks the equipped model range before marking an auto-attack hit', () => {
+  const lamVu = 'chr_pho_lamvu';
+  assert.ok(survivalBasicReach(lamVu, 1) > survivalBasicReach(bunBo, 3));
+  const distance = (survivalBasicReach(bunBo, 1) + survivalBasicReach(lamVu, 1)) / 2;
+  for (const fighter of [bunBo, lamVu]) {
+    const run = new Survival(3, fighter);
+    const target = run.roster[1];
+    Object.assign(target, { x: run.player.x + distance, y: run.player.y, hp: 100, maxHp: 100 });
+    run.advance(1);
+    assert.equal(target.hp < 100, fighter === lamVu);
+    assert.equal(run.marks.some(mark => mark.kind === 'bolt'), fighter === lamVu);
+  }
 });
 
 test('upgrades halt simulation until a valid choice and pickups expire or collect once', () => {

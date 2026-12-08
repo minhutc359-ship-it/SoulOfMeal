@@ -1,3 +1,4 @@
+import { uprightDirection } from '../fx/orientation.js';
 import { PixelFxBridge, spriteActor } from '../fx/bridge.js';
 import { retimeAct } from '../fx/timing.js';
 import { bossEffects, reactionEffects } from './effects.js';
@@ -29,6 +30,8 @@ export async function createEffects(canvas, sprites, ids, reducedMotion, encount
   const bridge = new PixelFxBridge({ width: canvas.width, height: canvas.height, quality: 'low' });
   const expiring = new Map();
   const tells = new Map();
+  const groundAligned = new Set(['ice/ice-spikes', 'ice/snowflake-burst', 'fire/meteor',
+    'fire/flame-pillar', 'lightning/lightning-strike', 'shadow/hex-sigil', 'arcane/star-fall']);
 
   function spawn(id, name, point, tick, options) {
     const module = modules.get(name);
@@ -53,7 +56,8 @@ export async function createEffects(canvas, sprites, ids, reducedMotion, encount
           endTick: event.tick + ability.active + ability.recovery,
           hitTicks: ability.hits.map(marker => startTick + marker) });
         spawn(event.id, ability.fx, event.point, event.tick, {
-          actor: masks.get(fighter.id), angle: Math.atan2(event.dir.y, event.dir.x),
+          actor: masks.get(fighter.id),
+          ...uprightDirection(event.dir, (ability.shape === 'line' || ability.shape === 'cone') && !module.meta.actor && !groundAligned.has(ability.fx)),
           durationScale: plan.durationScale,
         });
       }
@@ -94,8 +98,29 @@ export async function createEffects(canvas, sprites, ids, reducedMotion, encount
         if (!current || current.hp <= 0 || current.phase !== tell.phase || (tick < tell.resolves && !current.tell)) tells.delete(id);
         else if (tick >= tell.resolves) {
           tells.delete(id);
-          spawn(`boss-${id}-${tell.resolves}`, attacks[tell.phase - 1], tell.origin, tick, {
-            angle: Math.atan2(tell.direction.y, tell.direction.x), radius: tell.range,
+          const animation = attacks[tell.phase - 1];
+          if (animation === 'ice/ice-spikes' && tell.shape === 'line') {
+            const { origin, direction, range } = tell;
+            const flip = direction.x < 0;
+            // Place short eruptions along the strike on the floor so their blades rise vertically.
+            const length = range / 4;
+            const reach = Math.max(22, length * Math.abs(direction.x));
+            for (let index = 0; index < 4; index++) {
+              const distance = length * (index + .5);
+              const point = { x: origin.x + direction.x * distance - reach * .5 * (flip ? -1 : 1),
+                y: origin.y + direction.y * distance };
+              spawn(`boss-${id}-${tell.resolves}-${index}`, animation, point, tick, {
+                flip, reach, height: 35, seed: tell.resolves + index, durationScale: .42, critical: true,
+              });
+            }
+            continue;
+          }
+          const upright = groundAligned.has(animation);
+          const point = upright && tell.shape === 'line'
+            ? { x: tell.origin.x + tell.direction.x * tell.range * .55, y: tell.origin.y + tell.direction.y * tell.range * .55 }
+            : tell.origin;
+          spawn(`boss-${id}-${tell.resolves}`, animation, point, tick, {
+            ...uprightDirection(tell.direction, !upright && tell.shape !== 'circle'), radius: tell.range,
             durationScale: .5, critical: true,
           });
         }

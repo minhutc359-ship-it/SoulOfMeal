@@ -1,5 +1,8 @@
 import { artwork, drawSprite, elementIcons, imageAsset, loadSprites } from '../adventure/art.ts';
+import { SPIRITS } from '../adventure/content.ts';
 import type { SpiritId } from '../adventure/content.ts';
+import { trails } from '../fx/art.ts';
+import { uprightDirection } from '../fx/orientation.js';
 import { ENEMY_TYPES } from './content.ts';
 import { survivalEffects } from './effects.js';
 import type { Survival } from './game.ts';
@@ -7,11 +10,12 @@ import type { Survival } from './game.ts';
 export async function survivalView(canvas: HTMLCanvasElement, id: SpiritId, reduced: boolean) {
   const ctx = canvas.getContext('2d', { alpha: false });
   if (!ctx) throw new Error('Canvas unavailable');
-  const [backdrop, sprites, orbArt, slowArt] = await Promise.all([
-    imageAsset(artwork.forest), loadSprites([id, 'mushroom', 'pepper']), imageAsset(elementIcons.light), imageAsset(elementIcons.shadow),
+  const spirit = SPIRITS[id];
+  const [backdrop, sprites, orbArt, slowArt, attackTrail] = await Promise.all([
+    imageAsset(artwork.forest), loadSprites([id, 'mushroom', 'pepper']), imageAsset(elementIcons.light), imageAsset(elementIcons.shadow), imageAsset(trails[spirit.element]),
   ]);
   const hero = sprites.get(id)!;
-  const fx = await survivalEffects(canvas, hero, reduced);
+  const fx = await survivalEffects(canvas, hero, id, reduced);
   const tint = ctx.createLinearGradient(0, 0, 0, canvas.height);
   tint.addColorStop(0, '#0c171f8e');
   tint.addColorStop(.45, '#1035360d');
@@ -32,21 +36,14 @@ export async function survivalView(canvas: HTMLCanvasElement, id: SpiritId, redu
       const size = orb.xp >= 40 ? 5 : 3;
       paint.drawImage(orbArt, orb.x - size, orb.y - size - 3, size * 2, size * 2);
     }
-    if (hazard.resolve > tick) {
-      const urgent = hazard.resolve - tick < 9;
-      paint.beginPath();
-      paint.arc(hazard.x, hazard.y, hazard.radius, 0, 2 * Math.PI);
-      paint.strokeStyle = urgent ? '#fff0a6' : '#ff9e7d';
-      paint.fillStyle = urgent ? '#e85f616c' : '#db584145';
-      paint.lineWidth = urgent ? 2.5 : 1.6;
-      paint.fill(); paint.stroke();
-    }
-
     fx?.update(game, seconds);
     fx?.draw(paint, 'back');
     function drawPlayer() {
       const dash = tick <= player.dashUntil;
-      drawSprite(paint, hero, dash ? 'run' : tick < player.invulnerableUntil ? 'hit' : player.moving ? 'walk' : 'idle', reduced ? 0 : tick, player.x, player.y, player.facing, 51);
+      const cast = game.marks.find(mark => mark.kind === 'bolt' && mark.until > tick);
+      const heading = cast ? { x: cast.x - cast.fromX, y: cast.y - cast.fromY } : player.heading;
+      const pose = dash ? 'run' : tick < player.invulnerableUntil ? 'hit' : cast ? 'attack_a' : player.moving ? 'walk' : 'idle';
+      drawSprite(paint, hero, pose, reduced ? 0 : cast ? 7 - (cast.until - tick) : tick, player.x, player.y, heading, 51);
     }
     actors.length = 0;
     for (const enemy of game.roster) if (enemy.hp) actors.push(enemy);
@@ -57,13 +54,37 @@ export async function survivalView(canvas: HTMLCanvasElement, id: SpiritId, redu
       const boss = enemy.kind === 'boss';
       const elite = enemy.kind === 'elite';
       drawSprite(paint, sprites.get(ENEMY_TYPES[enemy.kind].sprite)!, tick < enemy.hitUntil ? 'hit' : 'walk',
-        reduced ? 0 : tick, enemy.x, enemy.y, enemy.facing, boss ? 88 : elite ? 59 : 35);
+        reduced ? 0 : tick, enemy.x, enemy.y, enemy.heading, boss ? 88 : elite ? 59 : 35);
       if (tick < enemy.slowedUntil) paint.drawImage(slowArt, enemy.x - 5, enemy.y - 25, 10, 10);
-
     }
     if (!playerDrawn) drawPlayer();
 
+    if (spirit.basics[0]!.shape === 'projectile') for (const mark of game.marks) {
+      if (mark.kind !== 'bolt' || mark.until <= tick) continue;
+      const dx = mark.x - mark.fromX;
+      const dy = mark.y - mark.fromY;
+      const span = Math.hypot(dx, dy);
+      const draw = uprightDirection({ x: dx, y: dy });
+      paint.save();
+      paint.translate(mark.fromX, mark.fromY - 13);
+      paint.rotate(draw.angle);
+      if (draw.flip) paint.scale(-1, 1);
+      paint.globalAlpha = Math.min(1, (mark.until - tick) / 4);
+      paint.drawImage(attackTrail, 0, -6, span, 12);
+      paint.restore();
+    }
     fx?.draw(paint, 'front');
+    if (hazard.resolve > tick && game.boss.hp) {
+      paint.save();
+      paint.textAlign = 'center';
+      paint.font = 'bold 10px system-ui';
+      paint.strokeStyle = '#221b16';
+      paint.lineWidth = 3;
+      paint.fillStyle = '#ffd89b';
+      paint.strokeText('Né bào tử!', game.boss.x, game.boss.y - 70);
+      paint.fillText('Né bào tử!', game.boss.x, game.boss.y - 70);
+      paint.restore();
+    }
   }
 
   return { render, dispose() { fx?.dispose(); } };

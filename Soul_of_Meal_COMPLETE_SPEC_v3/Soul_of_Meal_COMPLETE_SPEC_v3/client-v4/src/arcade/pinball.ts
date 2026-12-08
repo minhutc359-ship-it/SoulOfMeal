@@ -102,7 +102,7 @@ export class Pinball {
       y: origin.y + 36 * Math.sin(angle) }, pressed: this.held[side] };
   }
 
-  private rebound(point: Vec, radius: number, restitution: number, boost = 0, resting = false) {
+  private rebound(point: Vec, radius: number, restitution: number, boost = 0) {
     const ball = this.ball;
     const dx = ball.x - point.x;
     const dy = ball.y - point.y;
@@ -111,7 +111,7 @@ export class Pinball {
     ball.x = point.x + normal.x * (radius + .01);
     ball.y = point.y + normal.y * (radius + .01);
     const approach = ball.vx * normal.x + ball.vy * normal.y;
-    if (approach >= 0 && (boost === 0 || resting)) return false;
+    if (approach >= 0 && boost === 0) return false;
     const rebound = Math.max(0, -approach) * (1 + restitution) + boost;
     ball.vx += normal.x * rebound;
     ball.vy += normal.y * rebound;
@@ -120,7 +120,9 @@ export class Pinball {
 
   private step() {
     this.tick++;
-    for (const side of ['left', 'right'] as const) {
+    const sides = ['left', 'right'] as const;
+    const previousPaddles = sides.map(side => this.paddle(side));
+    for (const side of sides) {
       this.flipper[side] = Math.max(0, Math.min(1, this.flipper[side] + (this.held[side] ? .32 : -.23)));
     }
     if (this.phase !== 'running') return;
@@ -129,7 +131,8 @@ export class Pinball {
     const speed = Math.hypot(ball.vx, ball.vy);
     if (speed > MAX_SPEED) { ball.vx *= MAX_SPEED / speed; ball.vy *= MAX_SPEED / speed; }
     const divisions = Math.ceil(MAX_SPEED / 60 / 1.4);
-    const paddles = [this.paddle('left'), this.paddle('right')];
+    const paddles = sides.map(side => this.paddle(side));
+    const kicked = [false, false];
     for (let i = 0; i < divisions; i++) {
       ball.x += ball.vx / (60 * divisions);
       ball.y += ball.vy / (60 * divisions);
@@ -143,9 +146,12 @@ export class Pinball {
           this.points += this.combo * bumper.value;
         }
       }
-      for (const paddle of paddles) {
+      for (const [index, paddle] of paddles.entries()) {
         const point = nearest(ball, paddle);
-        this.rebound(point, BOARD.ball + 3, .68, paddle.pressed && ball.y < point.y ? 115 : 0, i > 0);
+        const lift = previousPaddles[index]!.b.y - paddle.b.y;
+        const along = Math.hypot(point.x - paddle.a.x, point.y - paddle.a.y) / 36;
+        const boost = !kicked[index] && ball.y < point.y ? Math.max(0, lift) * along * 25 : 0;
+        if (this.rebound(point, BOARD.ball + 3, .68, boost) && boost > 0) kicked[index] = true;
       }
     }
     if (ball.y > BOARD.h + 7 || this.tick - this.ballStarted >= MAX_TICKS_PER_BALL) {

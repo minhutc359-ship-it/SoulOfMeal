@@ -1,22 +1,32 @@
 import { drawSprite } from '../adventure/art.ts';
+import { SPIRITS } from '../adventure/content.ts';
 import { spriteActor } from '../fx/bridge.js';
 import { sceneEffects } from '../fx/scene.js';
+import { uprightDirection } from '../fx/orientation.js';
 
+const impact = {
+  fire: 'fire/spirit-flame',
+  water: 'water/splash',
+  wood: 'nature/healing-bloom',
+  light: 'holy/feather-burst',
+  shadow: 'shadow/dark-explosion',
+};
 const cues = {
   level: 'ui/level-up',
   orb: 'pickups/collect-burst',
-  bolt: 'lightning/zap-hit',
   blades: 'melee/sword-slash',
-  pulse: 'arcane/mana-burst',
+  pulse: 'water/splash',
   meteor: 'fire/meteor',
   vortex: 'shadow/black-hole',
   hit: 'impacts/hit-spark',
 };
 
-export async function survivalEffects(canvas, fighter, reduced) {
+export async function survivalEffects(canvas, fighter, id, reduced) {
+  const spirit = SPIRITS[id];
+  const basic = spirit.basics[0];
   const hazardEffect = 'nature/spore-burst';
   const dashEffect = 'arcane/blink-out';
-  const field = sceneEffects(canvas, [...Object.values(cues), hazardEffect, dashEffect], { reduced });
+  const field = sceneEffects(canvas, [...Object.values(cues), impact[spirit.element], basic.fx, hazardEffect, dashEffect], { reduced });
   if (!field) return undefined;
   await field.ready;
   const maskCanvas = document.createElement('canvas');
@@ -34,7 +44,7 @@ export async function survivalEffects(canvas, fighter, reduced) {
       if (seconds <= 0) return;
       if (game.hazard.flash > lastHazard) {
         lastHazard = game.hazard.flash;
-        if (lastHazard > game.tick) field.play(hazardEffect, { x: game.hazard.x, y: game.hazard.y }, { durationScale: .5 });
+        if (lastHazard > game.tick) field.play(hazardEffect, game.hazard, { durationScale: .5 });
       }
       if (game.player.dashUntil > lastDash) {
         lastDash = game.player.dashUntil;
@@ -44,10 +54,19 @@ export async function survivalEffects(canvas, fighter, reduced) {
         if (seen[index] === mark.serial) return;
         seen[index] = mark.serial;
         if (mark.until <= game.tick) return;
+        if (mark.kind === 'bolt') {
+          const facing = { x: mark.x - mark.fromX, y: mark.y - mark.fromY };
+          if (basic.shape !== 'projectile') {
+            field.play(basic.fx, { x: mark.fromX, y: mark.fromY - 7 },
+              { actor, ...uprightDirection(facing), durationScale: .34 });
+          }
+          field.play(impact[spirit.element], { x: mark.x, y: mark.y - 12 }, { durationScale: .3 });
+          return;
+        }
         const anchor = mark.kind === 'level' ? () => game.player
-          : { x: mark.x, y: mark.y - (mark.kind === 'bolt' || mark.kind === 'hit' ? 12 : 0) };
+          : { x: mark.x, y: mark.y - (mark.kind === 'hit' ? 12 : 0) };
         field.play(cues[mark.kind], anchor, { actor, durationScale: .4, radius: mark.radius,
-          angle: Math.atan2(mark.y - mark.fromY, mark.x - mark.fromX), seconds: (mark.until - game.tick) / 30 });
+          seconds: (mark.until - game.tick) / 30 });
       });
       field.tick(seconds);
     },

@@ -6,6 +6,23 @@ export function createCompatibilityBank(directory) {
   return new Mp3AudioBank(directory, Context);
 }
 
+export async function loadCompatibilityAudio(url) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error('Missing compatibility audio');
+  const data = await response.arrayBuffer();
+  const size = new DataView(data).getUint32(0, true);
+  const base = size + 4;
+  const index = JSON.parse(new TextDecoder().decode(data.slice(4, base)));
+  return {
+    paths: Object.keys(index),
+    clip(path) {
+      if (!Object.hasOwn(index, path)) return undefined;
+      const [offset, length] = index[path];
+      return data.slice(base + offset, base + offset + length);
+    },
+  };
+}
+
 class Mp3AudioBank {
   constructor(directory, Context) {
     this.directory = directory;
@@ -18,24 +35,14 @@ class Mp3AudioBank {
       this.context ??= new this.Context();
       if (this.context.state !== 'running') void this.context.resume().catch(() => {});
       if (!this.bundle) {
-        this.bundle = this.load();
-        void this.bundle.then(({ index }) => {
-          for (const path of Object.keys(index)) if (path.startsWith('sfx_')) void this.buffer(path).catch(() => {});
+        this.bundle = loadCompatibilityAudio(this.directory + 'compatibility.bin');
+        void this.bundle.then(read => {
+          for (const path of read.paths) if (path.startsWith('sfx_')) void this.buffer(path).catch(() => {});
         }).catch(() => {});
       }
     } catch {
       // The game stays playable if the browser blocks Web Audio.
     }
-  }
-
-  async load() {
-    const response = await fetch(this.directory + 'compatibility.bin');
-    if (!response.ok) throw new Error('Missing compatibility audio');
-    const data = await response.arrayBuffer();
-    const size = new DataView(data).getUint32(0, true);
-    const base = size + 4;
-    const index = JSON.parse(new TextDecoder().decode(data.slice(4, base)));
-    return { data, index, base };
   }
 
   buffer(path) {
@@ -44,12 +51,9 @@ class Mp3AudioBank {
   }
 
   async decode(path) {
-    const { data, index, base } = await this.bundle.catch(() => ({}));
-    let bytes;
-    if (index && Object.hasOwn(index, path)) {
-      const [offset, length] = index[path];
-      bytes = data.slice(base + offset, base + offset + length);
-    } else {
+    const read = await this.bundle.catch(() => undefined);
+    let bytes = read?.clip(path);
+    if (!bytes) {
       const response = await fetch(this.directory + path);
       if (!response.ok) throw new Error('Missing audio track');
       bytes = await response.arrayBuffer();

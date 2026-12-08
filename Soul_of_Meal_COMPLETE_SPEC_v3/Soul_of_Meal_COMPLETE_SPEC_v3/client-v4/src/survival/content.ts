@@ -26,8 +26,13 @@ for (const id of Object.keys(SPIRITS) as SpiritId[]) {
   FIGHTERS[id] = { hp: spirit.maxHp + 14, damage: spirit.attack, speed: spirit.speed, perk: 'Chiến đấu theo hệ Vị Linh.' };
 }
 
+export function survivalBasicReach(id: SpiritId, rank: number) {
+  const basic = SPIRITS[id].basics[0]!;
+  return (basic.shape === 'projectile' ? basic.range + (FIGHTERS[id].reach ?? 0) : basic.range + 21) + 8 * Math.max(0, rank - 1);
+}
+
 export const UPGRADES = {
-  bolt: { name: 'Viên Gia Vị', kind: 'skill', description: 'Bắn mục tiêu gần nhất. Cấp cao bắn thêm mục tiêu.', color: '#ffe1a1', cooldown: 25 },
+  bolt: { name: 'Viên Gia Vị', kind: 'skill', description: 'Đòn tự động theo hệ và tầm của Vị Linh. Cấp cao đánh thêm mục tiêu.', color: '#ffe1a1', cooldown: 25 },
   blades: { name: 'Vòng Hỏa Đao', kind: 'skill', description: 'Quét một vòng sát thương quanh Vị Linh.', color: '#ffab80', cooldown: 41 },
   pulse: { name: 'Sóng Canh Nóng', kind: 'skill', description: 'Đánh lan quanh kẻ địch gần nhất.', color: '#91e5fa', cooldown: 50 },
   meteor: { name: 'Mưa Tiêu Lửa', kind: 'skill', description: 'Dội sát thương lớn vào một cụm quái.', color: '#ff8967', cooldown: 76 },

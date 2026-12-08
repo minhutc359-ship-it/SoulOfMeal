@@ -89,7 +89,7 @@ export const townMaps: Record<'village' | 'forest' | Room, WorldMap> = {
     ...collision(forestGeometry),
     nodes: [
       { id: 'village', name: 'Về làng', x: 61, y: 177, sign: true },
-      ...trailNodes(FOREST_TRAIL),
+      ...trailNodes(FOREST_TRAIL).map(node => node.id === 'help' ? { ...node, actor: 'chr_goicuon_diepnhi' } : node),
       { id: 'clue', name: 'Vết tích mất vị', x: 230, y: 178 },
       { id: 'grove', name: 'Bãi nấm', x: 392, y: 171, sign: true },
     ],
