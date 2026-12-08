@@ -71,9 +71,8 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
   const look = arenaAppearance(encounter, challenge);
   const context = canvas.getContext('2d', { alpha: false });
   if (!context) throw new Error('Canvas unavailable');
-  const [backdrop, sprites, bossArt, shield, obstacle, trailArt] = await Promise.all([
-    imageAsset(look.art), loadSprites([...ids, 'mushroom', 'pepper', ...(look.bossSprite === 'forge' ? ['forge'] : [])]),
-    look.bossArt ? imageAsset(look.bossArt) : undefined,
+  const [backdrop, sprites, shield, obstacle, trailArt] = await Promise.all([
+    imageAsset(look.art), loadSprites([...new Set([...ids, ...look.mobs, look.bossSprite])]),
     imageAsset(shieldArt), imageAsset(arenaObstacle),
     Promise.all(Object.entries(trails).map(async ([element, url]) => [element as Element, await imageAsset(url)] as const)),
 
@@ -147,19 +146,10 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
             const boss = enemy.kind === 'boss';
             const hitAge = state.tick - (hurt.get(enemy.id) ?? -100);
             const mode = enemy.hp <= 0 ? 'defeat' : enemy.tell ? 'attack_a' : hitAge < 6 ? 'hit' : 'walk';
-            if (boss && bossArt) {
-              const size = 86;
-              const w = size * bossArt.width / Math.max(bossArt.height, bossArt.width);
-              const h = size * bossArt.height / Math.max(bossArt.height, bossArt.width);
-              ctx.save();
-              if (enemy.hp <= 0) ctx.globalAlpha = .5;
-              ctx.drawImage(bossArt, enemy.position.x - w / 2, enemy.position.y - h - 3, w, h);
-              ctx.restore();
-            } else {
-              drawSprite(ctx, sprites.get(boss ? look.bossSprite : enemy.kind)!, mode, reduced ? 0 :
-                enemy.hp <= 0 ? state.tick - (down.get(enemy.id) ?? state.tick) : state.tick, enemy.position.x,
-                enemy.position.y, enemy.direction.x, boss ? 96 : 53);
-            }
+            drawSprite(ctx, sprites.get(boss ? look.bossSprite : look.mobs[enemy.kind === 'mushroom' ? 0 : 1])!, mode, reduced ? 0 :
+              enemy.hp <= 0 ? state.tick - (down.get(enemy.id) ?? state.tick) : enemy.tell
+                ? Math.max(0, 14 + state.tick - enemy.tell.resolves) : state.tick,
+              enemy.position.x, enemy.position.y, enemy.direction.x, boss ? 96 : 53, enemy.tell ? 14 : undefined);
             const guarded = state.tick < (enemy.guardUntil ?? 0);
             if (guarded) ctx.drawImage(shield, enemy.position.x - 40, enemy.position.y - 78, 80, 80);
             if (enemy.hp > 0) healthBar(ctx, enemy.position.x, enemy.position.y - (boss ? 72 : 44),

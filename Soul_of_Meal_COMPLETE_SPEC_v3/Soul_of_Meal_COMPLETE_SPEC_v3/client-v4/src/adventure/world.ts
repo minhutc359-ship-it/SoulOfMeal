@@ -1,7 +1,7 @@
 import { FixedClock } from '../core/clock.ts';
 import { sceneEffects } from '../fx/scene.js';
 import type { SaveStore } from '../core/save.ts';
-import { artwork, drawSprite, imageAsset, loadSprites, storyActors, storyArt } from './art.ts';
+import { artwork, drawSprite, imageAsset, loadSprites, storyArt } from './art.ts';
 import { direction } from './combat.ts';
 import type { Encounter, Point } from './content.ts';
 import { canvasPoint, movementControls, PAD } from './input.ts';
@@ -460,8 +460,9 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     }
   }
 
-  void Promise.all([imageAsset(backdropUrl), loadSprites(['travel']), imageAsset(storyActors[chapter?.guideArt ?? 'lilia'])])
-    .then(([backdrop, sprites, lilia]) => {
+  const guideActor = chapter?.guideArt && chapter.guideArt !== 'lilia' ? chapter.guideArt : 'npc_lilia';
+  void Promise.all([imageAsset(backdropUrl), loadSprites(['travel', guideActor])])
+    .then(([backdrop, sprites]) => {
       if (signal.aborted || !ctx) return;
       ready = true;
       go.disabled = false;
@@ -487,8 +488,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         worldFx?.draw(paint, 'back');
         for (const node of visibleNodes) {
           if (node.id === 'lilia' || node.id === 'guide') {
-            const width = (lilia.width / lilia.height) * 56;
-            paint.drawImage(lilia, node.x - width / 2, node.y - 56, width, 56);
+            drawSprite(paint, sprites.get(guideActor)!, 'idle', reduce ? 0 : tick, node.x, node.y, 1, 65);
           }
           paint.strokeStyle = node === near || node.id === target ? '#ffe4a1' : '#f2cf8d90';
           paint.fillStyle = '#302417b8';

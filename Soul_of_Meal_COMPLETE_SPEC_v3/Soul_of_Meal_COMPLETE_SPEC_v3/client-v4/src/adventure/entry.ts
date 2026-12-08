@@ -1,4 +1,5 @@
 import type { Save, SaveStore } from '../core/save.ts';
+import { musicScene } from '../core/music.ts';
 import { openArena } from './arena.ts';
 import type { Encounter } from './content.ts';
 import { getSave, stage } from './progress.ts';
@@ -20,6 +21,7 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, initial: 'vi
   const exit = () => onExit(getSave(saves));
 
   function walk(area: Area) {
+    musicScene(area === 'village' ? 'village' : 'forest');
     replace(() => openWorld(host, saves, area, next => {
       if ('area' in next) walk(next.area);
       else if ('encounter' in next) challenge(next.encounter, () => walk(area));
@@ -32,6 +34,7 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, initial: 'vi
   }
 
   function cinematic(kind: 'opening' | 'epilogue', destination: Area, firstVisit = false) {
+    musicScene(kind === 'opening' ? 'adventure' : 'village');
     replace(() => openStoryScene(host, kind, () => {
       if (firstVisit) void saves.transact(draft => {
         if (draft.quest.v4OpeningSeen === true) return { changed: false, value: null };

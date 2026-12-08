@@ -1,3 +1,4 @@
+import roster from '../../../client/src/modes/metaCatalog.json' with { type: 'json' };
 import type { StoryRegion } from './story-content.ts';
 
 export type Point = { x: number; y: number };
@@ -59,7 +60,7 @@ const ranged: readonly Ability[] = basics.map((ability, index) => ({
   ...ability, shape: 'projectile', range: 126 + index * 14, power: ability.power - 1500, fx: 'projectiles/magic-missile',
 }));
 
-export const SPIRITS = {
+const starters = {
   chr_bunbo_holinh: {
     name: 'Bún Bò Hỏa Linh', element: 'fire', maxHp: 170, attack: 29, defense: 22, speed: 104, basics,
     skill1: skill('Hỏa Đao Trảm', 'fire/fireball', 'projectile', 186, 19000, { status: 'burn' }),
@@ -92,10 +93,23 @@ export const SPIRITS = {
     skill2: skill('Hút Hồn', 'shadow/life-steal', 'cone', 69, 19000, { heal: 18, cooldown: 150 }),
     ultimate: ultimate('Vực Đêm', 'shadow/black-hole', 'circle', 90, 17300, { status: 'curse' }),
   },
-} satisfies Record<string, Spirit> as Record<SpiritId, Spirit>;
+} satisfies Record<string, Spirit>;
 
-export type SpiritId = 'chr_bunbo_holinh' | 'chr_pho_lamvu' | 'chr_goicuon_diepnhi' |
-  'chr_banhbao_bachngoc' | 'chr_caphe_davu';
+export type Starter = keyof typeof starters;
+type RosterNumber = '002' | '003' | '004' | '005' | '006' | '007' | '008' | '009' | '010' | '011' | '012'
+  | '013' | '016' | '017' | '019' | '020' | '022' | '023' | '024';
+export type SpiritId = Starter | `chr_som_${RosterNumber}`;
+const archetype: Record<Element, Starter> = { fire: 'chr_bunbo_holinh', water: 'chr_pho_lamvu', wood: 'chr_goicuon_diepnhi',
+  light: 'chr_banhbao_bachngoc', shadow: 'chr_caphe_davu' };
+export const SPIRITS = { ...starters } as Record<SpiritId, Spirit>;
+for (const spirit of roster.characters) {
+  if (Object.hasOwn(starters, spirit.id)) continue;
+  const base = starters[archetype[spirit.element as Element]];
+  const stats = spirit.role === 'guardian' ? { maxHp: base.maxHp + 22, defense: base.defense + 5, speed: base.speed - 4 }
+    : spirit.role === 'assassin' || spirit.role === 'fighter' ? { attack: base.attack + 3, speed: base.speed + 3 } : {};
+  SPIRITS[spirit.id as SpiritId] = { ...base, ...stats, name: spirit.name, basics:
+    ['mage', 'ranged', 'support', 'controller', 'healer'].includes(spirit.role) ? ranged : basics };
+}
 export type EnemyKind = 'mushroom' | 'pepper' | 'boss';
 
 export function isSpirit(id: string): id is SpiritId { return Object.hasOwn(SPIRITS, id); }

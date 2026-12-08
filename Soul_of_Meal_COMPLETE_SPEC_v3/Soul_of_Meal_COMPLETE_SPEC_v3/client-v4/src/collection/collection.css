@@ -1,0 +1,50 @@
+.rpg-hall {
+  min-height: 100svh; color: #fff3d4; padding: max(env(safe-area-inset-top), .6rem) max(env(safe-area-inset-right), 3vw)
+    max(env(safe-area-inset-bottom), 1rem) max(env(safe-area-inset-left), 3vw);
+  background: linear-gradient(180deg, #171612bd, #171612f2 42%, #171612), var(--hall-art) center top / auto 68svh no-repeat;
+}
+.rpg-hall > * { margin-inline: auto; max-width: 66rem; }
+.hall-header, .hall-tabs, .hall-banner-tabs, .hall-draw, .hall-motion { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.hall-header { justify-content: space-between; padding: .3rem 0 .8rem; border-bottom: 1px solid #af8b506f; }
+.hall-header h2 { margin: 0; color: #ffe9b3; font-size: clamp(1.3rem, 5vw, 2.4rem); }
+.hall-header span { color: #ebc88c; font-size: .85rem; }
+.hall-tabs { margin-block: .6rem 1rem; }
+.hall-tabs button { flex: 1; }
+.hall-tabs button[aria-current=page], .hall-banner-tabs button[aria-pressed=true] { color: #302014; background: #ecc383; }
+.hall-filter { display: flex; flex-wrap: wrap; align-items: end; gap: .7rem; margin-bottom: .7rem; }
+.hall-filter label, .hall-banner label { display: grid; gap: .25rem; color: #eed4a9; font-size: .87rem; }
+.hall-filter .hall-owned-filter { display: flex; align-items: center; min-height: 44px; }
+.rpg-hall :is(input:not([type=checkbox]), select) { font: inherit; color: inherit; background: #2b2a20; border: 1px solid #8b764b; border-radius: .35rem; min-height: 44px; padding: .45rem; }
+.hall-grid, .summon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: .55rem; }
+button.hall-card { position: relative; display: flex; align-items: end; text-align: left; padding: 0; overflow: hidden; min-height: 11.25rem;
+  border-color: #685841; background: #31291c; isolation: isolate; }
+.hall-card img { width: 100%; height: 100%; object-fit: cover; position: absolute; inset: 0; z-index: -2; }
+.hall-card::after { position: absolute; inset: 40% 0 0; background: linear-gradient(0deg, #15130ff8 10%, transparent); content: ''; z-index: -1; }
+.hall-card span { display: grid; gap: .22rem; padding: .45rem .55rem; width: 100%; }
+.hall-card strong { font-size: .88rem; overflow-wrap: anywhere; }
+.hall-card small { color: #efd5a8; font-size: .75rem; }
+.hall-card[data-rarity=SSR] { border-color: #f7c974; }
+.hall-card[data-rarity=SR] { border-color: #cf9ee0; }
+.bestiary-grid img { object-fit: contain; padding: .3rem .3rem 1.1rem; }
+.hall-banner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 1fr); align-items: center; gap: 1rem; margin-top: .7rem; border: 1px solid #8a683d;
+  border-radius: .5rem; background: #262016eb; padding: clamp(.6rem, 3vw, 1.2rem); }
+.hall-banner img { width: 100%; max-height: 52vh; object-fit: cover; object-position: 50% 35%; border-radius: .45rem; }
+.hall-banner h3 { margin: .3rem 0; color: #f6cf89; font: 750 clamp(1.18rem, 5vw, 2.2rem) Georgia, serif; }
+.hall-banner details, .hall-banner p { margin-block: .55rem; }
+.hall-banner select { width: 12rem; max-width: 100%; }
+.hall-draw { margin-top: .65rem; }
+#hall-dialog { max-width: min(90vw, 32rem); max-height: 92dvh; padding: clamp(.65rem, 3vw, 1.3rem); }
+#hall-dialog header { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
+#hall-dialog header h3 { margin: .25rem 0; color: #f8d491; }
+.hall-dialog-body > button { margin: .3rem .2rem .2rem 0; }
+.hall-detail-art { display: block; width: min(100%, 23rem); max-height: 52dvh; object-fit: contain; margin: 0 auto; }
+.hall-sprite { display: block; width: min(100%, 16rem); margin: .65rem auto; background: #2c2d21; image-rendering: pixelated; }
+.hall-motion { justify-content: center; }
+.summon-reveal { position: relative; display: grid; min-height: 11rem; gap: .5rem; }
+.summon-reveal > img { width: 100%; max-height: 54dvh; object-fit: contain; }
+@media(max-width: 520px) {
+  .hall-grid,.summon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hall-banner { grid-template-columns: 1fr; }
+  .hall-banner img { max-height: 33dvh; }
+  .hall-header button { padding-inline: .65rem; }
+}

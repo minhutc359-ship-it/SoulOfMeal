@@ -1,3 +1,4 @@
+import { SPIRITS } from '../adventure/content.ts';
 import type { SpiritId } from '../adventure/content.ts';
 
 export const SURVIVAL_RULES = 1;
@@ -11,13 +12,19 @@ export const MAX_RANK = 3;
 export const BOUNDS = { left: 22, right: 458, top: 68, bottom: 251 };
 
 type FighterStats = { hp: number; speed: number; damage: number; reach?: number; magnet?: number; perk: string };
-export const FIGHTERS: Record<SpiritId, FighterStats> = {
+export const FIGHTERS = {
   chr_bunbo_holinh: { hp: 182, speed: 104, damage: 29, perk: 'Đòn chính gây sát thương cao.' },
   chr_pho_lamvu: { hp: 155, speed: 108, damage: 26, reach: 24, perk: 'Viên Gia Vị bắn xa hơn.' },
   chr_goicuon_diepnhi: { hp: 166, speed: 115, damage: 25, magnet: 10, perk: 'Thu tinh thể từ xa hơn.' },
   chr_banhbao_bachngoc: { hp: 226, speed: 98, damage: 26, perk: 'Máu khởi điểm cao.' },
   chr_caphe_davu: { hp: 159, speed: 123, damage: 25, perk: 'Di chuyển nhanh hơn.' },
-};
+} as Record<SpiritId, FighterStats>;
+
+for (const id of Object.keys(SPIRITS) as SpiritId[]) {
+  if (FIGHTERS[id]) continue;
+  const spirit = SPIRITS[id];
+  FIGHTERS[id] = { hp: spirit.maxHp + 14, damage: spirit.attack, speed: spirit.speed, perk: 'Chiến đấu theo hệ Vị Linh.' };
+}
 
 export const UPGRADES = {
   bolt: { name: 'Viên Gia Vị', kind: 'skill', description: 'Bắn mục tiêu gần nhất. Cấp cao bắn thêm mục tiêu.', color: '#ffe1a1', cooldown: 25 },

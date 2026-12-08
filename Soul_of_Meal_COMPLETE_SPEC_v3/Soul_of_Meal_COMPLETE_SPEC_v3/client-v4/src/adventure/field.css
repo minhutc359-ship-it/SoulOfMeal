@@ -332,6 +332,7 @@ button:has(.action-cooldown:not(:empty)) .action-icon { opacity: .33; }
   grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
   gap: .35rem;
 }
+#arena-roster:has(label:nth-of-type(7)) { max-height: min(42dvh, 22rem); overflow-y: auto; }
 #arena-roster legend { padding: 0 .35rem; color: var(--gold); font: 700 .88rem Georgia, serif; }
 #arena-roster label {
   display: flex;

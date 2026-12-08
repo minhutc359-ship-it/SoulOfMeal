@@ -1,5 +1,7 @@
 import { browserSaveStore } from './core/save.ts';
 import type { Save, SaveLoad, SaveStore } from './core/save.ts';
+import { musicScene, resumeMusic, setMusicSettings } from './core/music.ts';
+import { spiritSplash } from './collection/data.ts';
 import './style.css';
 
 function element<T extends HTMLElement>(id: string) {
@@ -26,6 +28,9 @@ let disposeScene: (() => void) | undefined;
 let store: SaveStore | undefined;
 let current: SaveLoad | undefined;
 let busy = false;
+let quiet = false;
+window.addEventListener('pointerdown', resumeMusic, { once: true });
+window.addEventListener('keydown', resumeMusic, { once: true });
 
 function message(text = '') {
   feedback.textContent = text;
@@ -33,7 +38,9 @@ function message(text = '') {
 }
 
 function showTitle(moveFocus = false) {
+  musicScene('login');
   game.dataset.scene = 'title';
+  element('hub-lead').hidden = true;
   title.textContent = 'Vạn Vị Chi Giới';
   titleActions.hidden = false;
   hubActions.hidden = true;
@@ -62,6 +69,12 @@ function showTitle(moveFocus = false) {
 }
 
 function showHub(save: Save, notice: string) {
+  musicScene('village');
+  setMusicSettings(save.settings.music, quiet);
+  const hero = element<HTMLImageElement>('hub-lead');
+  const art = spiritSplash(save.collection[0] ?? 'chr_bunbo_holinh');
+  if (art) hero.src = art;
+  hero.hidden = !art;
   game.dataset.scene = 'village';
   title.textContent = 'Làng Khởi Vị';
   detail.textContent = save.profile.name;
@@ -99,6 +112,7 @@ async function openSave(action: 'continue' | 'new' | 'reset') {
       ? 'Đã nhập hồ sơ. Các trận V3.2 đang dở nằm trong bản sao lưu.'
       : action === 'continue' && kind === 'backup' ? 'Đã khôi phục từ bản sao lưu.' : '';
     showHub(save, notice);
+    resumeMusic();
   } catch {
     showTitle();
     message('Chưa lưu được hồ sơ. Hãy kiểm tra dung lượng trình duyệt rồi thử lại.');
@@ -131,7 +145,7 @@ exportButton.addEventListener('click', () => {
 });
 showTitle();
 
-async function enterMode(mode: 'village' | 'practice' | 'festival' | 'life' | 'challenge' | 'survival') {
+async function enterMode(mode: 'village' | 'practice' | 'festival' | 'life' | 'challenge' | 'survival' | 'collection' | 'summon') {
   if (!store || busy) return;
   const saves = store;
   busy = true;
@@ -144,7 +158,12 @@ async function enterMode(mode: 'village' | 'practice' | 'festival' | 'life' | 'c
     showHub(save, '');
   }
   try {
-    if (mode === 'festival') {
+    if (mode === 'collection' || mode === 'summon') {
+      const { mountCollection } = await import('./collection/entry.ts');
+      game.hidden = true;
+      adventure.hidden = false;
+      disposeScene = mountCollection(adventure, saves, mode === 'summon' ? 'summon' : 'spirits', returnToHub);
+    } else if (mode === 'festival') {
       const { mountArcade } = await import('./arcade/entry.ts');
       game.hidden = true;
       adventure.hidden = false;
@@ -156,6 +175,7 @@ async function enterMode(mode: 'village' | 'practice' | 'festival' | 'life' | 'c
       disposeScene = mountVillage(adventure, saves, returnToHub);
     } else if (mode === 'survival') {
       const { mountSurvival } = await import('./survival/entry.ts');
+      musicScene('adventure_battle');
       game.hidden = true;
       adventure.hidden = false;
       disposeScene = mountSurvival(adventure, saves, returnToHub);
@@ -190,4 +210,17 @@ element('enter-library').addEventListener('click', async () => {
   } catch {
     message('Chưa mở được thư viện hiệu ứng. Hãy thử lại.');
   } finally { busy = false; }
+});
+
+
+element('enter-collection').addEventListener('click', () => void enterMode('collection'));
+element('enter-summon').addEventListener('click', () => void enterMode('summon'));
+element('music-toggle').addEventListener('click', event => {
+  quiet = !quiet;
+  const button = event.currentTarget as HTMLButtonElement;
+  button.setAttribute('aria-pressed', String(quiet));
+  button.textContent = quiet ? 'Bật nhạc' : 'Tắt nhạc';
+  const currentSave = store?.inspect();
+  setMusicSettings(currentSave && 'save' in currentSave ? currentSave.save.settings.music : 70, quiet);
+  if (!quiet) resumeMusic();
 });

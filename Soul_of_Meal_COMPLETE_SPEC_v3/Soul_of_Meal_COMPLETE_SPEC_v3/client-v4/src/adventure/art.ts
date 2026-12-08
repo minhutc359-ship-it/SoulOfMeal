@@ -1,6 +1,8 @@
+import { SpiritRig, portraitRigDefinition, portraitSoles } from '../../../client/src/render/spiritRig.js';
+import { actorArt, ROSTER } from '../collection/data.ts';
 import { CHALLENGE_BOSSES } from './challenge-content.ts';
 import type { Challenge } from './challenge-content.ts';
-import type { Encounter } from './content.ts';
+import type { Encounter, SpiritId } from './content.ts';
 import { CHAPTERS, isStoryRegion } from './story-content.ts';
 import bunboUrl from '../../../client/assets/original/atlases/chr_bunbo_holinh.webp';
 import bunbo from '../../../client/assets/original/atlases/chr_bunbo_holinh.json';
@@ -45,11 +47,11 @@ import eclipseArt from '../../../client/assets/original/scenes/sanctum.webp';
 import ruinsArt from '../../../client/assets/original/scenes/gacha_banquet.webp';
 import homeArt from '../../../client/assets/original/scenes/home.webp';
 import titleArt from '../../../client/assets/original/scenes/title.webp';
-import tideArt from '../../../client/assets/original/props/tidal_conch.webp';
-import frostArt from '../../../client/assets/original/actors/mob_smoke_wisp.webp';
-import thunderArt from '../../../client/assets/original/actors/mob_honeybee.webp';
-import shadowBossArt from '../../../client/assets/original/props/empty_bowl_seal.webp';
-import hollowArt from '../../../client/assets/original/props/hollow_cauldron.webp';
+import tideArt from './bosses/tide.png';
+import frostArt from './bosses/frost.png';
+import thunderArt from './bosses/thunder.png';
+import shadowBossArt from './bosses/shadow.png';
+import hollowArt from './bosses/hollow.png';
 import bunboActor from '../../../client/assets/original/actors/chr_bunbo_holinh.webp';
 import phoActor from '../../../client/assets/original/actors/chr_pho_lamvu.webp';
 import goiActor from '../../../client/assets/original/actors/chr_goicuon_diepnhi.webp';
@@ -60,7 +62,7 @@ type Frame = { x: number; y: number; w: number; h: number };
 type Direction = { frames: string[]; anchor_normalized?: number[] };
 type Clip = { fps: number; loop: boolean; directions: Record<string, Direction> };
 type Atlas = { frames: Record<string, Frame>; clips: Record<string, Clip> };
-export type Sprite = { image: HTMLImageElement; atlas: Atlas };
+export type Sprite = { image: HTMLImageElement; atlas: Atlas } | { rig: SpiritRig; size: number };
 
 const sheets: Record<string, { url: string; atlas: Atlas }> = {
   chr_bunbo_holinh: { url: bunboUrl, atlas: bunbo },
@@ -93,7 +95,11 @@ export const artwork = { arena: arenaUrl, forest: forestUrl, village: villageUrl
 export const portraits = {
   chr_bunbo_holinh: bunboPortrait, chr_pho_lamvu: phoPortrait, chr_goicuon_diepnhi: goiPortrait,
   chr_banhbao_bachngoc: baoPortrait, chr_caphe_davu: caphePortrait,
-};
+} as Record<SpiritId, string>;
+for (const spirit of ROSTER) {
+  const id = spirit.id as SpiritId;
+  portraits[id] ||= actorArt(id)!;
+}
 const storyScenes: Record<string, string> = {
   home: homeArt, title: titleArt, village: villageUrl, caldera: calderaArt, harbor: harborArt,
   snow: forestUrl, storm: stormArt, eclipse: eclipseArt, ruins: ruinsArt,
@@ -104,34 +110,69 @@ export const storyActors = {
   lilia: liliaUrl, chr_bunbo_holinh: bunboActor, chr_pho_lamvu: phoActor, chr_goicuon_diepnhi: goiActor,
   chr_banhbao_bachngoc: baoActor, chr_caphe_davu: capheActor,
 };
-const storyBossArt: Record<string, string> = {
+export const storyBossArt: Record<string, string> = {
   tide: tideArt, frost: frostArt, thunder: thunderArt, shadow: shadowBossArt, hollow: hollowArt,
 };
+
+const encounterMobs = {
+  caldera: ['mob_smoke_wisp', 'pepper'], river: ['mob_lotus_crab', 'pepper'], snow: ['mob_sesame_boar', 'mob_smoke_wisp'],
+  storm: ['mob_honeybee', 'pepper'], eclipse: ['mob_smoke_wisp', 'pepper'], ruins: ['mob_lotus_crab', 'mob_honeybee'],
+} as const;
 
 export function arenaAppearance(encounter: Encounter, challenge?: Challenge) {
   if (isStoryRegion(encounter)) {
     const chapter = CHAPTERS[encounter];
-    return { art: storyArt(chapter.scene), tint: encounter === 'snow', bossSprite: chapter.boss.art,
-      bossArt: storyBossArt[chapter.boss.art] };
+    return { art: storyArt(chapter.scene), tint: encounter === 'snow', bossSprite: chapter.boss.art, mobs: encounterMobs[encounter] };
   }
   const kit = challenge ? CHALLENGE_BOSSES[challenge.boss] : undefined;
   return { art: encounter === 'forest' || kit?.arena === 'forest' ? forestUrl : arenaUrl,
-    tint: false, bossSprite: kit?.sprite ?? 'mushroom', bossArt: undefined };
+    tint: false, bossSprite: kit?.sprite ?? 'mushroom', mobs: ['mushroom', 'pepper'] as const };
 }
 
 export const elementIcons = { fire: fireIcon, water: waterIcon, wood: woodIcon, light: lightIcon, shadow: shadowIcon };
 
+const prepared = new Map<string, Promise<Sprite>>();
+export function loadSprite(id: string): Promise<Sprite> {
+  let pending = prepared.get(id);
+  if (!pending) {
+    pending = (async () => {
+      const sheet = sheets[id];
+      if (sheet) return { image: await imageAsset(sheet.url), atlas: sheet.atlas };
+      const url = storyBossArt[id] ?? actorArt(id);
+      if (!url) throw new Error(`Missing sprite ${id}`);
+      const image = await imageAsset(url);
+      const { width, height } = image;
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const paint = canvas.getContext('2d', { willReadFrequently: true })!;
+      paint.drawImage(image, 0, 0);
+      const pixels = paint.getImageData(0, 0, width, height).data;
+      const soles = portraitSoles(pixels, width, height);
+      const spirit = ROSTER.find(member => member.id === id) ?? { id, role: 'fighter' };
+      const definition = portraitRigDefinition as unknown as (actor: { id: string; role: string }, w: number, h: number,
+        anchors: ReturnType<typeof portraitSoles>) => ReturnType<typeof portraitRigDefinition>;
+      const [data, regions] = definition(spirit, width, height, soles);
+      return { rig: new SpiritRig(data, regions, image), size: Math.min(89, 106 * height / width) };
+    })().catch(error => { prepared.delete(id); throw error; });
+    prepared.set(id, pending);
+  }
+  return pending;
+}
+
 export async function loadSprites(ids: readonly string[]) {
-  const entries = await Promise.all(ids.map(async id => {
-    const sheet = sheets[id];
-    if (!sheet) throw new Error(`Missing sprite ${id}`);
-    return [id, { image: await imageAsset(sheet.url), atlas: sheet.atlas }] as const;
-  }));
-  return new Map<string, Sprite>(entries);
+  return new Map(await Promise.all(ids.map(async id => [id, await loadSprite(id)] as const)));
 }
 
 export function drawSprite(ctx: CanvasRenderingContext2D, sprite: Sprite, clipName: string,
   age: number, x: number, y: number, facing: number, size = 64, actionDuration?: number) {
+  if ('rig' in sprite) {
+    const id = sprite.rig.clips[clipName] ? clipName : 'idle';
+    const duration = actionDuration || sprite.rig.clips[id]!.duration * 30;
+    const phase = ['idle', 'walk', 'run'].includes(id) ? (age / duration) % 1 : Math.min(1, age / duration);
+    sprite.rig.draw(ctx, { id, phase, transition: undefined }, x, y, facing < 0 ? 'W' : 'E', size * .76 / sprite.size);
+    return;
+  }
   const clip = sprite.atlas.clips[clipName] ?? sprite.atlas.clips.idle!;
   const dir = clip.directions[facing < 0 ? 'W' : 'E'];
   const sequence = dir ?? Object.values(clip.directions)[0]!;

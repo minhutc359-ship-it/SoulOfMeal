@@ -1,3 +1,4 @@
+import { musicScene } from '../core/music.ts';
 import { takeCombatLoadout } from '../village/loadout.ts';
 import { FixedClock } from '../core/clock.ts';
 import type { Receipt, SaveStore } from '../core/save.ts';
@@ -55,6 +56,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
   const chosen = new Set(owned.slice(0, 4));
   const isBossChallenge = encounter === 'challenge';
   const region = isStoryRegion(encounter) ? encounter : undefined;
+  musicScene(encounter === 'forest' ? 'forest' : 'village');
   const chapter = region ? CHAPTERS[region] : undefined;
   const rewards = isBossChallenge ? bossRewards(saves) : adventureRewards(saves);
   const rewardTableId = isBossChallenge ? BOSS_REWARD : region ? storyRewardId(region) : encounter === 'forest' ? FOREST_REWARD : TRIAL_REWARD;
@@ -437,6 +439,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     if (!chosen.size || start.disabled || signal.aborted) return;
     start.disabled = true;
     challenge = settings?.read();
+    musicScene(challenge || region ? 'epic_boss_battle' : 'adventure_battle');
     if (settings) settings.fieldset.disabled = true;
     audio?.dispose();
     audio = combatAudio(save.settings.sfx);
