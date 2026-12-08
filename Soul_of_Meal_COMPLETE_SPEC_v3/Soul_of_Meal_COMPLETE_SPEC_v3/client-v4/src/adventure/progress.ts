@@ -99,6 +99,19 @@ export function advanceForestTrail(saves: SaveStore, current: 0 | 1) {
   });
 }
 
+export function advanceCalderaDelivery(saves: SaveStore, next: 'carrying' | 'complete') {
+  return saves.transact(draft => {
+    const previous = draft.quest.v4CalderaDelivery;
+    if (storyStep(draft, 'caldera') === 'locked' ||
+        (next === 'carrying' ? previous !== undefined : previous !== 'carrying')) {
+      return { changed: false, value: false };
+    }
+    draft.quest.v4CalderaDelivery = next;
+    if (next === 'complete') draft.profile.gold += 12;
+    return { changed: true, value: true };
+  });
+}
+
 export function solveStory(saves: SaveStore, region: StoryRegion, sequence: readonly number[]) {
   const order = CHAPTERS[region].order;
   return saves.transact(draft => {

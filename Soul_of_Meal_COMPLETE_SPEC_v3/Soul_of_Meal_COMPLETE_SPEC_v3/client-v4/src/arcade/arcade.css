@@ -10,7 +10,7 @@
 .defense-board { position: relative; }
 #defense-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .17rem; }
 .defense-tile {
-  position: relative; min-height: 44px; aspect-ratio: 1.45; padding: 0; overflow: hidden;
+  position: relative; width: 100%; min-width: 0; min-height: 44px; aspect-ratio: 1.45; padding: 0; overflow: hidden;
   background: #3c4a32; border-color: #729066; border-radius: .24rem;
 }
 .defense-tile:nth-child(2n) { background: #424e35; }

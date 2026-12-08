@@ -20,9 +20,13 @@
         <button id="retry-save" class="secondary" type="button" hidden>Thử lại</button>
       </div>
     </section>
-    <button id="music-toggle" type="button" class="secondary" aria-pressed="false">Tắt nhạc</button>
+    <div class="title-toolbar">
+      <button id="music-toggle" type="button" class="secondary" aria-pressed="false">Tắt nhạc</button>
+      <button type="button" data-display class="secondary" aria-label="Toàn màn hình ngang" title="Toàn màn hình ngang" aria-pressed="false"><span class="display-icon" aria-hidden="true">⛶</span></button>
+    </div>
   </main>
   <main id="adventure-screen" hidden></main>
+  <p id="display-notice" role="status" hidden></p>
   <dialog id="reset-dialog" aria-labelledby="reset-title">
     <h2 id="reset-title">Tạo lại hồ sơ V4?</h2>
     <p>Hồ sơ V4 đang dùng trên thiết bị sẽ được thay bằng hồ sơ mới.</p>

@@ -40,6 +40,8 @@ test('village introduction unlocks the forest and a real fight', async ({ page }
   await expect(page.locator('#world-title')).toHaveText('Rừng Nguyên Liệu');
   await page.reload();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await expect(page.locator('#world-quest')).toContainText('Qua cổng làng');
+  await expect(page.locator('#world-title')).toHaveText('Rừng Nguyên Liệu');
+  await expect(page.locator('#world-quest')).toContainText('đối đầu Nấm Vương');
+  await expect(page.locator('#world-interact')).toContainText('Bãi nấm');
   expect(errors).toEqual([]);
 });

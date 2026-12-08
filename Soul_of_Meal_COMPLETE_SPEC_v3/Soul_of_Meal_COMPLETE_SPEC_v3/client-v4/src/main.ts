@@ -1,7 +1,12 @@
 import { browserSaveStore } from './core/save.ts';
 import type { SaveLoad, SaveStore } from './core/save.ts';
 import { musicScene, resumeMusic, setMusicSettings } from './core/music.ts';
+import { initOffline, offlineControls } from './core/offline.ts';
+import { initDisplay } from './core/display.ts';
 import './style.css';
+
+initDisplay();
+initOffline();
 
 function element<T extends HTMLElement>(id: string) {
   const node = document.getElementById(id);
@@ -19,14 +24,21 @@ const reset = element<HTMLButtonElement>('reset-save');
 const retry = element<HTMLButtonElement>('retry-save');
 const dialog = element<HTMLDialogElement>('reset-dialog');
 const adventure = element('adventure-screen');
+element('title-actions').insertAdjacentHTML('afterend', offlineControls());
 let disposeScene: (() => void) | undefined;
 
 let store: SaveStore | undefined;
 let current: SaveLoad | undefined;
 let busy = false;
+const muteKey = 'soul-of-meal.v4.music-muted';
 let quiet = false;
-window.addEventListener('pointerdown', resumeMusic, { once: true });
-window.addEventListener('keydown', resumeMusic, { once: true });
+try { quiet = localStorage.getItem(muteKey) === 'true'; } catch { /* Device storage may be unavailable. */ }
+const musicToggle = element<HTMLButtonElement>('music-toggle');
+
+function updateMusicButton() {
+  musicToggle.setAttribute('aria-pressed', String(quiet));
+  musicToggle.textContent = quiet ? 'Bật nhạc' : 'Tắt nhạc';
+}
 
 function message(text = '') {
   feedback.textContent = text;
@@ -44,6 +56,8 @@ function showTitle(moveFocus = false) {
     current = undefined;
     message('Trình duyệt chưa cho phép truy cập dữ liệu lưu. Hãy kiểm tra cài đặt lưu trữ rồi thử lại.');
   }
+  setMusicSettings(current && 'save' in current ? current.save.settings.music : 70, quiet);
+  updateMusicButton();
   const kind = current?.kind;
   open.hidden = !kind || kind === 'damaged';
   open.disabled = false;
@@ -70,11 +84,11 @@ async function openSave(action: 'continue' | 'new' | 'reset') {
       ? 'Đã nhập hồ sơ. Các trận V3.2 đang dở nằm trong bản sao lưu.'
       : action === 'continue' && kind === 'backup' ? 'Đã khôi phục từ bản sao lưu.' : '';
     setMusicSettings(save.settings.music, quiet);
-    resumeMusic();
     const { mountAdventure } = await import('./adventure/entry.ts');
     game.hidden = true;
     adventure.hidden = false;
     disposeScene = mountAdventure(adventure, store, returnToTitle, { muted: () => quiet, toggle: toggleMusic }, notice);
+    resumeMusic();
   } catch {
     returnToTitle();
     message('Chưa mở được hành trình. Hãy kiểm tra dung lượng lưu rồi thử lại.');
@@ -116,11 +130,10 @@ function returnToTitle() {
 
 function toggleMusic() {
   quiet = !quiet;
-  const button = element('music-toggle');
-  button.setAttribute('aria-pressed', String(quiet));
-  button.textContent = quiet ? 'Bật nhạc' : 'Tắt nhạc';
+  try { localStorage.setItem(muteKey, String(quiet)); } catch { /* Session mute still applies. */ }
+  updateMusicButton();
   const currentSave = store?.inspect();
   setMusicSettings(currentSave && 'save' in currentSave ? currentSave.save.settings.music : 70, quiet);
-  if (!quiet) resumeMusic();
+  if (!quiet) resumeMusic(true);
 }
-element('music-toggle').addEventListener('click', toggleMusic);
+musicToggle.addEventListener('click', toggleMusic);

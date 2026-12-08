@@ -39,10 +39,10 @@ test('original house art leads to walkable interiors and activities return to th
 test('routed walking goes around colliders and reaches every named destination', async ({ page }) => {
   await page.goto('/');
   expect(await page.evaluate(async () => {
-    const { townMaps, colliders } = await import('/src/adventure/world-layout.ts');
+    const { townMaps, chapterMaps, colliders } = await import('/src/adventure/world-layout.ts');
     const { navigation, gap } = await import('/src/adventure/world-navigation.ts');
     const failures = [];
-    for (const map of Object.values(townMaps)) {
+    for (const map of Object.values({ ...townMaps, ...chapterMaps })) {
       const walk = navigation(map.bounds, colliders(map));
       const points = [map.start, ...map.nodes];
       for (const start of points) {

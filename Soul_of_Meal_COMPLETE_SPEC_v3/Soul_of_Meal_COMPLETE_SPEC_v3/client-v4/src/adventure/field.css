@@ -421,6 +421,7 @@ button:has(.action-cooldown:not(:empty)) .action-icon { opacity: .33; }
   #arena-help { display: none; }
   .world-shell .joystick { width: 94px; }
   .field-toolbar button, #world-spots button { padding-inline: .4rem; }
+  .field-toolbar button[data-display] { padding-inline: 0; width: 36px; }
 }
 @media (orientation: landscape) and (max-height: 485px) {
   .field-shell { --fx: max(8px, env(safe-area-inset-left)); --fr: max(8px, env(safe-area-inset-right)); --fb: max(8px, env(safe-area-inset-bottom)); --ft: max(5px, env(safe-area-inset-top)); }

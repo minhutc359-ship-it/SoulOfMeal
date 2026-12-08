@@ -1,11 +1,13 @@
+import { offlineControls } from '../core/offline.ts';
+import { displayButton } from '../core/display.ts';
 import { FixedClock } from '../core/clock.ts';
 import { sceneEffects } from '../fx/scene.js';
 import type { SaveStore } from '../core/save.ts';
-import { drawSprite, imageAsset, loadSprites, portraits, storyArt } from './art.ts';
+import { drawSprite, imageAsset, loadSprites, portraits } from './art.ts';
 import { direction } from './combat.ts';
 import type { Encounter, Point } from './content.ts';
 import { canvasPoint, movementControls, PAD } from './input.ts';
-import { advanceForestTrail, advanceQuest, cookMemory, forestTrailProgress, getSave, stage, storyAdvance, storyProgress, storyStep } from './progress.ts';
+import { advanceCalderaDelivery, advanceForestTrail, advanceQuest, cookMemory, forestTrailProgress, getSave, stage, storyAdvance, storyProgress, storyStep } from './progress.ts';
 
 import type { TwilightChoice } from './progress.ts';
 import { CHAPTERS, isStoryRegion, STORY_REGIONS, STORY_STEPS } from './story-content.ts';
@@ -13,7 +15,7 @@ import type { StoryRegion } from './story-content.ts';
 import { currentStoryArea, mountStoryPuzzle, showJournal, storyMission } from './story-world.ts';
 import { FOREST_TRAIL, STORY_TRAILS } from './story-trail.ts';
 import type { TrailStep } from './story-trail.ts';
-import { colliders, fieldBounds, isRoom, townMaps, trailNodes, WORLD_HEIGHT, WORLD_WIDTH } from './world-layout.ts';
+import { chapterMaps, colliders, isRoom, townMaps, WORLD_HEIGHT, WORLD_WIDTH } from './world-layout.ts';
 import type { Activity, Landmark, Room } from './world-layout.ts';
 import { gap, navigation } from './world-navigation.ts';
 import { createCamera, drawMinimap, drawPin, drawProp, loadProps } from './world-view.ts';
@@ -30,22 +32,11 @@ const resolution = 2;
 
 export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area,
   onTransition: (next: Transition, position: Point) => void, onReturn: () => void,
-  music: { muted: () => boolean; toggle: () => void }, spawn?: Point, notice = '') {
+  music: { muted: () => boolean; toggle: () => void }, spawn?: Point, notice = '', resumeAtGoal = false) {
   const room = isRoom(initialArea);
   const transition = (next: Transition) => onTransition(next, position);
   const region = isStoryRegion(initialArea) ? initialArea : undefined;
-  const chapter = region ? CHAPTERS[region] : undefined;
-  const scene = chapter ? {
-    title: chapter.name, art: storyArt(chapter.scene), bounds: fieldBounds, props: [], obstacles: [], occlusion: [], start: { x: 85, y: 194 },
-    nodes: [
-      { ...chapter.points[0], id: 'guide', name: chapter.guide },
-      ...trailNodes(STORY_TRAILS[region!]),
-      { ...chapter.points[1], id: 'evidence', name: chapter.clue },
-      { ...chapter.points[2], id: 'mechanism', name: chapter.mechanism },
-      { ...chapter.points[3], id: 'gate', name: chapter.gate },
-      { x: 43, y: 227, id: 'return', name: 'Về làng' },
-    ],
-  } : townMaps[initialArea as keyof typeof townMaps];
+  const scene = region ? chapterMaps[region] : townMaps[initialArea as keyof typeof townMaps];
   const backdropUrl = scene.art;
   const walk = navigation(scene.bounds, colliders(scene));
   const controller = new AbortController();
@@ -76,11 +67,16 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
             <img src="${portraits.chr_bunbo_holinh}" alt="">
             <div><h2 id="world-title" tabindex="-1"></h2><p id="world-profile"></p></div>
           </div>
-          <button id="world-menu" type="button" aria-haspopup="dialog" aria-keyshortcuts="Escape"><span aria-hidden="true">☰</span> Menu</button>
+          <div class="world-tools">
+            ${displayButton()}
+            <button id="world-menu" type="button" aria-haspopup="dialog" aria-keyshortcuts="Escape"><span aria-hidden="true">☰</span> Menu</button>
+          </div>
         </header>
-        <div class="world-quest">
+        <div class="world-quest" data-expanded="false">
           <button id="world-journal" type="button" aria-label="Nhật ký"><span aria-hidden="true">◆</span><strong id="world-quest-title"></strong></button>
+          <button id="world-quest-toggle" type="button" aria-expanded="false" aria-controls="world-quest" aria-label="Chi tiết nhiệm vụ">⌄</button>
           <p id="world-quest"></p>
+          <p id="world-errand" hidden>Chuyến than cuối · Mang giỏ than đến đèn ngoài xưởng.</p>
           <button id="world-go" type="button" aria-label="Đi tới mục tiêu" disabled>Đi tới mục tiêu</button>
         </div>
         <button id="world-map" class="world-map" type="button" aria-haspopup="dialog">
@@ -91,10 +87,12 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         <p id="world-emote" class="field-hint" role="status">Đang tải khu vực…</p>
       </div>
       <dialog id="world-atlas" class="story-dialog" aria-labelledby="world-atlas-title">
-        <h3 id="world-atlas-title"></h3>
+        <header class="world-atlas-header">
+          <h3 id="world-atlas-title"></h3>
+          <form method="dialog"><button class="secondary atlas-close" aria-label="Đóng bản đồ" autofocus>×</button></form>
+        </header>
         <canvas id="world-overview" width="${WORLD_WIDTH}" height="${WORLD_HEIGHT}" aria-hidden="true"></canvas>
         <div id="world-spots" aria-label="Địa điểm"></div>
-        <form method="dialog"><button class="secondary" autofocus>Đóng bản đồ</button></form>
       </dialog>
       <dialog id="world-pause" class="story-dialog" aria-labelledby="world-pause-title">
         <h3 id="world-pause-title">Tạm dừng</h3>
@@ -102,9 +100,11 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
           ${!room && initialArea !== 'village' ? '<button id="world-home" type="button">Về Làng Khởi Vị</button>' : ''}
           <button id="world-bag" type="button">Túi đồ</button>
           <button id="world-music" type="button">Tắt nhạc</button>
+          ${displayButton(true)}
           <button id="world-library" type="button">Thư viện hiệu ứng</button>
           <button id="world-back" type="button">Về màn hình chính</button>
         </div>
+        ${offlineControls()}
         <form method="dialog"><button autofocus>Tiếp tục chơi</button></form>
       </dialog>
       <dialog id="world-training" class="story-dialog" aria-labelledby="world-training-title">
@@ -148,10 +148,16 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   const ctx = canvas.getContext('2d', { alpha: false });
   const ambient = room ? undefined : ambience[initialArea];
   const worldFx = sceneEffects({ width: WORLD_WIDTH, height: WORLD_HEIGHT }, [
-    ...(ambient ? [ambient] : []), 'pickups/chest-open', 'ui/quest-complete', 'pickups/key-glint', 'nature/healing-bloom',
+    ...(ambient ? [ambient] : []), ...(region === 'caldera' ? ['fire/candle'] : []), 'pickups/chest-open', 'ui/quest-complete', 'pickups/key-glint', 'nature/healing-bloom',
   ], { reduced: reduce, signal });
   if (ambient) void worldFx?.ready.then(() => worldFx.play(ambient,
-    initialArea === 'village' ? { x: 203, y: 174 } : { x: 258, y: 106 }, { ambient: true, seed: 24 }));
+    initialArea === 'village' ? { x: 203, y: 174 } : initialArea === 'snow' ? { x: 250, y: 272 } : { x: 258, y: 106 }, { ambient: true, seed: 24 }));
+  const workshopLamp = scene.nodes.find(node => node.id === 'coal-lamp');
+  function lightWorkshop() {
+    if (workshopLamp) worldFx?.play('fire/candle', { x: workshopLamp.x, y: workshopLamp.y - 14 },
+      { ambient: true, id: 'workshop-lamp', seed: 13 });
+  }
+  if (region === 'caldera' && getSave(saves).quest.v4CalderaDelivery === 'complete') lightWorkshop();
   const dialog = get<HTMLDialogElement>('world-dialog');
   const interact = get<HTMLButtonElement>('world-interact');
   const prompt = get('world-emote');
@@ -178,6 +184,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     const current = stage(saved);
     memoryOpened = initialArea === 'village' && current !== 'new' && current !== 'briefed';
     const mission = region ? storyMission(saved, region) : undefined;
+    get('world-errand').hidden = region !== 'caldera' || saved.quest.v4CalderaDelivery !== 'carrying';
     get('world-profile').textContent = `Cấp ${saved.profile.level}  ·  ${new Intl.NumberFormat('vi-VN').format(saved.profile.gold)} vàng`;
     if (room) {
       target = 'door-out';
@@ -223,6 +230,16 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     }
   }
   objective();
+  if (resumeAtGoal && !spawn) {
+    const goal = visibleNodes.find(node => node.id === target);
+    if (goal) {
+      const nearby = [
+        { x: goal.x - 15, y: goal.y + 5 }, { x: goal.x + 15, y: goal.y + 5 },
+        { x: goal.x, y: goal.y + 15 }, { x: goal.x, y: goal.y - 15 },
+      ].find(walk.walkable);
+      if (nearby) position = nearby;
+    }
+  }
 
   function say(name: string, line: string, confirm = 'Tiếp tục', accept?: () => void,
     alternate?: { label: string; action: () => void }) {
@@ -289,6 +306,24 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     const data = CHAPTERS[id];
     const step = storyStep(getSave(saves), id);
     if (landmark.id === 'return') { transition({ area: 'village' }); return; }
+    if (id === 'caldera' && (landmark.id === 'coal-request' || landmark.id === 'coal-lamp')) {
+      const delivery = getSave(saves).quest.v4CalderaDelivery;
+      if (delivery === 'complete') {
+        say(landmark.name, 'Đèn ngoài xưởng vẫn sáng. Ai về muộn cũng nhìn thấy lối qua sân.');
+      } else if (landmark.id === 'coal-request') {
+        if (delivery === 'carrying') say('Thợ lò Tâm', 'Đem giỏ than đến ngọn đèn cạnh bàn ngoài xưởng.');
+        else say('Thợ lò Tâm', 'Đèn ngoài xưởng sắp tắt. Chuyến than cuối cùng vẫn để ở đây cho người gác ca đêm. Mang giúp tôi một giỏ nhé?',
+          'Nhận giỏ than', () => void record(() => advanceCalderaDelivery(saves, 'carrying')));
+      } else if (delivery === 'carrying') {
+        say('Đèn ngoài xưởng', 'Người gác đặt giỏ than dưới đèn rồi khơi bấc. Ánh lửa trải ra tới tận lối xuống dốc.',
+          'Tiếp than cho đèn', () => void record(() => advanceCalderaDelivery(saves, 'complete'),
+            () => {
+              lightWorkshop();
+              prompt.textContent = 'Hoàn thành Chuyến than cuối. Nhận 12 vàng.';
+            }));
+      } else say('Đèn ngoài xưởng', 'Than trong đèn đã nguội. Thợ lò Tâm ở đầu sân có thể còn một giỏ.');
+      return;
+    }
     if (landmark.id === 'guide' && step === 'meet') {
       const twilight = getSave(saves).quest.v4TwilightChoice;
       const prelude = id === 'ruins' && twilight ? [{
@@ -448,6 +483,8 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   get('world-map').addEventListener('click', () => {
     clear();
     atlas.showModal();
+    atlas.scrollTop = 0;
+    spots.scrollTop = 0;
   }, { signal });
   overview.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !ready || busy) return;
@@ -484,6 +521,12 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   host.querySelector('#world-home')?.addEventListener('click', () => transition({ area: 'village' }), { signal });
   for (const modal of [pause, training, atlas]) modal.addEventListener('close', () => {
     if (!hasModal()) canvas.focus();
+  }, { signal });
+  get('world-quest-toggle').addEventListener('click', event => {
+    const button = event.currentTarget as HTMLButtonElement;
+    const expanded = button.getAttribute('aria-expanded') !== 'true';
+    button.setAttribute('aria-expanded', String(expanded));
+    button.closest<HTMLElement>('.world-quest')!.dataset.expanded = String(expanded);
   }, { signal });
   get('world-journal').addEventListener('click', () => {
     clear();
@@ -548,9 +591,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     }
   }
 
-  const guideActor = chapter?.guideArt && chapter.guideArt !== 'lilia' ? chapter.guideArt : 'npc_lilia';
-  const actorId = (node: Landmark) => node.id === 'guide' ? guideActor : node.actor;
-  const actors = scene.nodes.flatMap(node => actorId(node) ?? []);
+  const actors = scene.nodes.flatMap(node => node.actor ? [node.actor] : []);
   void Promise.all([imageAsset(backdropUrl), loadSprites(['travel', ...actors]), loadProps(scene.props)])
     .then(([backdrop, sprites, props]) => {
       if (signal.aborted || !ctx) return;
@@ -569,10 +610,6 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         const paint = ctx!;
         paint.imageSmoothingEnabled = true;
         paint.drawImage(backdrop, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-        if (region === 'snow') {
-          paint.fillStyle = '#4a9ac540';
-          paint.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
-        }
         paint.fillStyle = shade;
         paint.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
         if (!hasModal()) worldFx?.tick(delta / 1000);
@@ -581,7 +618,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
           .filter(prop => !prop.appearsAt || visibleNodes.some(node => node.id === prop.appearsAt))
           .map(prop => ({ depth: prop.y, draw: () => drawProp(paint, prop, memoryOpened) }));
         for (const node of visibleNodes) {
-          const actor = actorId(node);
+          const actor = node.actor;
           if (actor) layers.push({ depth: node.y, draw: () => {
             paint.imageSmoothingEnabled = false;
             drawSprite(paint, sprites.get(actor)!, 'idle', reduce ? 0 : tick, node.x, node.y, 1, 49);

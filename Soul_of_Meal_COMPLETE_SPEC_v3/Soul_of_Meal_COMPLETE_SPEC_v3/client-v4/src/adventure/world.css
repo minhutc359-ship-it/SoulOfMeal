@@ -54,7 +54,7 @@
   font-size: .72rem;
   font-variant-numeric: tabular-nums;
 }
-#world-menu, .world-map {
+#world-menu, .world-map, .world-tools [data-display] {
   border: 1px solid var(--hud-line);
   border-radius: 5px;
   color: var(--hud-ink);
@@ -69,6 +69,7 @@
   font-size: .76rem;
   pointer-events: auto;
 }
+.world-tools { display: flex; align-items: center; gap: .35rem; pointer-events: auto; }
 #world-menu span { color: var(--hud-gold); font-size: .99rem; }
 .world-quest {
   position: absolute;
@@ -92,7 +93,7 @@
 }
 #world-journal strong { font-size: .86rem; font-family: Georgia, serif; }
 #world-journal span { font-size: .7rem; }
-#world-quest { margin: .03rem 0 0; font-size: .74rem; line-height: 1.35; color: var(--hud-ink); }
+#world-quest, #world-errand { margin: .03rem 0 0; font-size: .74rem; line-height: 1.35; color: var(--hud-ink); }
 #world-go { display: inline-flex; min-height: 40px; font-size: .72rem; }
 #world-go::after { content: '›'; font-size: 1.1em; }
 .world-map {
@@ -158,7 +159,14 @@
   margin: .75rem 0;
 }
 .world-pause-options button { font-size: .86rem; }
-#world-atlas form, #world-pause form, #world-training form { display: flex; justify-content: end; }
+#world-pause form, #world-training form { display: flex; justify-content: end; }
+#world-atlas[open] { display: flex; flex-direction: column; overflow: hidden; }
+.world-atlas-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex: none; }
+.world-atlas-header .atlas-close { width: 44px; padding: 0; font-size: 1.25rem; }
+#world-overview { flex: none; align-self: center; width: min(100%, 66dvh); }
+#world-spots { overflow-y: auto; margin-bottom: 0; padding: .13rem; }
+#world-spots button { min-width: 0; }
+#world-quest-toggle { display: none; }
 
 @media (pointer: coarse) { #world-interact kbd { display: none; } }
 @media (max-width: 450px) {
@@ -169,7 +177,27 @@
 }
 @media (orientation: landscape) and (max-height: 485px) {
   .world-map { width: 105px; }
-  .world-quest { max-width: 200px; }
+  .world-quest {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: .35rem;
+    max-width: 200px;
+    padding-block: 0;
+  }
+  #world-go, #world-quest, #world-errand { grid-column: 1 / -1; }
+  #world-go { min-height: 30px; justify-self: start; }
+  #world-quest-toggle {
+    display: block;
+    min-height: 36px;
+    min-width: 36px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--hud-gold);
+  }
+  #world-quest-toggle[aria-expanded='true'] { transform: rotate(180deg); }
+  .world-quest[data-expanded='false'] :is(#world-quest, #world-errand) { visibility: hidden; position: absolute; }
   .world-shell .joystick, #world-interact { bottom: var(--fb); }
   #world-interact { width: 72px; min-height: 72px; }
 }

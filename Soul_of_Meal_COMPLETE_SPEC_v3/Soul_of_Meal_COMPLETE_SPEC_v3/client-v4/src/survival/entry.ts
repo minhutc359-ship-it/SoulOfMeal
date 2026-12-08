@@ -1,3 +1,4 @@
+import { displayButton } from '../core/display.ts';
 import { FixedClock, localDay } from '../core/clock.ts';
 import type { Save, SaveStore } from '../core/save.ts';
 import { artwork, portraits } from '../adventure/art.ts';
@@ -74,6 +75,7 @@ export function mountSurvival(host: HTMLElement, saves: SaveStore, onExit: (save
       <header class="field-top">
         <h2 id="survival-title" tabindex="-1">Sinh tồn</h2>
         <div class="field-toolbar">
+          ${displayButton()}
           <button id="survival-audio" type="button" aria-pressed="false" hidden>Tắt âm</button>
           <button id="survival-pause" type="button" aria-pressed="false" hidden>Tạm dừng</button>
           <button id="survival-back" type="button">Quay lại</button>

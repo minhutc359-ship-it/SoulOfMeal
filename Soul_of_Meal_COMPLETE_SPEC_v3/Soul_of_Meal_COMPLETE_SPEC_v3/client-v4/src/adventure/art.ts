@@ -41,6 +41,7 @@ import defeat from '../../../client/assets/original/ui/battle-defeat.webp';
 import forgeAtlas from '../../../client/assets/original/atlases/boss_bep_truong.json';
 import forgeUrl from '../../../client/assets/original/atlases/boss_bep_truong.webp';
 import calderaArt from '../../../client/assets/original/scenes/caldera.webp';
+import snowArt from './scenes/snow.webp';
 import harborArt from '../../../client/assets/original/scenes/harbor.webp';
 import stormArt from '../../../client/assets/original/scenes/chess_court.webp';
 import eclipseArt from '../../../client/assets/original/scenes/sanctum.webp';
@@ -102,7 +103,7 @@ for (const spirit of ROSTER) {
 }
 const storyScenes: Record<string, string> = {
   home: homeArt, title: titleArt, village: villageUrl, caldera: calderaArt, harbor: harborArt,
-  snow: forestUrl, storm: stormArt, eclipse: eclipseArt, ruins: ruinsArt,
+  snow: snowArt, storm: stormArt, eclipse: eclipseArt, ruins: ruinsArt,
 };
 export function storyArt(scene: string) { return storyScenes[scene] ?? villageUrl; }
 
@@ -122,7 +123,7 @@ const encounterMobs = {
 export function arenaAppearance(encounter: Encounter, challenge?: Challenge) {
   if (isStoryRegion(encounter)) {
     const chapter = CHAPTERS[encounter];
-    return { art: storyArt(chapter.scene), tint: encounter === 'snow', bossSprite: chapter.boss.art, mobs: encounterMobs[encounter] };
+    return { art: storyArt(chapter.scene), tint: false, bossSprite: chapter.boss.art, mobs: encounterMobs[encounter] };
   }
   const kit = challenge ? CHALLENGE_BOSSES[challenge.boss] : undefined;
   return { art: encounter === 'forest' || kit?.arena === 'forest' ? forestUrl : arenaUrl,

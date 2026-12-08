@@ -1,5 +1,7 @@
 import villageGeometry from '../../../examples/maps/village.json';
 import forestGeometry from '../../../examples/maps/forest.json';
+import calderaGeometry from '../../../examples/maps/caldera.json';
+import sanctumGeometry from '../../../examples/maps/sanctum.json';
 import harborGeometry from '../../../examples/maps/harbor.json';
 import harbor from '../../../client/assets/original/scenes/harbor.webp';
 import guildInterior from '../../../client/assets/original/scenes/village_guild.webp';
@@ -13,9 +15,15 @@ import portal from '../../../client/assets/original/props/portal.webp';
 import table from '../../../client/assets/original/props/table.webp';
 import chest from '../../../client/assets/original/props/chest_closed.webp';
 import openChest from '../../../client/assets/original/props/chest_open.webp';
-import { artwork } from './art.ts';
+import forge from '../../../client/assets/original/props/boss_stove.webp';
+import cauldron from '../../../client/assets/original/props/hollow_cauldron.webp';
+import conch from '../../../client/assets/original/props/tidal_conch.webp';
+import seal from '../../../client/assets/original/props/empty_bowl_seal.webp';
+import { artwork, storyArt } from './art.ts';
+import { CHAPTERS } from './story-content.ts';
+import type { StoryRegion } from './story-content.ts';
 import type { Point } from './content.ts';
-import { FOREST_TRAIL } from './story-trail.ts';
+import { FOREST_TRAIL, STORY_TRAILS } from './story-trail.ts';
 import type { Obstacle, WalkBounds } from './world-navigation.ts';
 
 export const WORLD_WIDTH = 480;
@@ -27,11 +35,11 @@ export type Activity = 'spirits' | 'summon' | 'garden' | 'kitchen' | 'fishing' |
 export type Landmark = Point & { id: string; name: string; sign?: true; actor?: string };
 export type Prop = Point & { url: string; width: number; opened?: string; appearsAt?: string; footprint?: Obstacle };
 type Occluder = { depth: number; points: number[][] };
-type Map = {
+type WorldMap = {
   title: string; art: string; start: Point; bounds: WalkBounds; nodes: Landmark[];
   props: Prop[]; obstacles: Obstacle[]; occlusion?: Occluder[];
 };
-type Geometry = typeof villageGeometry | typeof forestGeometry | typeof harborGeometry;
+type Geometry = typeof villageGeometry | typeof forestGeometry | typeof harborGeometry | typeof calderaGeometry | typeof sanctumGeometry;
 function collision(geometry: Geometry) {
   return {
     obstacles: geometry.collision.obstacles.map((shape): Obstacle =>
@@ -47,7 +55,7 @@ export const trailNodes = (trail: typeof FOREST_TRAIL): Landmark[] => (['search'
   id, name: trail[id].title, x: trail[id].x, y: trail[id].y,
 }));
 
-export const townMaps: Record<'village' | 'forest' | Room, Map> = {
+export const townMaps: Record<'village' | 'forest' | Room, WorldMap> = {
   village: {
     title: 'Làng Khởi Vị', art: artwork.village, start: { x: 109, y: 219 },
     bounds: { left: 24, top: 50, right: 456, bottom: 245 },
@@ -116,7 +124,7 @@ export const townMaps: Record<'village' | 'forest' | Room, Map> = {
   ]),
 };
 
-function room(title: string, art: string, nodes: Landmark[]): Map {
+function room(title: string, art: string, nodes: Landmark[]): WorldMap {
   return {
     title, art, start: { x: 240, y: 224 }, bounds: { left: 39, top: 126, right: 441, bottom: 250 },
     nodes: [...nodes, { id: 'door-out', name: 'Ra ngoài', x: 240, y: 250 }],
@@ -132,4 +140,81 @@ export function isRoom(area: string): area is Room {
 
 export function colliders(map: { obstacles: Obstacle[]; props: Prop[] }) {
   return [...map.obstacles, ...map.props.flatMap(prop => prop.footprint ? [prop.footprint] : [])];
+}
+
+
+export const chapterMaps: Record<StoryRegion, WorldMap> = {
+  caldera: chapterMap('caldera', {
+    ...collision(calderaGeometry),
+    start: { x: 73, y: 185 },
+    props: [
+      { url: table, x: 162, y: 191, width: 48, footprint: { type: 'rect', x: 144, y: 177, width: 36, height: 14 } },
+      { url: chest, x: 271, y: 112, width: 29, footprint: { type: 'rect', x: 261, y: 105, width: 20, height: 7 } },
+      { url: forge, x: 315, y: 143, width: 37, footprint: { type: 'rect', x: 303, y: 132, width: 24, height: 11 } },
+      { url: cauldron, x: 419, y: 180, width: 43, footprint: { type: 'rect', x: 404, y: 167, width: 30, height: 13 } },
+      { url: chest, x: 95, y: 142, width: 35 },
+      { url: table, x: 375, y: 222, width: 36 },
+    ],
+  }, { x: 71, y: 225 }, [
+    { id: 'coal-request', name: 'Thợ lò Tâm', x: 95, y: 156, sign: true, actor: 'chr_som_009' },
+    { id: 'coal-lamp', name: 'Đèn ngoài xưởng', x: 375, y: 233, sign: true },
+  ]),
+  river: chapterMap('river', {
+    ...collision(harborGeometry),
+    props: [
+      { url: table, x: 197, y: 196, width: 43, footprint: { type: 'rect', x: 182, y: 181, width: 30, height: 15 } },
+      { url: conch, x: 417, y: 158, width: 36 },
+    ],
+  }, { x: 63, y: 224 }),
+  snow: chapterMap('snow', {
+    obstacles: [
+      { type: 'rect', x: 100, y: 76, width: 272, height: 28 },
+      { type: 'rect', x: 28, y: 121, width: 28, height: 25 },
+    ],
+    props: [
+      { url: chest, x: 318, y: 205, width: 28, footprint: { type: 'rect', x: 310, y: 198, width: 16, height: 7 } },
+      { url: seal, x: 418, y: 129, width: 30 },
+    ],
+  }),
+  storm: chapterMap('storm', {
+    props: [
+      { url: seal, x: 313, y: 136, width: 35 },
+      { url: table, x: 267, y: 168, width: 41, footprint: { type: 'rect', x: 252, y: 153, width: 30, height: 15 } },
+      { url: portal, x: 414, y: 190, width: 39 },
+    ],
+  }),
+  eclipse: chapterMap('eclipse', {
+    ...collision(sanctumGeometry),
+    props: [
+      { url: seal, x: 320, y: 143, width: 37, footprint: { type: 'rect', x: 309, y: 136, width: 22, height: 7 } },
+      { url: chest, x: 189, y: 224, width: 26 },
+    ],
+  }, { x: 68, y: 224 }),
+  ruins: chapterMap('ruins', {
+    props: [
+      { url: cauldron, x: 416, y: 174, width: 44 },
+      { url: seal, x: 309, y: 151, width: 38 },
+      { url: table, x: 181, y: 193, width: 50, footprint: { type: 'rect', x: 162, y: 177, width: 38, height: 16 } },
+    ],
+  }),
+};
+
+function chapterMap(region: StoryRegion,
+  layers: Partial<Pick<WorldMap, 'start' | 'props' | 'obstacles' | 'occlusion'>>,
+  exit: Point = { x: 43, y: 227 }, extra: Landmark[] = []): WorldMap {
+  const chapter = CHAPTERS[region];
+  const actor = chapter.guideArt === 'lilia' ? 'npc_lilia' : chapter.guideArt;
+  return {
+    title: chapter.name, art: storyArt(chapter.scene), bounds: fieldBounds,
+    start: { x: 85, y: 194 }, props: [], obstacles: [], ...layers,
+    nodes: [
+      { ...chapter.points[0], id: 'guide', name: chapter.guide, actor },
+      ...trailNodes(STORY_TRAILS[region]),
+      { ...chapter.points[1], id: 'evidence', name: chapter.clue },
+      { ...chapter.points[2], id: 'mechanism', name: chapter.mechanism, sign: true },
+      { ...chapter.points[3], id: 'gate', name: chapter.gate, sign: true },
+      { ...exit, id: 'return', name: 'Về làng', sign: true },
+      ...extra,
+    ],
+  };
 }

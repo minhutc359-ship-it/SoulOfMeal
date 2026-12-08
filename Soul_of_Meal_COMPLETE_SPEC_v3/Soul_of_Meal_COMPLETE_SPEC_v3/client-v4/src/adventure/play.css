@@ -14,7 +14,7 @@
 }
 .play-header { display: flex; justify-content: space-between; gap: .8rem; align-items: start; }
 .play-header h2 { margin: .34rem 0 .5rem; font-size: clamp(1.55rem, 5vw, 2.55rem); }
-.adventure canvas {
+.adventure canvas:not(.scene-fx) {
   display: block;
   width: min(100%, 103.1svh);
   height: auto;

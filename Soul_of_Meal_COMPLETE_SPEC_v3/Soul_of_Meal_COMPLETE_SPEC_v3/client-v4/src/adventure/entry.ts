@@ -2,7 +2,7 @@ import type { SaveStore } from '../core/save.ts';
 import { musicScene } from '../core/music.ts';
 import { openArena } from './arena.ts';
 import type { Encounter, Point } from './content.ts';
-import { getSave, stage } from './progress.ts';
+import { forestTrailProgress, getSave, stage } from './progress.ts';
 import { openWorld } from './world.ts';
 import type { Area } from './world.ts';
 import { currentStoryArea } from './story-world.ts';
@@ -27,7 +27,14 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, onExit: () =
     window.scrollTo(0, 0);
   };
 
-  function walk(area: Area, spawn?: Point) {
+  function walk(area: Area, spawn?: Point, resumeAtGoal = false) {
+    if ((area === 'forest' || area === 'village') && stage(getSave(saves)) === 'ready') {
+      void saves.transact(save => {
+        if (stage(save) !== 'ready' || save.quest.v4ForestArea === area) return { changed: false, value: null };
+        save.quest.v4ForestArea = area;
+        return { changed: true, value: null };
+      }).catch(() => {});
+    }
     musicScene(area === 'village' || isRoom(area) ? 'village' : 'forest');
     replace(() => openWorld(host, saves, area, (next, position) => {
       if (loading) return;
@@ -40,7 +47,7 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, onExit: () =
       } else if ('encounter' in next) challenge(next.encounter, () => walk(area, position));
       else if ('activity' in next) void visit(next.activity, () => walk(area, position));
       else cinematic(next.cinematic, next.destination, false, position);
-    }, onExit, music, spawn, notice));
+    }, onExit, music, spawn, notice, resumeAtGoal));
     notice = '';
   }
 
@@ -88,7 +95,13 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, onExit: () =
 
   const save = getSave(saves);
   if (stage(save) === 'new' && save.quest.v4OpeningSeen !== true && !save.legacyArchive) cinematic('opening', 'village', true);
-  else walk(currentStoryArea(save) ?? 'village');
+  else {
+    const resumeForest = stage(save) === 'ready' && (
+      save.quest.v4ForestArea === 'forest' || (save.quest.v4ForestArea !== 'village' && forestTrailProgress(save) > 0)
+    );
+    const chapter = currentStoryArea(save);
+    walk(chapter ?? (resumeForest ? 'forest' : 'village'), undefined, Boolean(chapter || resumeForest));
+  }
   return () => {
     active = false;
     dispose?.();

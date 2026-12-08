@@ -19,6 +19,10 @@ test('festival practice supports defense placement and pinball on desktop and mo
   else await upgrade.click();
   await expect(page.getByRole('button', { name: /Làn 1, ô 1, Phở cấp 2/ })).toBeVisible();
   const effects = page.locator('.defense-board canvas.scene-fx');
+  await expect(effects).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const grid = await page.locator('#defense-grid').boundingBox();
+  const lastTile = await page.locator('.defense-tile').last().boundingBox();
+  expect(lastTile.x + lastTile.width).toBeLessThanOrEqual(grid.x + grid.width + 1);
   await expect.poll(() => effects.evaluate(canvas => (
     canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 85)
   )), { intervals: [25, 50, 100] }).toBe(true);

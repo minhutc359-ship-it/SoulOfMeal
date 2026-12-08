@@ -1,3 +1,4 @@
+import { displayButton } from '../core/display.ts';
 import { musicScene } from '../core/music.ts';
 import { takeCombatLoadout } from '../village/loadout.ts';
 import { FixedClock } from '../core/clock.ts';
@@ -121,6 +122,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
       <header class="field-top">
         <h2 id="arena-title" tabindex="-1"></h2>
         <div class="field-toolbar">
+          ${displayButton()}
           <button id="arena-audio" type="button" aria-pressed="false" hidden>Tắt âm</button>
           <button id="arena-pause" type="button" aria-pressed="false" hidden>Tạm dừng</button>
           <button id="arena-back" type="button">Quay lại</button>
