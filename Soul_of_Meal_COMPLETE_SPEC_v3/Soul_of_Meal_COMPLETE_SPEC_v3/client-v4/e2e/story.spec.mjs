@@ -178,6 +178,10 @@ test('the boss panel leaves party vitals readable at phone widths', async ({ pag
     const boss = await page.locator('#arena-boss').boundingBox();
     expect(boss.x >= vitals.x + vitals.width || boss.y >= vitals.y + vitals.height).toBe(true);
     expect(boss.x + boss.width).toBeLessThanOrEqual(viewport.width);
+    for (const button of await page.locator('.arena-shell .field-toolbar button:visible').all()) {
+      const box = await button.boundingBox();
+      expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
   }
   await page.setViewportSize({ width: 320, height: 568 });

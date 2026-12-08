@@ -435,6 +435,14 @@ button:has(.action-cooldown:not(:empty)) .action-icon { opacity: .33; }
 }
 
 @media (orientation: portrait) and (max-width: 360px) {
+  .arena-shell .field-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .25rem;
+  }
+  .arena-shell .field-top h2 { overflow-wrap: anywhere; }
+  .arena-shell .field-toolbar { gap: .18rem; }
+  .arena-shell .field-toolbar button { padding-inline: .28rem; font-size: .71rem; }
   .fighter-card { padding-inline: .25rem; gap: .28rem; }
   #fighter-portrait { width: 34px; height: 34px; }
   .fighter-readout { min-width: 0; }
