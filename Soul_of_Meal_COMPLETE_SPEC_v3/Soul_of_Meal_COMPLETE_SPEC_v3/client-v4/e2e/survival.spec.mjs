@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
+import { leaveOpening, openTraining } from './world-steps.mjs';
 
-const mode = page => page.getByRole('button', { name: 'Sinh tồn', exact: true }).click();
+const mode = page => openTraining(page, 'Sinh tồn');
 
 test('survival uses the field controls and freezes the timer for an XP upgrade', async ({ page }, info) => {
   const errors = [];
@@ -15,6 +16,7 @@ test('survival uses the field controls and freezes the timer for an XP upgrade',
   await page.clock.install();
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+  await leaveOpening(page);
   await mode(page);
   await expect(page.getByRole('button', { name: 'Chơi có thưởng' })).toBeDisabled();
   await page.getByLabel('Vị Linh', { exact: true }).selectOption('chr_pho_lamvu');

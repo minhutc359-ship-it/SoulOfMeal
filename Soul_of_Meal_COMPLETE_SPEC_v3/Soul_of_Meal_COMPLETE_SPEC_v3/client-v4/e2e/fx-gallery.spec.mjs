@@ -1,10 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { leaveOpening } from './world-steps.mjs';
 
 test('the player can find and play a repo animation in the full catalog', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+  await leaveOpening(page);
+  await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('button', { name: 'Thư viện hiệu ứng' }).click();
   const gallery = page.getByRole('dialog', { name: 'Thư viện hiệu ứng' });
   await expect(gallery.getByRole('status')).toHaveText('244/244 hiệu ứng');
@@ -18,6 +21,6 @@ test('the player can find and play a repo animation in the full catalog', async 
   await page.screenshot({ path: info.outputPath('repo-animation-gallery.png') });
   await gallery.getByRole('button', { name: 'Đóng thư viện' }).click();
   await expect(gallery).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Thư viện hiệu ứng' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Menu', exact: true })).toBeFocused();
   expect(errors).toEqual([]);
 });

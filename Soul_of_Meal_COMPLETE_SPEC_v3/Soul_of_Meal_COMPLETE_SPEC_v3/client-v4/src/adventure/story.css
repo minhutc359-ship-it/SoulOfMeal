@@ -1,23 +1,3 @@
-.world-quest {
-  max-width: min(310px, calc(100% - var(--fx) - var(--fr)));
-  padding: .55rem .65rem;
-}
-.world-quest #world-go {
-  min-height: 44px;
-  margin-top: .34rem;
-  padding: .2rem .55rem;
-  color: #ffe9bc;
-  background: #2b3d30;
-  border-color: #e7c18485;
-  font-size: .69rem;
-  pointer-events: auto;
-}
-.world-map {
-  position: absolute;
-  bottom: var(--fb);
-  right: var(--fr);
-}
-.world-map > summary,
 #world-puzzle summary {
   display: grid;
   align-content: center;
@@ -26,31 +6,6 @@
   cursor: pointer;
   color: #fbe7bf;
 }
-.world-map > summary {
-  text-align: center;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: #1b2b22f5;
-  font-size: .78rem;
-}
-.world-map[open] > summary { border-color: #fce0a0; }
-.world-map #world-spots {
-  position: absolute;
-  inset: auto 0 calc(100% + .36rem) auto;
-  width: min(88vw, 294px);
-  justify-content: flex-start;
-  padding: .48rem;
-  background: #142219fa;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  box-shadow: 0 5px 18px #0b110aac;
-}
-.world-map #world-spots button { flex: 1 1 40%; }
-.world-shell .joystick { bottom: calc(var(--fb) + 10px); }
-.world-shell #world-interact { bottom: calc(var(--fb) + 53px); }
-.world-shell #world-emote { bottom: calc(var(--fb) + 5px); max-width: calc(100% - 250px); }
-.world-shell #world-interact:disabled { opacity: .55; }
-.world-shell .world-map { z-index: 3; }
 .story-dialog, #world-dialog {
   max-height: calc(100dvh - 1.3rem);
   padding: clamp(.8rem, 4vw, 1.35rem);
@@ -136,11 +91,3 @@
 .cutscene-line strong { color: #f3cc83; font-size: .89rem; }
 .cutscene-line p { margin: .35rem 0 .2rem; }
 .cutscene-copy .actions { margin-top: .8rem; }
-@media (orientation: portrait) {
-  .world-shell .field-canvas { top: clamp(178px, 31dvh, 250px); }
-  .world-shell #world-emote { bottom: calc(var(--fb) + 112px); left: auto; right: var(--fr); transform: none; max-width: 47%; }
-}
-@media (orientation: landscape) and (max-height: 485px) {
-  .world-quest { max-width: min(260px, 49%); padding: .35rem .5rem; }
-  .world-quest #world-go { margin-top: .15rem; }
-}

@@ -1,23 +1,15 @@
 import { test, expect } from '@playwright/test';
 
-async function interact(page, landmark) {
-  await page.locator('#world-map summary').click();
-  await page.locator('#world-spots').getByRole('button', { name: landmark, exact: true }).click();
-  const button = page.locator('#world-interact');
-  await expect(button).toContainText(landmark);
-  await expect(button).toBeEnabled();
-  await button.click();
-}
+import { interact, leaveOpening } from './world-steps.mjs';
 
 test('village introduction unlocks the forest and a real fight', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
-  await page.getByRole('button', { name: 'Vào làng' }).click();
   await expect(page.getByRole('heading', { name: 'Đêm Thất Vị' })).toBeVisible();
-  await page.getByRole('button', { name: 'Bỏ qua mở đầu' }).click();
-  await expect(page.locator('#world-emote')).toContainText('Đi bộ bằng WASD');
+  await leaveOpening(page);
+  await expect(page.locator('#world-go')).toBeEnabled();
   await interact(page, 'Lilia');
   await page.getByRole('button', { name: 'Nhận nhiệm vụ' }).click();
   await expect(page.locator('#world-quest')).toContainText('rương ký ức');
@@ -48,7 +40,6 @@ test('village introduction unlocks the forest and a real fight', async ({ page }
   await expect(page.locator('#world-title')).toHaveText('Rừng Nguyên Liệu');
   await page.reload();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
-  await page.getByRole('button', { name: 'Vào làng' }).click();
   await expect(page.locator('#world-quest')).toContainText('Qua cổng làng');
   expect(errors).toEqual([]);
 });

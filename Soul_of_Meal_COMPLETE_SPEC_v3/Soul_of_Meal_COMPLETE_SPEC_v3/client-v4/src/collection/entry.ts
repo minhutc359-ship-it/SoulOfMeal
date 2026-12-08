@@ -29,7 +29,7 @@ export function mountCollection(host: HTMLElement, saves: SaveStore, initial: Ta
   host.innerHTML = `
     <section class="rpg-hall" aria-labelledby="hall-title">
       <header class="hall-header">
-        <button id="hall-back" type="button" class="secondary">Về làng</button>
+        <button id="hall-back" type="button" class="secondary">Quay lại</button>
         <h2 id="hall-title" tabindex="-1">Điện Vạn Vị</h2>
         <span id="hall-owned"></span>
       </header>

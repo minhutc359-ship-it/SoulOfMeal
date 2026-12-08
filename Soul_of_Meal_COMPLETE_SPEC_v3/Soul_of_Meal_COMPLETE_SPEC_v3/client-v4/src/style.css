@@ -18,9 +18,6 @@ body { margin: 0; }
     max(env(safe-area-inset-bottom), 1.25rem) max(env(safe-area-inset-left), 5vw);
   background: linear-gradient(90deg, #1b120cd6 0%, #21170c9c 40%, transparent 82%), var(--scene-art) 60% center / cover;
 }
-#game[data-scene='village'] {
-  --scene-art: url('../../client/assets/original/scenes/village.webp');
-}
 .panel, dialog {
   width: min(100%, 31rem);
   padding: clamp(1.25rem, 4vw, 2.75rem);
@@ -98,79 +95,13 @@ dd { margin: .2rem 0 0; font-size: 1.25rem; font-weight: 680; }
   box-shadow: inset 0 0 0 3px #fff0bf55, 0 4px 16px #1410088c;
   font: 700 1.04rem Georgia, serif;
 }
-#game[data-scene='village'] {
-  background-image: linear-gradient(90deg, #141c16f5 0%, #17261dc2 39%, #17251a26 81%), var(--scene-art);
-}
-#profile {
-  width: max-content;
-  max-width: 100%;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0;
-  padding: .5rem .15rem;
-  border-block: 1px solid #edc27c90;
-  background: #1b281fed;
-}
-#profile div {
-  min-width: 0;
-  border-radius: 0;
-  border-inline-end: 1px solid #c5b08666;
-  padding: .2rem clamp(.5rem, 2vw, 1.2rem);
-  background: none;
-  text-align: center;
-  white-space: nowrap;
-}
-#profile div:last-child { border: 0; }
-#profile dt { font-size: .77rem; }
-#profile dd { font: 700 1.12rem Georgia, serif; color: #ffe3a7; }
-#hub-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: .48rem;
-}
-#hub-actions button {
-  --menu-art: url('../../client/assets/original/scenes/village.webp');
-  min-height: 58px;
-  padding: .65rem .7rem;
-  border: 1px solid #ddb67c;
-  color: #fff1d3;
-  background: linear-gradient(90deg, #14241afc, #1b271cc8 50%, #18281c3d), var(--menu-art) center / cover;
-  text-align: left;
-  font: 700 clamp(.86rem, 2.5vw, 1.1rem) Georgia, serif;
-  text-shadow: 0 2px 4px #101b13;
-}
-#hub-actions #enter-village-life { --menu-art: url('../../client/assets/original/scenes/village_kitchen.webp'); }
-#hub-actions #enter-festival { --menu-art: url('../../client/assets/original/scenes/caldera.webp'); }
-#hub-actions #enter-practice { --menu-art: url('../../client/assets/original/scenes/arena.webp'); }
-#hub-actions #enter-boss {
-  --menu-art: url('../../client/assets/original/scenes/forest.webp');
-}
-#hub-actions #enter-survival { --menu-art: url('../../client/assets/original/scenes/sanctum.webp'); }
-#hub-actions #back-to-title {
-  min-height: 44px;
-  grid-column: 1 / -1;
-  color: #efdfbf;
-  background: #252f26c7;
-  border-color: #b39c707d;
-  font: 650 .82rem system-ui, sans-serif;
-}
 @media (max-width: 42rem) {
-  #game, #game[data-scene='village'] {
+  #game {
     background-image: linear-gradient(0deg, #141c16fc 4%, #17251cda 35%, #15231918 78%), var(--scene-art);
   }
   #game .panel { padding-block: 1rem .3rem; }
   #game h1 { font-size: clamp(2.55rem, 10vw, 4rem); }
 }
-
-#hub-actions #enter-village {
-  grid-column: 1 / -1;
-  display: grid;
-  gap: .2rem;
-  padding: .72rem .84rem;
-  background-image: linear-gradient(90deg, #172a19fc, #2639279c 54%, #18281c29), var(--menu-art);
-}
-#enter-village strong { font-size: clamp(1.16rem, 4.9vw, 1.65rem); color: #ffe9bc; }
-#enter-village span { font: 600 .75rem system-ui, sans-serif; color: #eeddb8; }
-#hub-actions button:not(#enter-village) { min-height: 46px; }
 
 .scene-fx {
   position: absolute;
@@ -184,17 +115,3 @@ dd { margin: .2rem 0 0; font-size: 1.25rem; font-weight: 680; }
 #game { position: relative; isolation: isolate; }
 #game .panel { position: relative; z-index: 1; }
 #music-toggle { position: absolute; z-index: 2; inset: max(env(safe-area-inset-top), .65rem) max(env(safe-area-inset-right), .75rem) auto auto; }
-#hub-lead {
-  position: absolute; z-index: -1; right: min(7vw, 8rem); inset-block: 0; width: min(56%, 43rem); height: 100%;
-  object-fit: cover; object-position: 50% 29%; opacity: .78;
-  mask-image: linear-gradient(90deg, transparent, #000 28%, #000 87%, transparent),
-    linear-gradient(180deg, transparent, #000 13%, #000 73%, transparent);
-  mask-composite: intersect;
-}
-#hub-actions #enter-collection { --menu-art: url('../../client/assets/original/scenes/village_guild.webp'); }
-#hub-actions #enter-summon { --menu-art: url('../../client/assets/original/scenes/gacha_banquet.webp'); }
-@media(max-width: 680px) {
-  #game[data-scene=village] { padding-top: max(4.3rem, env(safe-area-inset-top)); }
-  #hub-lead { right: 0; inset-block-start: 0; width: 100%; height: min(64svh, 32rem); opacity: .50; object-position: top; }
-  #game[data-scene=village] .panel { padding-bottom: .25rem; }
-}

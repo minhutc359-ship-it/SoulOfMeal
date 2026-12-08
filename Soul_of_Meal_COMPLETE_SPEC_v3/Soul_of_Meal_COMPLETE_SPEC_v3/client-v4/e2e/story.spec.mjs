@@ -19,7 +19,6 @@ async function resumeStory(page, progress, lead) {
 async function resume(page) {
   await page.reload();
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await page.getByRole('button', { name: /Hành trình/ }).click();
 }
 
 async function goal(page, name) {

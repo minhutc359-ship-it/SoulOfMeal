@@ -3,7 +3,7 @@ import { PixelFxBridge } from './bridge.js';
 import { loadHeroPreview } from './hero-preview.js';
 import './gallery.css';
 
-export function openFxGallery() {
+export function openFxGallery(onClose = () => {}) {
   const controller = new AbortController();
   const { signal } = controller;
   const dialog = document.createElement('dialog');
@@ -111,6 +111,7 @@ export function openFxGallery() {
     controller.abort();
     clear();
     dialog.remove();
+    onClose();
   }, { once: true });
   list();
   dialog.showModal();

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { leaveOpening, openTraining } from './world-steps.mjs';
 
 async function center(locator) {
   const { x, y, width, height } = await locator.boundingBox();
@@ -23,7 +24,8 @@ function playerX(radar) {
 test('arena captures a directional skill drag while movement is held', async ({ page }, info) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
-  await page.getByRole('button', { name: 'Luyện tập', exact: true }).click();
+  await leaveOpening(page);
+  await openTraining(page, 'Luyện tập');
   await page.getByRole('button', { name: 'Vào trận', exact: true }).click();
   const stick = page.locator('.joystick');
   const skill = page.getByRole('button', { name: 'Hỏa Đao Trảm' });

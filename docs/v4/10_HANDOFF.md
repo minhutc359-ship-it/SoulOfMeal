@@ -116,3 +116,10 @@ Never overwrite prior session evidence. If user changes direction, record new AD
 - GitHub compare confirms main at `d40d2b2` as the base. V4 builds the original character splash art alongside the remake, plays the original score, and uses main's Gacha rules with local V4 settlement.
 - The hub now shows the lead Vị Linh's original art. Điện Vạn Vị houses the collection, bestiary and summons. Twenty-four Vị Linh can enter V4 combat, and five regional bosses have original draft masters with runtime rig motion. The V4 workflow exports transparent sprite frames.
 - [RPG roster and playtest](18_RPG_ROSTER_AND_PLAYTEST.md) records the art pipeline, mode coverage, compatibility, and review gates.
+
+## Session 2026-12-08 — Playable village and exploration HUD
+
+- Starting or continuing a save opens the Adventure world. New players can skip the illustrated opening. Returning players keep their chapter checkpoint. The HUD shows the current objective, player position, destination map, movement and contextual interactions in the scene.
+- Làng Khởi Vị reconnects the three original buildings and their painted interiors. Hội quán leads to Vị Linh and Triệu hồi, Bếp làng leads to cooking and Quán Vạn Vị, and Tiệm nguyên liệu provides access to the garden and inventory. The village also connects to the fishing pier, festival, training and story travel. Returning from a venue restores the player's position at the entrance or counter.
+- Village, forest and dock reuse the original collision and foreground polygons. Individual props can add a foot-level collider. Movement and routed destinations use the same swept collision checks. Painted buildings, furniture, foliage and original sprites render by depth. Regional chapter arenas retain their existing layouts.
+- Art and animation come from the existing Soul of Meal assets and PixelFX catalog. The original score, splash art and summon rules remain in use. Review on physical devices and final art approval remain open.

@@ -18,7 +18,7 @@ export function mountArcade(host: HTMLElement, saves: SaveStore, onExit: (save: 
     host.innerHTML = `
       <section class="adventure arcade" aria-labelledby="festival-title">
         <header class="play-header"><h2 id="festival-title" tabindex="-1">Lễ hội Vạn Vị</h2>
-          <button class="secondary" id="festival-exit" type="button">Về hồ sơ</button></header>
+          <button class="secondary" id="festival-exit" type="button">Quay lại</button></header>
         <div class="festival-modes">
           <article><h3>Giữ cổng làng</h3><p>Đặt Vị Linh trên năm làn để chặn năm đợt quái.</p>
             <label>Độ khó <select id="defense-difficulty"><option value="normal">Thường</option>

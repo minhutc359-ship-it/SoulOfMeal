@@ -369,47 +369,6 @@ button:has(.action-cooldown:not(:empty)) .action-icon { opacity: .33; }
 .field-banner strong { font: 700 1.15rem Georgia, serif; }
 .field-banner span { color: #e3d3af; font-size: .82rem; }
 .field-stage[data-paused] .field-canvas, .field-stage[inert] .field-canvas { filter: brightness(.58); }
-.world-quest {
-  position: absolute;
-  top: calc(var(--ft) + 52px);
-  left: var(--fx);
-  max-width: min(310px, 80%);
-  padding: .52rem .7rem;
-  border: 1px solid var(--line);
-  border-left: 3px solid #ecc278;
-  background: #19271fea;
-  pointer-events: none;
-}
-.world-quest strong { font: 700 .87rem Georgia, serif; color: #ffd991; }
-.world-quest p { font-size: .73rem; line-height: 1.4; margin: .25rem 0 0; }
-.world-shell .joystick { bottom: calc(var(--fb) + 59px); }
-#world-spots {
-  position: absolute;
-  bottom: var(--fb);
-  left: var(--fx);
-  right: var(--fr);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px;
-}
-#world-interact {
-  position: absolute;
-  bottom: calc(var(--fb) + 62px);
-  right: var(--fr);
-  display: grid;
-  justify-items: center;
-  min-width: 100px;
-  padding: .42rem .6rem;
-  border: 1px solid #e7c682;
-  border-radius: 5px;
-  color: #ffebc1;
-  background: linear-gradient(160deg, #516748, #223129);
-  box-shadow: 0 3px 12px #13251798;
-}
-#world-interact:disabled { cursor: default; }
-#world-interact kbd { font-size: .65rem; }
-#world-emote { bottom: calc(var(--fb) + 50px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 52%; }
 #world-dialog { background: linear-gradient(135deg, #2e3d2e, #161f19); border-color: var(--line); }
 #world-dialog h3 { color: var(--gold); font: 700 1.5rem Georgia, serif; margin: 0; }
 
@@ -456,8 +415,6 @@ button:has(.action-cooldown:not(:empty)) .action-icon { opacity: .33; }
     max-width: 132px;
     flex-wrap: wrap;
   }
-  .world-shell .joystick, #world-interact { bottom: calc(var(--fb) + 133px); }
-  #world-emote { bottom: calc(var(--fb) + 94px); max-width: min(100% - 28px, 380px); }
 }
 @media (orientation: portrait) and (max-height: 660px) {
   .field-canvas { top: clamp(135px, 25dvh, 163px); }
@@ -469,8 +426,6 @@ button:has(.action-cooldown:not(:empty)) .action-icon { opacity: .33; }
   .field-shell { --fx: max(8px, env(safe-area-inset-left)); --fr: max(8px, env(safe-area-inset-right)); --fb: max(8px, env(safe-area-inset-bottom)); --ft: max(5px, env(safe-area-inset-top)); }
   .arena-hud, .arena-objective, .world-quest { top: calc(var(--ft) + 46px); }
   #arena-radar { width: 77px; }
-  .world-shell .joystick, #world-interact { bottom: calc(var(--fb) + 48px); }
-  #world-emote { bottom: calc(var(--fb) + 48px); }
 }
 @media (pointer: coarse) {
   #world-interact kbd, .action-key:not([data-skill]) { display: none; }

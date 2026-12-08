@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { leaveOpening } from './world-steps.mjs';
 
 test('keyboard or touch opens a fresh profile and continues after reload', async ({ page }, info) => {
   const pageErrors = [];
@@ -13,11 +14,13 @@ test('keyboard or touch opens a fresh profile and continues after reload', async
   } else {
     await start.tap();
   }
+  await leaveOpening(page);
+  await expect(page.locator('#world-go')).toBeEnabled();
   const hub = page.getByRole('heading', { name: 'Làng Khởi Vị' });
   await expect(hub).toBeFocused();
-  await expect(page.locator('#profile')).toContainText('120');
+  await expect(page.locator('#world-profile')).toContainText('120');
   expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-  await page.screenshot({ path: info.outputPath('hub.png') });
+  await page.screenshot({ path: info.outputPath('village.png') });
   await page.reload();
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
   await expect(hub).toBeVisible();
@@ -30,7 +33,7 @@ test('imports existing device save and preserves all original V3.2 bytes', async
   await page.evaluate(raw => localStorage.setItem('soul-of-meal.save.v2', raw), legacy);
   await page.reload();
   await page.getByRole('button', { name: 'Nhập hồ sơ V3.2' }).click();
-  await expect(page.locator('#profile')).toContainText('789');
+  await expect(page.locator('#world-profile')).toContainText('789');
   await expect(page.getByRole('status')).toContainText('Đã nhập hồ sơ');
   expect(await page.evaluate(() => localStorage.getItem('soul-of-meal.save.v2'))).toBe(legacy);
 });
@@ -45,5 +48,6 @@ test('damaged saves show export and require confirmation to create a replacement
   expect(await page.evaluate(() => localStorage.getItem('soul-of-meal.save.v3'))).toBe('{broken');
   await page.getByRole('button', { name: 'Tạo lại hồ sơ V4' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Tạo lại', exact: true }).click();
+  await leaveOpening(page);
   await expect(page.getByRole('heading', { name: 'Làng Khởi Vị' })).toBeVisible();
 });

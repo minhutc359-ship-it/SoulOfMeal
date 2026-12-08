@@ -40,7 +40,7 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
   const hero = node(section, 'header', '', 'village-cover');
   const top = node(hero, 'div', '', 'village-cover-actions');
   node(top, 'span', 'Sinh hoạt · Làng Khởi Vị', 'edition');
-  button(top, 'Về hồ sơ', () => { if (!working) onExit(getSave(saves)); }, false, true);
+  button(top, 'Quay lại', () => { if (!working) onExit(getSave(saves)); }, false, true);
   const cues = { plant: 'nature/healing-bloom', water: 'water/splash',
     harvest: 'pickups/collect-burst', service: 'ui/coin-collect' };
   const fxCanvas = fxOverlay(hero, 360, 120);

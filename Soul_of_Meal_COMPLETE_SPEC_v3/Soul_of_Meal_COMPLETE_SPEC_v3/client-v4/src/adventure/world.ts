@@ -1,7 +1,7 @@
 import { FixedClock } from '../core/clock.ts';
 import { sceneEffects } from '../fx/scene.js';
 import type { SaveStore } from '../core/save.ts';
-import { artwork, drawSprite, imageAsset, loadSprites, storyArt } from './art.ts';
+import { drawSprite, imageAsset, loadSprites, portraits, storyArt } from './art.ts';
 import { direction } from './combat.ts';
 import type { Encounter, Point } from './content.ts';
 import { canvasPoint, movementControls, PAD } from './input.ts';
@@ -13,63 +13,47 @@ import type { StoryRegion } from './story-content.ts';
 import { currentStoryArea, mountStoryPuzzle, showJournal, storyMission } from './story-world.ts';
 import { FOREST_TRAIL, STORY_TRAILS } from './story-trail.ts';
 import type { TrailStep } from './story-trail.ts';
+import { colliders, fieldBounds, isRoom, townMaps, trailNodes, WORLD_HEIGHT, WORLD_WIDTH } from './world-layout.ts';
+import type { Activity, Landmark, Room } from './world-layout.ts';
+import { gap, navigation } from './world-navigation.ts';
+import { createCamera, drawMinimap, drawPin, drawProp, loadProps } from './world-view.ts';
 
-export type Area = 'village' | 'forest' | StoryRegion;
-type Landmark = Point & { id: string; name: string; icon: string };
-type Transition = { area: Area } | { encounter: Encounter } | { cinematic: 'opening' | 'epilogue'; destination: Area };
+export type Area = 'village' | 'forest' | Room | StoryRegion;
+export type Transition = { area: Area } | { encounter: Encounter } | { activity: Activity }
+  | { cinematic: 'opening' | 'epilogue'; destination: Area };
 const ambience = {
   village: 'fire/campfire', forest: 'weather/fireflies', caldera: 'fire/brazier', river: 'water/fountain',
   snow: 'weather/snow', storm: 'lightning/spark-arc', eclipse: 'fire/spirit-flame', ruins: 'arcane/rune-circle',
 } as const;
 const trailSteps = ['search', 'help'] as const;
-const trailNodes = (trail: typeof FOREST_TRAIL): Landmark[] => trailSteps.map(id => ({
-  id, name: trail[id].title, icon: '◇', x: trail[id].x, y: trail[id].y,
-}));
-
-const maps: Record<'village' | 'forest', { title: string; start: Point; nodes: Landmark[] }> = {
-  village: {
-    title: 'Làng Khởi Vị', start: { x: 105, y: 210 },
-    nodes: [
-      { id: 'lilia', name: 'Lilia', icon: '◆', x: 171, y: 168 },
-      { id: 'chest', name: 'Rương ký ức', icon: '▣', x: 226, y: 205 },
-      { id: 'kitchen', name: 'Bếp làng', icon: '♨', x: 317, y: 185 },
-      { id: 'training', name: 'Võ đường', icon: '✧', x: 343, y: 232 },
-      { id: 'forest', name: 'Cổng vào rừng', icon: '➜', x: 429, y: 166 },
-      { id: 'route', name: 'Đường viễn hành', icon: '◇', x: 421, y: 228 },
-    ],
-  },
-  forest: {
-    title: 'Rừng Nguyên Liệu', start: { x: 89, y: 205 },
-    nodes: [
-      { id: 'village', name: 'Về làng', icon: '←', x: 61, y: 177 },
-      ...trailNodes(FOREST_TRAIL),
-      { id: 'clue', name: 'Vết tích mất vị', icon: '◇', x: 230, y: 178 },
-      { id: 'grove', name: 'Bãi nấm', icon: '✦', x: 392, y: 171 },
-    ],
-  },
-};
+const resolution = 2;
 
 export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area,
-  transition: (next: Transition) => void, onReturn: () => void) {
+  onTransition: (next: Transition, position: Point) => void, onReturn: () => void,
+  music: { muted: () => boolean; toggle: () => void }, spawn?: Point, notice = '') {
+  const room = isRoom(initialArea);
+  const transition = (next: Transition) => onTransition(next, position);
   const region = isStoryRegion(initialArea) ? initialArea : undefined;
   const chapter = region ? CHAPTERS[region] : undefined;
   const scene = chapter ? {
-    title: chapter.name, start: { x: 85, y: 194 },
+    title: chapter.name, art: storyArt(chapter.scene), bounds: fieldBounds, props: [], obstacles: [], occlusion: [], start: { x: 85, y: 194 },
     nodes: [
-      { ...chapter.points[0], id: 'guide', name: chapter.guide, icon: '◆' },
+      { ...chapter.points[0], id: 'guide', name: chapter.guide },
       ...trailNodes(STORY_TRAILS[region!]),
-      { ...chapter.points[1], id: 'evidence', name: chapter.clue, icon: '◇' },
-      { ...chapter.points[2], id: 'mechanism', name: chapter.mechanism, icon: '✧' },
-      { ...chapter.points[3], id: 'gate', name: chapter.gate, icon: '✦' },
-      { x: 43, y: 227, id: 'return', name: 'Về làng', icon: '←' },
+      { ...chapter.points[1], id: 'evidence', name: chapter.clue },
+      { ...chapter.points[2], id: 'mechanism', name: chapter.mechanism },
+      { ...chapter.points[3], id: 'gate', name: chapter.gate },
+      { x: 43, y: 227, id: 'return', name: 'Về làng' },
     ],
-  } : maps[initialArea as keyof typeof maps];
-  const backdropUrl = chapter ? storyArt(chapter.scene) : artwork[initialArea as keyof typeof maps];
+  } : townMaps[initialArea as keyof typeof townMaps];
+  const backdropUrl = scene.art;
+  const walk = navigation(scene.bounds, colliders(scene));
   const controller = new AbortController();
   const { signal } = controller;
   const clock = new FixedClock();
-  let position = { ...scene.start };
-  let cursor: Point | null = null;
+  let position = spawn && walk.walkable(spawn) ? { ...spawn } : { ...scene.start };
+  let route: Point[] = [];
+  let walking = false;
   let velocity: Point = { x: 0, y: 0 };
   let facing = 1;
   let tick = 0;
@@ -78,33 +62,60 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   let busy = false;
   let near: Landmark | undefined;
   let target = '';
+  let memoryOpened = false;
   let onDialogClose: (() => void) | undefined;
   const reduce = getSave(saves).settings.reducedMotion === true || matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   host.innerHTML = `
     <section class="field-shell world-shell" aria-labelledby="world-title" style="--field-art: url('${backdropUrl}')">
-      <div class="field-stage">
-        <canvas id="world-canvas" class="field-canvas" width="480" height="270" tabindex="0"
+      <div class="field-stage" id="world-stage">
+        <canvas id="world-canvas" class="field-canvas" width="${WORLD_WIDTH * resolution}" height="${WORLD_HEIGHT * resolution}" tabindex="0"
           aria-label="Bản đồ đi bộ. Di chuyển bằng WASD hoặc chạm điểm đến."></canvas>
+        <header class="world-header">
+          <div class="world-hero">
+            <img src="${portraits.chr_bunbo_holinh}" alt="">
+            <div><h2 id="world-title" tabindex="-1"></h2><p id="world-profile"></p></div>
+          </div>
+          <button id="world-menu" type="button" aria-haspopup="dialog" aria-keyshortcuts="Escape"><span aria-hidden="true">☰</span> Menu</button>
+        </header>
         <div class="world-quest">
-          <strong id="world-quest-title"></strong>
+          <button id="world-journal" type="button" aria-label="Nhật ký"><span aria-hidden="true">◆</span><strong id="world-quest-title"></strong></button>
           <p id="world-quest"></p>
-          <button id="world-go" class="secondary" type="button" disabled>Đi tới mục tiêu</button>
+          <button id="world-go" type="button" aria-label="Đi tới mục tiêu" disabled>Đi tới mục tiêu</button>
         </div>
+        <button id="world-map" class="world-map" type="button" aria-haspopup="dialog">
+          <canvas id="world-minimap" width="144" height="81" aria-hidden="true"></canvas><span>Bản đồ</span>
+        </button>
         ${PAD}
-        <button id="world-interact" type="button" disabled><span>Tương tác</span><kbd>F</kbd></button>
-        <details id="world-map" class="world-map">
-          <summary>Bản đồ</summary><div id="world-spots" aria-label="Địa điểm"></div>
-        </details>
+        <button id="world-interact" type="button" aria-keyshortcuts="F" disabled><b aria-hidden="true">✦</b><span>Tương tác</span><kbd>F</kbd></button>
         <p id="world-emote" class="field-hint" role="status">Đang tải khu vực…</p>
       </div>
-      <header class="field-top">
-        <h2 id="world-title" tabindex="-1"></h2>
-        <div class="field-toolbar">
-          <button id="world-journal" type="button">Nhật ký</button>
-          <button id="world-back" type="button">Về hồ sơ</button>
+      <dialog id="world-atlas" class="story-dialog" aria-labelledby="world-atlas-title">
+        <h3 id="world-atlas-title"></h3>
+        <canvas id="world-overview" width="${WORLD_WIDTH}" height="${WORLD_HEIGHT}" aria-hidden="true"></canvas>
+        <div id="world-spots" aria-label="Địa điểm"></div>
+        <form method="dialog"><button class="secondary" autofocus>Đóng bản đồ</button></form>
+      </dialog>
+      <dialog id="world-pause" class="story-dialog" aria-labelledby="world-pause-title">
+        <h3 id="world-pause-title">Tạm dừng</h3>
+        <div class="world-pause-options">
+          ${!room && initialArea !== 'village' ? '<button id="world-home" type="button">Về Làng Khởi Vị</button>' : ''}
+          <button id="world-bag" type="button">Túi đồ</button>
+          <button id="world-music" type="button">Tắt nhạc</button>
+          <button id="world-library" type="button">Thư viện hiệu ứng</button>
+          <button id="world-back" type="button">Về màn hình chính</button>
         </div>
-      </header>
+        <form method="dialog"><button autofocus>Tiếp tục chơi</button></form>
+      </dialog>
+      <dialog id="world-training" class="story-dialog" aria-labelledby="world-training-title">
+        <h3 id="world-training-title">Võ đường</h3>
+        <div class="world-pause-options">
+          <button id="world-practice" type="button">Luyện tập</button>
+          <button id="world-challenge" type="button">Thử thách Boss</button>
+          <button id="world-survival" type="button">Sinh tồn</button>
+        </div>
+        <form method="dialog"><button class="secondary" autofocus>Rời võ đường</button></form>
+      </dialog>
       <dialog id="world-dialog" aria-labelledby="world-dialog-title">
         <h3 id="world-dialog-title"></h3>
         <p id="world-dialog-line"></p>
@@ -135,29 +146,44 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   const get = <T extends HTMLElement = HTMLElement>(id: string) => host.querySelector<T>(`#${id}`)!;
   const canvas = get<HTMLCanvasElement>('world-canvas');
   const ctx = canvas.getContext('2d', { alpha: false });
-  const worldFx = sceneEffects(canvas, [ambience[initialArea], 'pickups/chest-open', 'ui/quest-complete',
-    'pickups/key-glint', 'nature/healing-bloom'], { reduced: reduce, signal });
-  void worldFx?.ready.then(() => worldFx.play(ambience[initialArea],
-    { x: initialArea === 'village' ? 313 : 258, y: 120 }, { ambient: true, seed: 24 }));
+  const ambient = room ? undefined : ambience[initialArea];
+  const worldFx = sceneEffects({ width: WORLD_WIDTH, height: WORLD_HEIGHT }, [
+    ...(ambient ? [ambient] : []), 'pickups/chest-open', 'ui/quest-complete', 'pickups/key-glint', 'nature/healing-bloom',
+  ], { reduced: reduce, signal });
+  if (ambient) void worldFx?.ready.then(() => worldFx.play(ambient,
+    initialArea === 'village' ? { x: 203, y: 174 } : { x: 258, y: 106 }, { ambient: true, seed: 24 }));
   const dialog = get<HTMLDialogElement>('world-dialog');
   const interact = get<HTMLButtonElement>('world-interact');
   const prompt = get('world-emote');
   const journal = get<HTMLDialogElement>('world-log');
   const puzzle = get<HTMLDialogElement>('world-puzzle');
-  const map = get<HTMLDetailsElement>('world-map');
+  const atlas = get<HTMLDialogElement>('world-atlas');
+  const pause = get<HTMLDialogElement>('world-pause');
+  const camera = createCamera(canvas, get('world-stage'), signal);
+  const minimap = get<HTMLCanvasElement>('world-minimap').getContext('2d')!;
+  const overview = get<HTMLCanvasElement>('world-overview');
+  const overviewPaint = overview.getContext('2d')!;
   const go = get<HTMLButtonElement>('world-go');
-  const hasModal = () => dialog.open || journal.open || puzzle.open;
+  const training = get<HTMLDialogElement>('world-training');
+  const hasModal = () => dialog.open || journal.open || puzzle.open || atlas.open || pause.open || training.open || Boolean(document.querySelector('dialog.fx-gallery[open]'));
   let visibleNodes = scene.nodes;
   let onAlternate: (() => void) | undefined;
   const title = get('world-title');
   title.textContent = scene.title;
+  get('world-atlas-title').textContent = scene.title;
   title.focus();
 
   function objective() {
     const saved = getSave(saves);
     const current = stage(saved);
+    memoryOpened = initialArea === 'village' && current !== 'new' && current !== 'briefed';
     const mission = region ? storyMission(saved, region) : undefined;
-    if (mission) {
+    get('world-profile').textContent = `Cấp ${saved.profile.level}  ·  ${new Intl.NumberFormat('vi-VN').format(saved.profile.gold)} vàng`;
+    if (room) {
+      target = 'door-out';
+      get('world-quest-title').textContent = 'Đường về làng';
+      get('world-quest').textContent = 'Ra cửa để tiếp tục hành trình.';
+    } else if (mission) {
       target = mission.target;
       get('world-quest-title').textContent = mission.title;
       get('world-quest').textContent = mission.text;
@@ -302,10 +328,14 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
 
   function useLandmark() {
     if (!near || busy || !ready || hasModal()) return;
-    cursor = null;
+    route = [];
     const save = getSave(saves);
     const current = stage(save);
     if (region) { useChapter(near, region); return; }
+    const activities = { spirits: 'spirits', summon: 'summon', garden: 'garden', cookery: 'kitchen',
+      restaurant: 'restaurant', bag: 'bag', festival: 'festival', fishing: 'fishing' } as const;
+    const activity = activities[near.id as keyof typeof activities];
+    if (activity) { transition({ activity }); return; }
     switch (near.id) {
       case 'lilia':
         if (current === 'new') say('Lilia',
@@ -334,12 +364,21 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
       case 'kitchen':
         if (current === 'recovered') say('Bếp làng', 'Canh thảo mộc cần 2 thảo mộc rừng.',
           'Nấu canh thảo mộc', () => void record(() => cookMemory(saves),
-            () => { prompt.textContent = 'Đã nấu canh. Hãy đem món ăn đến Lilia.'; }));
-        else if (current === 'cooked' || current === 'completed') say('Bếp làng', 'Công thức canh thảo mộc đã được ghi vào sổ món.');
-        else say('Bếp làng', 'Hãy mang thảo mộc và công thức từ bãi nấm về.');
+            () => { prompt.textContent = 'Đã nấu canh. Hãy đem món ăn đến Lilia.'; }),
+          { label: 'Vào bếp', action: () => transition({ area: 'kitchen-room' }) });
+        else transition({ area: 'kitchen-room' });
+        break;
+      case 'guild':
+      case 'merchant':
+      case 'dock':
+        transition({ area: near.id });
+        break;
+      case 'door-out':
+        transition({ area: 'village' });
         break;
       case 'training':
-        transition({ encounter: 'training' });
+        get<HTMLDialogElement>('world-training').showModal();
+        clear();
         break;
       case 'forest':
         if (current === 'new' || current === 'briefed') say('Cổng vào rừng', 'Cần mảnh bản đồ trong rương ký ức để tìm đường.');
@@ -380,11 +419,11 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
 
   const clear = movementControls(host, signal, point => {
     velocity = point;
-    if (point.x || point.y) cursor = null;
+    if (point.x || point.y) route = [];
   }, () => ready && !hasModal() && !busy, code => {
-    if (code !== 'KeyF') return false;
-    useLandmark();
-    return true;
+    if (code === 'Escape') { openPause(); return true; }
+    if (code === 'KeyF') { useLandmark(); return true; }
+    return false;
   });
   const spots = get('world-spots');
   for (const node of scene.nodes) {
@@ -394,10 +433,9 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     button.textContent = node.name;
     button.dataset.landmark = node.id;
     button.addEventListener('click', () => {
-      if (!ready || hasModal()) return;
-      cursor = node;
-      map.open = false;
-      canvas.focus();
+      if (!ready || busy) return;
+      atlas.close();
+      route = walk.route(position, node);
     }, { signal });
     spots.append(button);
   }
@@ -405,7 +443,47 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   go.addEventListener('click', () => {
     if (!ready || hasModal()) return;
     const destination = visibleNodes.find(node => node.id === target);
-    if (destination) { cursor = destination; map.open = false; canvas.focus(); }
+    if (destination) { route = walk.route(position, destination); canvas.focus(); }
+  }, { signal });
+  get('world-map').addEventListener('click', () => {
+    clear();
+    atlas.showModal();
+  }, { signal });
+  overview.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || !ready || busy) return;
+    route = walk.route(position, canvasPoint(overview, event));
+    atlas.close();
+  }, { signal });
+  function updateMusicButton() {
+    const toggle = get('world-music');
+    toggle.textContent = music.muted() ? 'Bật nhạc' : 'Tắt nhạc';
+    toggle.setAttribute('aria-pressed', String(music.muted()));
+  }
+  function openPause() {
+    clear();
+    route = [];
+    updateMusicButton();
+    pause.showModal();
+  }
+  get('world-menu').addEventListener('click', openPause, { signal });
+  get('world-music').addEventListener('click', () => {
+    music.toggle();
+    updateMusicButton();
+  }, { signal });
+  get('world-library').addEventListener('click', async () => {
+    pause.close();
+    try {
+      const { openFxGallery } = await import('../fx/gallery.js');
+      if (!signal.aborted) openFxGallery(() => get('world-menu').focus());
+    } catch { if (!signal.aborted) prompt.textContent = 'Chưa mở được thư viện hiệu ứng.'; }
+  }, { signal });
+  get('world-practice').addEventListener('click', () => transition({ encounter: 'training' }), { signal });
+  get('world-challenge').addEventListener('click', () => transition({ encounter: 'challenge' }), { signal });
+  get('world-survival').addEventListener('click', () => transition({ activity: 'survival' }), { signal });
+  get('world-bag').addEventListener('click', () => { pause.close(); transition({ activity: 'bag' }); }, { signal });
+  host.querySelector('#world-home')?.addEventListener('click', () => transition({ area: 'village' }), { signal });
+  for (const modal of [pause, training, atlas]) modal.addEventListener('close', () => {
+    if (!hasModal()) canvas.focus();
   }, { signal });
   get('world-journal').addEventListener('click', () => {
     clear();
@@ -429,7 +507,9 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   }, { signal });
   puzzle.addEventListener('close', () => canvas.focus(), { signal });
   canvas.addEventListener('pointerdown', event => {
-    if (event.button === 0 && ready && !hasModal()) cursor = canvasPoint(canvas, event);
+    if (event.button !== 0 || !ready || hasModal()) return;
+    const point = canvasPoint(canvas, event);
+    route = walk.route(position, { x: point.x / resolution, y: point.y / resolution });
   }, { signal });
   interact.addEventListener('click', useLandmark, { signal });
   get('world-back').addEventListener('click', onReturn, { signal });
@@ -438,20 +518,28 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     if (hasModal()) return;
     for (let i = 0; i < ticks; i++) {
       tick++;
-      const toward = cursor ? { x: cursor.x - position.x, y: cursor.y - position.y } : velocity;
+      const destination = route[0];
+      const toward = destination ? { x: destination.x - position.x, y: destination.y - position.y } : velocity;
       const distance = Math.hypot(toward.x, toward.y);
-      if (distance === 0 || (cursor && distance < 3)) { cursor = null; continue; }
+      if (distance < .01) {
+        walking = false;
+        if (destination) route.shift();
+        continue;
+      }
       const vector = direction(toward);
-      if (vector.x) facing = vector.x < 0 ? -1 : 1;
-      const speed = Math.min(4.6, distance > 2 ? distance : 4.6);
-      position = { x: Math.max(24, Math.min(456, position.x + vector.x * speed)),
-        y: Math.max(109, Math.min(241, position.y + vector.y * speed)) };
+      const speed = destination ? Math.min(3.7, distance) : Math.min(3.7, distance * 3.7);
+      const next = walk.move(position, vector.x * speed, vector.y * speed);
+      walking = gap(next, position) > .01;
+      if (walking) {
+        if (vector.x) facing = vector.x < 0 ? -1 : 1;
+        position = next;
+      } else if (destination) route = [];
     }
     let next: Landmark | undefined;
-    let nearest = 24 ** 2;
+    let nearest = 17;
     for (const node of visibleNodes) {
-      const gap = (node.x - position.x) ** 2 + (node.y - position.y) ** 2;
-      if (gap < nearest) { next = node; nearest = gap; }
+      const distance = gap(node, position);
+      if (distance < nearest) { next = node; nearest = distance; }
     }
     if (next !== near) {
       near = next;
@@ -461,63 +549,75 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   }
 
   const guideActor = chapter?.guideArt && chapter.guideArt !== 'lilia' ? chapter.guideArt : 'npc_lilia';
-  void Promise.all([imageAsset(backdropUrl), loadSprites(['travel', guideActor])])
-    .then(([backdrop, sprites]) => {
+  const actorId = (node: Landmark) => node.id === 'guide' ? guideActor : node.actor;
+  const actors = scene.nodes.flatMap(node => actorId(node) ?? []);
+  void Promise.all([imageAsset(backdropUrl), loadSprites(['travel', ...actors]), loadProps(scene.props)])
+    .then(([backdrop, sprites, props]) => {
       if (signal.aborted || !ctx) return;
       ready = true;
       go.disabled = false;
-      prompt.textContent = 'Đi bộ bằng WASD, kéo cần hoặc chạm bản đồ.';
+      prompt.textContent = notice;
+      ctx.setTransform(resolution, 0, 0, resolution, 0, 0);
       let last = performance.now();
       const shade = ctx.createLinearGradient(0, 0, 0, 270);
       shade.addColorStop(0, '#17171924');
-      shade.addColorStop(1, '#1e1c1550');
+      shade.addColorStop(1, '#1e1c1528');
       function render(now: number) {
         const delta = now - last;
         last = now;
         clock.advance(delta, update);
         const paint = ctx!;
-        paint.imageSmoothingEnabled = false;
-        paint.drawImage(backdrop, 0, 0, 480, 270);
+        paint.imageSmoothingEnabled = true;
+        paint.drawImage(backdrop, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
         if (region === 'snow') {
-          paint.fillStyle = '#4a9ac577';
-          paint.fillRect(0, 0, 480, 270);
+          paint.fillStyle = '#4a9ac540';
+          paint.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
         }
         paint.fillStyle = shade;
-        paint.fillRect(0, 0, 480, 270);
+        paint.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
         if (!hasModal()) worldFx?.tick(delta / 1000);
         worldFx?.draw(paint, 'back');
+        const layers = props
+          .filter(prop => !prop.appearsAt || visibleNodes.some(node => node.id === prop.appearsAt))
+          .map(prop => ({ depth: prop.y, draw: () => drawProp(paint, prop, memoryOpened) }));
         for (const node of visibleNodes) {
-          if (node.id === 'lilia' || node.id === 'guide') {
-            drawSprite(paint, sprites.get(guideActor)!, 'idle', reduce ? 0 : tick, node.x, node.y, 1, 65);
-          }
-          paint.strokeStyle = node === near || node.id === target ? '#ffe4a1' : '#f2cf8d90';
-          paint.fillStyle = '#302417b8';
-          paint.beginPath();
-          paint.ellipse(node.x, node.y, 12, 7, 0, 0, 2 * Math.PI);
-          paint.fill();
-          paint.stroke();
-          paint.font = 'bold 12px system-ui';
-          paint.fillStyle = '#ffe7b0';
-          paint.textAlign = 'center';
-          paint.fillText(node.icon, node.x, node.y + 4);
-          paint.font = '600 9px system-ui';
-          paint.strokeStyle = '#211813';
-          paint.lineWidth = 2.5;
-          paint.strokeText(node.name, node.x, node.y + 18);
-          paint.fillText(node.name, node.x, node.y + 18);
-          paint.lineWidth = 1;
+          const actor = actorId(node);
+          if (actor) layers.push({ depth: node.y, draw: () => {
+            paint.imageSmoothingEnabled = false;
+            drawSprite(paint, sprites.get(actor)!, 'idle', reduce ? 0 : tick, node.x, node.y, 1, 49);
+          } });
         }
-        drawSprite(paint, sprites.get('travel')!, cursor || velocity.x || velocity.y ? 'walk' : 'idle',
-          reduce ? 0 : tick, position.x, position.y, facing, 55);
+        layers.push({ depth: position.y, draw: () => {
+          paint.imageSmoothingEnabled = false;
+          drawSprite(paint, sprites.get('travel')!, walking ? 'walk' : 'idle',
+            reduce ? 0 : tick, position.x, position.y, facing, 49);
+        } });
+        for (const mask of scene.occlusion ?? []) {
+          layers.push({ depth: mask.depth, draw: () => {
+            paint.save();
+            paint.beginPath();
+            mask.points.forEach(([x, y], index) => index ? paint.lineTo(x!, y!) : paint.moveTo(x!, y!));
+            paint.closePath();
+            paint.clip();
+            paint.imageSmoothingEnabled = true;
+            paint.drawImage(backdrop, 0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+            paint.restore();
+          } });
+        }
+        layers.sort((a, b) => a.depth - b.depth).forEach(layer => layer.draw());
         worldFx?.draw(paint, 'front');
+        for (const node of visibleNodes) drawPin(paint, node, node === near, node.id === target);
+        camera.follow(position);
+        drawMinimap(minimap, canvas, position, visibleNodes, target);
+        if (atlas.open) drawMinimap(overviewPaint, canvas, position, visibleNodes, target);
         frame = requestAnimationFrame(render);
       }
       frame = requestAnimationFrame(render);
-    }).catch(() => { if (!signal.aborted) prompt.textContent = 'Chưa tải được bản đồ. Quay lại hồ sơ rồi mở lại khu vực.'; });
+    }).catch(() => { if (!signal.aborted) prompt.textContent = 'Chưa tải được bản đồ. Mở lại khu vực từ màn hình chính.'; });
 
   return () => {
     controller.abort();
     cancelAnimationFrame(frame);
-    for (const modal of [dialog, journal, puzzle]) if (modal.open) modal.close();
+    for (const modal of [dialog, journal, puzzle, atlas, pause, training]) if (modal.open) modal.close();
   };
 }

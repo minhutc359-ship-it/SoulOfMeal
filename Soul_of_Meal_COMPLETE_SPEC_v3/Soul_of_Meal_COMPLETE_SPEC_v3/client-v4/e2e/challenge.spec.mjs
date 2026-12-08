@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { leaveOpening, openTraining } from './world-steps.mjs';
 
-const openBoss = page => page.getByRole('button', { name: 'Thử thách Boss', exact: true }).click();
+const openBoss = page => openTraining(page, 'Thử thách Boss');
 const start = page => page.getByRole('button', { name: 'Vào trận', exact: true }).click();
 
 test('boss practice supports settings, defeat and in-game replay without writing a reward attempt', async ({ page }, info) => {
@@ -10,6 +11,7 @@ test('boss practice supports settings, defeat and in-game replay without writing
   await page.clock.install();
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
+  await leaveOpening(page);
   await openBoss(page);
   await expect(page.getByLabel('Chơi có thưởng và lưu kỷ lục')).toBeDisabled();
   await page.getByLabel('Boss', { exact: true }).selectOption('pepper');

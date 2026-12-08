@@ -1,39 +1,80 @@
-import type { Save, SaveStore } from '../core/save.ts';
+import type { SaveStore } from '../core/save.ts';
 import { musicScene } from '../core/music.ts';
 import { openArena } from './arena.ts';
-import type { Encounter } from './content.ts';
+import type { Encounter, Point } from './content.ts';
 import { getSave, stage } from './progress.ts';
 import { openWorld } from './world.ts';
 import type { Area } from './world.ts';
 import { currentStoryArea } from './story-world.ts';
 import { openStoryScene } from './story-scene.ts';
+import { isRoom, townMaps } from './world-layout.ts';
+import type { Activity } from './world-layout.ts';
 import './play.css';
 import './field.css';
 import './story.css';
+import './world.css';
 
-export function mountAdventure(host: HTMLElement, saves: SaveStore, initial: 'village' | 'training' | 'challenge', onExit: (save: Save) => void) {
+export function mountAdventure(host: HTMLElement, saves: SaveStore, onExit: () => void,
+  music: { muted: () => boolean; toggle: () => void }, notice = '') {
   let dispose: (() => void) | undefined;
+  let active = true;
+  let loading = false;
+  let townDoor: Point | undefined;
   const replace = (mount: () => () => void) => {
     dispose?.();
+    host.replaceChildren();
     dispose = mount();
     window.scrollTo(0, 0);
   };
-  const exit = () => onExit(getSave(saves));
 
-  function walk(area: Area) {
-    musicScene(area === 'village' ? 'village' : 'forest');
-    replace(() => openWorld(host, saves, area, next => {
-      if ('area' in next) walk(next.area);
-      else if ('encounter' in next) challenge(next.encounter, () => walk(area));
-      else cinematic(next.cinematic, next.destination);
-    }, exit));
+  function walk(area: Area, spawn?: Point) {
+    musicScene(area === 'village' || isRoom(area) ? 'village' : 'forest');
+    replace(() => openWorld(host, saves, area, (next, position) => {
+      if (loading) return;
+      if ('area' in next) {
+        if (isRoom(next.area) && area === 'village') townDoor = position;
+        const door = isRoom(area) && next.area === 'village' ? townDoor
+          : area === 'forest' && next.area === 'village' ? townMaps.village.nodes.find(node => node.id === 'forest')
+          : undefined;
+        walk(next.area, door);
+      } else if ('encounter' in next) challenge(next.encounter, () => walk(area, position));
+      else if ('activity' in next) void visit(next.activity, () => walk(area, position));
+      else cinematic(next.cinematic, next.destination, false, position);
+    }, onExit, music, spawn, notice));
+    notice = '';
+  }
+
+  async function visit(activity: Activity, back: () => void) {
+    loading = true;
+    try {
+      if (activity === 'spirits' || activity === 'summon') {
+        const { mountCollection } = await import('../collection/entry.ts');
+        if (active) replace(() => mountCollection(host, saves, activity, back));
+      } else if (activity === 'festival') {
+        const { mountArcade } = await import('../arcade/entry.ts');
+        if (active) replace(() => mountArcade(host, saves, back));
+      } else if (activity === 'survival') {
+        const { mountSurvival } = await import('../survival/entry.ts');
+        if (active) {
+          musicScene('adventure_battle');
+          replace(() => mountSurvival(host, saves, back));
+        }
+      } else {
+        const { mountVillage } = await import('../village/entry.ts');
+        if (active) replace(() => mountVillage(host, saves, back, activity));
+      }
+    } catch {
+      const status = host.querySelector('#world-emote');
+      if (status) status.textContent = 'Chưa tải được hoạt động. Hãy thử lại.';
+      else if (active) { notice = 'Chưa tải được hoạt động. Hãy thử lại.'; back(); }
+    } finally { loading = false; }
   }
 
   function challenge(encounter: Encounter, back: () => void) {
     replace(() => openArena(host, saves, encounter, back));
   }
 
-  function cinematic(kind: 'opening' | 'epilogue', destination: Area, firstVisit = false) {
+  function cinematic(kind: 'opening' | 'epilogue', destination: Area, firstVisit = false, spawn?: Point) {
     musicScene(kind === 'opening' ? 'adventure' : 'village');
     replace(() => openStoryScene(host, kind, () => {
       if (firstVisit) void saves.transact(draft => {
@@ -41,16 +82,15 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, initial: 'vi
         draft.quest.v4OpeningSeen = true;
         return { changed: true, value: null };
       }).catch(() => {});
-      walk(destination);
+      walk(destination, spawn);
     }, getSave(saves).settings.reducedMotion === true || matchMedia('(prefers-reduced-motion: reduce)').matches));
   }
 
-  if (initial === 'village') {
-    const save = getSave(saves);
-    if (stage(save) === 'new' && save.quest.v4OpeningSeen !== true && !save.legacyArchive) cinematic('opening', 'village', true);
-    else walk(currentStoryArea(save) ?? 'village');
-  } else challenge(initial, exit);
+  const save = getSave(saves);
+  if (stage(save) === 'new' && save.quest.v4OpeningSeen !== true && !save.legacyArchive) cinematic('opening', 'village', true);
+  else walk(currentStoryArea(save) ?? 'village');
   return () => {
+    active = false;
     dispose?.();
     host.replaceChildren();
   };

@@ -20,7 +20,7 @@ export function preloadEffects(ids) {
 }
 
 /**
- * @param {HTMLCanvasElement} canvas
+ * @param {Pick<HTMLCanvasElement, 'width' | 'height'>} canvas
  * @param {Iterable<string>} ids
  * @param {{ reduced?: boolean, signal?: AbortSignal, quality?: 'low' | 'high' }} [settings]
  */

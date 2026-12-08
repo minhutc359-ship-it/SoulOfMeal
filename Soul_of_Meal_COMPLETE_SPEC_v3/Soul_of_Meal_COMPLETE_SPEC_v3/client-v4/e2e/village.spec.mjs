@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { interact, leaveOpening, openGarden, returnToTown } from './world-steps.mjs';
 
 async function tab(page, name) {
   await page.getByRole('navigation', { name: 'Sinh hoạt làng' }).getByRole('button', { name, exact: true }).click();
@@ -11,7 +12,8 @@ test('grow and harvest crops, cook a meal and reload the shared bag', async ({ p
   await page.clock.install({ time: new Date(2026, 11, 7, 10) });
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
-  await page.getByRole('button', { name: 'Sinh hoạt làng' }).click();
+  await leaveOpening(page);
+  await openGarden(page);
   await expect(page.getByRole('heading', { name: 'Vườn làng' })).toBeVisible();
   const seeds = page.locator('select').first();
   await seeds.selectOption('red_rice');
@@ -49,7 +51,7 @@ test('grow and harvest crops, cook a meal and reload the shared bag', async ({ p
   await expect(page.getByText(/Cơm gừng · Tuyệt phẩm/).first()).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await page.getByRole('button', { name: 'Sinh hoạt làng' }).click();
+  await openGarden(page);
   await tab(page, 'Túi đồ');
   await expect(page.getByText(/Cơm gừng · Tuyệt phẩm/).first()).toBeVisible();
   expect(errors).toEqual([]);
@@ -58,8 +60,9 @@ test('grow and harvest crops, cook a meal and reload the shared bag', async ({ p
 test('assisted fishing catches and stores a fish using standard controls', async ({ page }, info) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
-  await page.getByRole('button', { name: 'Sinh hoạt làng' }).click();
-  await tab(page, 'Bến cá');
+  await leaveOpening(page);
+  await interact(page, 'Bến cá');
+  await interact(page, 'Thả câu');
   await page.getByText('Bật hỗ trợ móc câu và kéo dây').click();
   await page.getByRole('button', { name: 'Chuẩn bị cần câu' }).click();
   await page.getByRole('button', { name: 'Thả phao' }).click();
@@ -93,16 +96,18 @@ test('restaurant serves stocked food and updates coins after a reload', async ({
   });
   await page.reload();
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await page.getByRole('button', { name: 'Sinh hoạt làng' }).click();
-  await tab(page, 'Quán Vạn Vị');
+  await returnToTown(page);
+  await interact(page, 'Bếp làng');
+  await interact(page, 'Quán Vạn Vị');
   await page.getByText('Cơm gừng · 3 phần', { exact: true }).click();
   await page.getByRole('button', { name: 'Mở ca ba bàn' }).click();
   await expect(page.getByText('Bàn 1', { exact: false }).first()).toBeVisible();
   await page.reload();
   await page.clock.fastForward(42_000);
   await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
-  await page.getByRole('button', { name: 'Sinh hoạt làng' }).click();
-  await tab(page, 'Quán Vạn Vị');
+  await returnToTown(page);
+  await interact(page, 'Bếp làng');
+  await interact(page, 'Quán Vạn Vị');
   await expect(page.getByText('Đã phục vụ', { exact: true })).toHaveCount(3);
   await expect(page.locator('.village-cover p')).toHaveText('171 vàng');
 });
