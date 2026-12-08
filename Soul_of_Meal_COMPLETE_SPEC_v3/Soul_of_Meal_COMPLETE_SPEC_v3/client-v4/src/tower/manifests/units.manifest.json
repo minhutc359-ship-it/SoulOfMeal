@@ -1,0 +1,640 @@
+{
+  "boss_bep_truong": {
+    "artwork": {
+      "path": "client/assets/original/actors/boss_bep_truong.webp",
+      "bytes": 40350,
+      "sha256": "70a6c673dacf224c710cf8fc2f59743c28a6da7bd71bdaf5356f2d5da1bd22ac",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        308,
+        330
+      ]
+    },
+    "atlas": "client/assets/original/atlases/boss_bep_truong.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "attack_b",
+      "skill_01",
+      "boss_release",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "chr_banhbao_bachngoc": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_banhbao_bachngoc.webp",
+      "bytes": 32370,
+      "sha256": "fb84493b6d96d62ac83ae1d219129001eed914c2b8cfec4ca294173799daaca0",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        278,
+        330
+      ]
+    },
+    "atlas": "client/assets/original/atlases/chr_banhbao_bachngoc.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "attack_b",
+      "skill_01",
+      "ultimate_01",
+      "hit",
+      "defeat",
+      "victory"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "chr_bunbo_holinh": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_bunbo_holinh.webp",
+      "bytes": 41266,
+      "sha256": "fe1010890c2194dffcb095a23783813beb8650484bc76e30064b20fb7a1e2e4e",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        224,
+        330
+      ]
+    },
+    "atlas": "client/assets/original/atlases/chr_bunbo_holinh.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "attack_b",
+      "skill_01",
+      "ultimate_01",
+      "hit",
+      "defeat",
+      "victory"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "chr_caphe_davu": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_caphe_davu.webp",
+      "bytes": 31364,
+      "sha256": "37e4b814baec3437b6b776a368d8dd72b8260d82c22a85bb74f49a4d2538e6bb",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        259,
+        330
+      ]
+    },
+    "atlas": "client/assets/original/atlases/chr_caphe_davu.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "attack_b",
+      "skill_01",
+      "ultimate_01",
+      "hit",
+      "defeat",
+      "victory"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "chr_goicuon_diepnhi": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_goicuon_diepnhi.webp",
+      "bytes": 33924,
+      "sha256": "3623b03149fff8d96ce65efb912f5a713bd881c5fdd71a7f97fa35c084ff53b9",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        163,
+        330
+      ]
+    },
+    "atlas": "client/assets/original/atlases/chr_goicuon_diepnhi.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "attack_b",
+      "skill_01",
+      "ultimate_01",
+      "hit",
+      "defeat",
+      "victory"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "chr_pho_lamvu": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_pho_lamvu.webp",
+      "bytes": 60848,
+      "sha256": "8933460f6751fde0838c290fa21705a23b6306274ed082a23b9feb53f3bc5677",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        289,
+        330
+      ]
+    },
+    "atlas": "client/assets/original/atlases/chr_pho_lamvu.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "attack_b",
+      "skill_01",
+      "ultimate_01",
+      "hit",
+      "defeat",
+      "victory"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "chr_som_002": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_002.webp",
+      "bytes": 34716,
+      "sha256": "676ca77d905d173b01fb1d81e9da354b9cffe901218280712ac2c95c7a013bcb",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_003": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_003.webp",
+      "bytes": 29602,
+      "sha256": "6b2aa807e6f92586af811df6886b8e1fc15280c09de1c5c2bf7ac548049952ba",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_004": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_004.webp",
+      "bytes": 37786,
+      "sha256": "d8ff99edf6e30db3968f3905b52b64251de68f1bf3faef0ca0b91c6a4f0def20",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_005": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_005.webp",
+      "bytes": 33818,
+      "sha256": "7d3d2f199f48726fc0925b3031b98808bba965d3ba3cdc30d20663a77b667468",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_006": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_006.webp",
+      "bytes": 41202,
+      "sha256": "a02388d36baf3c0bbc78a0439634bb500dee3936cece1e1054fa09549406ec8d",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_007": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_007.webp",
+      "bytes": 45162,
+      "sha256": "d7a56a68cc42bbe176fd0d92363cc0065bcc42b58902893c4a6280580186c621",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_008": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_008.webp",
+      "bytes": 40114,
+      "sha256": "b5d73d448c73e4f03903ca72dbe89931e6dde1df7274f4ea9ea7a2527486e0be",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_009": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_009.webp",
+      "bytes": 40638,
+      "sha256": "f90a51360ce6e6a96e4c390fbbaffaca7a8c87d137979702b7a0f2f6d16a82e3",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_010": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_010.webp",
+      "bytes": 42398,
+      "sha256": "040073970f9f7d0e634c0d53d72e8891287ba94fe8984b8f95a72fa49ddd008d",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_011": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_011.webp",
+      "bytes": 44652,
+      "sha256": "034af7f0d252de3fc7a9cec8b49800776b89c6939e6b2e259a2d80f0a593c13f",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_012": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_012.webp",
+      "bytes": 46936,
+      "sha256": "373d8aaf3e2c55930f3ee34a364c4d9b7cdff8e2f8244e40a3833cba10396420",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_013": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_013.webp",
+      "bytes": 42648,
+      "sha256": "d84226b4621f3483dd0873d77664f1f962eb4116af37b28f19c8ba6ff150939a",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_016": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_016.webp",
+      "bytes": 41742,
+      "sha256": "153558b7ab5bbc46a3404316dc216b6378cd86bc4928a7b763afd4f17eda068d",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_017": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_017.webp",
+      "bytes": 46072,
+      "sha256": "226227ce797b81148f472f93815554b3922121658b00a26595ffb9f7324ce690",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_019": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_019.webp",
+      "bytes": 46028,
+      "sha256": "28d63e6866cae3889b8b9b46b9f6659048568bc49d88967b5c06612ed905b469",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_020": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_020.webp",
+      "bytes": 46488,
+      "sha256": "1a50b62249e47d267f5c80180cd669554020382f6bef296b9ee9f5fae660f1c9",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_022": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_022.webp",
+      "bytes": 39092,
+      "sha256": "c322c3d5cb8983640a2b3e883572735fe793484beb4d6d704a03b258e1979c96",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_023": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_023.webp",
+      "bytes": 48280,
+      "sha256": "01be45387be88299069a436f790a614f60480954431982dea9150f7c3dae0806",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_som_024": {
+    "artwork": {
+      "path": "client/assets/original/actors/chr_som_024.webp",
+      "bytes": 39012,
+      "sha256": "e21d8659ae501c4ae8b52b7ca7f059c4ecd9fe3608fe469c38a07da430b5809b",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        280,
+        280
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "mob_honeybee": {
+    "artwork": {
+      "path": "client/assets/original/actors/mob_honeybee.webp",
+      "bytes": 59704,
+      "sha256": "bb84cd595d94b410db7a43faab1393303647b66f77e033ae315e620d51b6e66f",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        340,
+        309
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "mob_lotus_crab": {
+    "artwork": {
+      "path": "client/assets/original/actors/mob_lotus_crab.webp",
+      "bytes": 56670,
+      "sha256": "7ce96609ef50aba384083c51b529909072d2c6c3365fe1662e188cfc62c727b5",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        340,
+        295
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "mob_mushroom_01": {
+    "artwork": {
+      "path": "client/assets/original/actors/mob_mushroom_01.webp",
+      "bytes": 34846,
+      "sha256": "d1d81bbea48f7d4bd098a8906e69ee82a3fe207eb69d67012916bd474f804787",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        265,
+        330
+      ]
+    },
+    "atlas": "client/assets/original/atlases/mob_mushroom_01.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "attack_b",
+      "hit",
+      "defeat",
+      "skill_01"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "mob_pepper_01": {
+    "artwork": {
+      "path": "client/assets/original/actors/mob_pepper_01.webp",
+      "bytes": 27720,
+      "sha256": "ed991f500b7f29b700f96ecab731c0384c5093fd59c1f804986dba79bbcd5dc0",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        230,
+        330
+      ]
+    },
+    "atlas": "client/assets/original/atlases/mob_pepper_01.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "attack_b",
+      "hit",
+      "defeat",
+      "skill_01"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "mob_sesame_boar": {
+    "artwork": {
+      "path": "client/assets/original/actors/mob_sesame_boar.webp",
+      "bytes": 54098,
+      "sha256": "aeb98486087bdc9ee15ce66ee30ef0c1f66e59693f6982a04c940f95cd4b22b4",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        340,
+        286
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "mob_smoke_wisp": {
+    "artwork": {
+      "path": "client/assets/original/actors/mob_smoke_wisp.webp",
+      "bytes": 43838,
+      "sha256": "04a3a43d8bba9a5a50c4a7209f8fcba6b1e2f67f5e7002efa7804f9f363fa523",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        299,
+        340
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "npc_lilia": {
+    "artwork": {
+      "path": "client/assets/original/actors/npc_lilia.webp",
+      "bytes": 37930,
+      "sha256": "91d6dedc45e839b0dc7e61b6fe6ef392409ac065499541e4f23964212867ac87",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        248,
+        330
+      ]
+    },
+    "atlas": null,
+    "authoredCombat": false,
+    "animations": [],
+    "presentation": "portrait-or-runtime-rig"
+  },
+  "chr_bunbo_holinh_travel": {
+    "artwork": null,
+    "atlas": "client/assets/original/atlases/chr_bunbo_holinh_travel.webp",
+    "authoredCombat": false,
+    "animations": [
+      "idle",
+      "walk",
+      "run"
+    ],
+    "presentation": "frame-atlas"
+  }
+}

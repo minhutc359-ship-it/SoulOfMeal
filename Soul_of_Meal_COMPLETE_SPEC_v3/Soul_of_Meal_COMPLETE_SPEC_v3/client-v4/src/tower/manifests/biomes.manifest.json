@@ -1,0 +1,37 @@
+{
+  "forest": {
+    "background": "forest",
+    "terrainBand": 0,
+    "available": true
+  },
+  "ruins": {
+    "background": "sanctum",
+    "terrainBand": 1,
+    "available": true
+  },
+  "frost": {
+    "background": "snow",
+    "terrainBand": 2,
+    "available": true
+  },
+  "inferno": {
+    "background": "caldera",
+    "terrainBand": 3,
+    "available": true
+  },
+  "storm": {
+    "background": "chess_court",
+    "terrainBand": 1,
+    "available": true
+  },
+  "garden": {
+    "background": "orchard",
+    "terrainBand": 0,
+    "available": true
+  },
+  "shadow": {
+    "background": "sanctum",
+    "terrainBand": 1,
+    "available": true
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "arena": {
+    "path": "client/assets/original/scenes/arena.webp",
+    "bytes": 162792,
+    "sha256": "da88495239cd95bed66688b21e858fc516fee75f3c423361735b1faa4d7feec5",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1280,
+      720
+    ]
+  },
+  "caldera": {
+    "path": "client/assets/original/scenes/caldera.webp",
+    "bytes": 125844,
+    "sha256": "d04d142a879ef8347d0acbc0e09597018067c267733261abe1a4739d67d2c193",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1280,
+      720
+    ]
+  },
+  "chess_court": {
+    "path": "client/assets/original/scenes/chess_court.webp",
+    "bytes": 75974,
+    "sha256": "f93adee9bb504a0a5b571338eb9ec9e262c1fe7001bac3470abcc2020725b489",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1280,
+      720
+    ]
+  },
+  "forest": {
+    "path": "client/assets/original/scenes/forest.webp",
+    "bytes": 150666,
+    "sha256": "7838357ac8a3bf32e54c42df001c675ec02cd93ebc78f5ff52bdd9e78e64d4cd",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1280,
+      720
+    ]
+  },
+  "gacha_banquet": {
+    "path": "client/assets/original/scenes/gacha_banquet.webp",
+    "bytes": 130756,
+    "sha256": "df5491360d1ddf8850ac29bfe1de6c4f1b1b632213aba31033c7ecc12c82bb78",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1280,
+      720
+    ]
+  },
+  "harbor": {
+    "path": "client/assets/original/scenes/harbor.webp",
+    "bytes": 134696,
+    "sha256": "1350d137ee9869b5e7350cc38950501c25da6167c972261bf3edacdbbeccfba5",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1280,
+      720
+    ]
+  },
+  "home": {
+    "path": "client/assets/original/scenes/home.webp",
+    "bytes": 197226,
+    "sha256": "da3628ba18b68fb35a48832241cbe1563477af79352384fa61152551c3942e1e",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1280,
+      720
+    ]
+  },
+  "orchard": {
+    "path": "client/assets/original/scenes/orchard.webp",
+    "bytes": 312796,
+    "sha256": "80cdcf80f3433200b065a1e328b9c8065dce31516823bd7848dda0f89d48421f",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1440,
+      810
+    ]
+  },
+  "sanctum": {
+    "path": "client/assets/original/scenes/sanctum.webp",
+    "bytes": 117860,
+    "sha256": "5344d45f5aa54d8377cdcb999fb86651797f6bbd6a08c60b3582f2ec53c0f5b8",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1280,
+      720
+    ]
+  },
+  "spice_garden": {
+    "path": "client/assets/original/scenes/spice_garden.webp",
+    "bytes": 393218,
+    "sha256": "890aa7f9a9ddfdfb4a67cf2e5a12375db26b065ec8ffdd35120d9a708c41f922",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1440,
+      810
+    ]
+  },
+  "tcg_table": {
+    "path": "client/assets/original/scenes/tcg_table.webp",
+    "bytes": 46488,
+    "sha256": "7b9ad5200a444bfebe0d4b0c944ce91aa53c5f05811561a274c387c406007c86",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1280,
+      720
+    ]
+  },
+  "title": {
+    "path": "client/assets/original/scenes/title.webp",
+    "bytes": 302302,
+    "sha256": "661f17ce40e08fd7fff6559af98dd3fa0b27bcc871a339815d05f0c617ef5194",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1672,
+      941
+    ]
+  },
+  "village": {
+    "path": "client/assets/original/scenes/village.webp",
+    "bytes": 219406,
+    "sha256": "e20fee082af3ab133334ed3fb8dfe146a92274a767d60e1374935612edfc9b82",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      1280,
+      720
+    ]
+  },
+  "village_guild": {
+    "path": "client/assets/original/scenes/village_guild.webp",
+    "bytes": 89860,
+    "sha256": "06da9d440e959262a9dfbf5856a9f8b739004494d62dbdc6ed18d2ba9237ed80",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      960,
+      540
+    ]
+  },
+  "village_kitchen": {
+    "path": "client/assets/original/scenes/village_kitchen.webp",
+    "bytes": 99422,
+    "sha256": "90c61973d55e0a04b86cfd2d19a5c2ba6b673b390621e2904920e6de3f009a42",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      960,
+      540
+    ]
+  },
+  "village_merchant": {
+    "path": "client/assets/original/scenes/village_merchant.webp",
+    "bytes": 97966,
+    "sha256": "9789f608f7eb12a4e7e52c4be144f2732258db7559288a5ba5c26c9f8ce44d2a",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      960,
+      540
+    ]
+  },
+  "snow": {
+    "path": "client-v4/src/adventure/scenes/snow.webp",
+    "bytes": 154512,
+    "sha256": "a3d44b966709704b0525a145583211e07dc6097363a336d15747bed527a6e222",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      960,
+      540
+    ]
+  }
+}

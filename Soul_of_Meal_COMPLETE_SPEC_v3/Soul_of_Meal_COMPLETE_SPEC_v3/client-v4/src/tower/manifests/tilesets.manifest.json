@@ -1,0 +1,79 @@
+{
+  "overhead": {
+    "projection": "top-down",
+    "availableInTower": false,
+    "tiles": {
+      "tile_grass_dark": {
+        "path": "client/assets/sprites/maps/tile_grass_dark.png",
+        "bytes": 370,
+        "sha256": "5f0976f3aa992986d5c2bcddd86757b9cd36ffe760883d301af3c0f2cbab1300",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          48,
+          48
+        ]
+      },
+      "tile_grass_light": {
+        "path": "client/assets/sprites/maps/tile_grass_light.png",
+        "bytes": 369,
+        "sha256": "7938cbc1f9174cdd59f76ab676f7fef10db7ebaa33e1ce4c0e51c27154b33588",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          48,
+          48
+        ]
+      },
+      "tile_path": {
+        "path": "client/assets/sprites/maps/tile_path.png",
+        "bytes": 396,
+        "sha256": "802d3777250897a61b5b71465746624b0d25d8e0c977a9b1a1b8812feb0854eb",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          48,
+          48
+        ]
+      },
+      "tile_water": {
+        "path": "client/assets/sprites/maps/tile_water.png",
+        "bytes": 197,
+        "sha256": "f4c9aa533ea4f9b73833f4884af8d13cb72e1462207041891005088f4ea8767f",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          48,
+          48
+        ]
+      }
+    }
+  },
+  "tower": {
+    "projection": "side",
+    "availableInTower": true,
+    "path": "client-v4/src/tower/art/terrain.webp",
+    "bytes": 67100,
+    "sha256": "605fbe52ac8f2c7d0a5472f2d882e29a1d02cb26bd10cf9deaae02580c040800",
+    "source": "Original terrain bitmap generated for Soul of Meal",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      384,
+      384
+    ],
+    "cell": [
+      384,
+      96
+    ],
+    "bands": [
+      "forest",
+      "ruins",
+      "frost",
+      "inferno"
+    ],
+    "surfaceAnchor": [
+      0,
+      0
+    ]
+  }
+}

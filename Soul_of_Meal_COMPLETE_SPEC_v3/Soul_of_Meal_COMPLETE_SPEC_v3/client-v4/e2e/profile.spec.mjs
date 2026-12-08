@@ -9,6 +9,8 @@ test('keyboard or touch opens a fresh profile and continues after reload', async
   await expect(start).toBeEnabled();
   if (info.project.name === 'desktop-chromium') {
     await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'Tháp Linh Hồn', exact: true })).toBeFocused();
+    await page.keyboard.press('Tab');
     await expect(start).toBeFocused();
     await page.keyboard.press('Enter');
   } else {

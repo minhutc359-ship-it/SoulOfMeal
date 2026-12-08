@@ -1,0 +1,160 @@
+import { isCount, isJsonObject, isRecord } from '../core/contracts.ts';
+import type { JsonObject } from '../core/contracts.ts';
+import type { SaveStore } from '../core/save.ts';
+import { TowerBattle } from './combat.ts';
+import type { State } from './combat.ts';
+import { ELEMENTS, ITEMS, RUNES, SKILLS, newBuild, powerOf } from './progression.ts';
+import type { Build } from './progression.ts';
+import { GENERATOR, floorSeed, generateFloor } from './world.ts';
+
+export type Mode = 'adventure' | 'hardcore' | 'daily';
+type Checkpoint = { floor: number; build: Build; hero: string };
+export type Run = { id: string; seq: number; version: number; seed: number; floor: number; mode: Mode; day: number | null;
+  build: Build; state: State | null; life: {hp:number;mana:number} | null; checkpoint: Checkpoint | null;
+  reached: number; hero: string; ended: boolean; cleared: boolean };
+export const HEROES = [
+  { id:'chr_bunbo_holinh', name:'Bún Bò Hỏa Linh', floor:0 },
+  { id:'chr_goicuon_diepnhi', name:'Gỏi Cuốn Diệp Nhi', floor:10 },
+  { id:'chr_pho_lamvu', name:'Phở Lam Vũ', floor:20 },
+  { id:'chr_banhbao_bachngoc', name:'Bánh Bao Bạch Ngọc', floor:30 },
+  { id:'chr_caphe_davu', name:'Cà Phê Dạ Vũ', floor:40 },
+] as const;
+type Record = { mastery: number; best: number; hardcore: number; daily: number; dailyBest: number; runs: RecordMap };
+type RecordMap = Partial<{ [key in Mode]: Run }>;
+const KEY = 'infiniteTower';
+const choices = ['adventure','hardcore','daily'] as const;
+const empty = (): Record => ({mastery:0,best:0,hardcore:0,daily:0,dailyBest:0,runs:{}});
+const positive = (n: unknown): n is number => isCount(n) && n>0;
+const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+export function dailyKey(now = Date.now()) { return Math.floor((now+7*60*60*1000)/86400000); }
+export const dailySeed = (day: number) => floorSeed(0x2501_cafe,day);
+function validBuild(value: unknown): value is Build {
+  if (!isRecord(value)) return false;
+  const {skills,learned,inventory,gear,primary,secondary,attributes,ultimate,meal,awakened} = value;
+  return positive(value.level) && ['exp','points','gold','ingredients','ascension','mastery'].every(key => isCount(value[key])) &&
+    (primary===null || ELEMENTS.some(element => element === primary)) && (secondary===null || ELEMENTS.some(element=>element===secondary && element!==primary)) &&
+    Array.isArray(skills) && skills.length<=4 && skills.every(id=>typeof id==='string'&&Object.hasOwn(SKILLS,id)) &&
+    Array.isArray(learned) && learned.length<=150 && learned.every(id=>typeof id==='string'&&Object.hasOwn(RUNES,id)) &&
+    (ultimate===null || typeof ultimate==='string' && Object.hasOwn(SKILLS,ultimate) && SKILLS[ultimate]!.ultimate) &&
+    Array.isArray(inventory) && inventory.length<=48 && inventory.every(id=>typeof id==='string'&&Object.hasOwn(ITEMS,id)) &&
+    isRecord(gear) && Object.values(gear).every(id=>typeof id==='string'&&Object.hasOwn(ITEMS,id)) &&
+    isRecord(attributes) && ['vitality','force','guard','focus','agility','keen'].every(key=>isCount(attributes[key])) &&
+    (meal===null || isCount(meal) && meal<6) && typeof awakened==='boolean';
+}
+function validState(value: unknown): value is State {
+  if (!isRecord(value)) return false;
+  const {hero,enemies,shots,zones,opened,choices:upgrades,visited,end,ready} = value;
+  return isCount(value.tick) && isCount(value.nextId) && isCount(value.wave) && isCount(value.lastClear) && isCount(value.selected) &&
+    isRecord(hero) && finite(hero.x) && finite(hero.y) && finite(hero.hp) && finite(hero.mana) && typeof hero.safe==='string' &&
+    isRecord(hero.statuses) && isRecord(hero.cooldowns) && Array.isArray(enemies) && enemies.length<=53 && enemies.every(enemy =>
+      isRecord(enemy) && finite(enemy.x) && finite(enemy.y) && finite(enemy.hp) && Array.isArray(enemy.affixes) &&
+      isRecord(enemy.statuses) && typeof enemy.home==='string') &&
+    Array.isArray(shots) && shots.length<=32 && Array.isArray(zones) && zones.length<=7 &&
+    Array.isArray(opened) && opened.length<=5 && Array.isArray(upgrades) && upgrades.length<=80 && Array.isArray(visited) &&
+    ['cleared','lost',null].includes(end as never) && typeof ready==='boolean';
+}
+function validRun(value: unknown, mode: Mode): value is Run {
+  if (!isRecord(value) || value.mode!==mode || value.version!==GENERATOR || typeof value.id!=='string' ||
+    !isCount(value.seed) || value.seed>0xffff_ffff || !positive(value.floor) || value.floor >= Number.MAX_SAFE_INTEGER ||
+    !isCount(value.seq) || !isCount(value.reached) || typeof value.ended!=='boolean' ||
+    typeof value.cleared!=='boolean' || !HEROES.some(hero=>hero.id===value.hero) || !validBuild(value.build)) return false;
+  const {state,life,checkpoint,day} = value;
+  return (state===null || validState(state)) &&
+    (life===null || isRecord(life) && finite(life.hp) && life.hp>0 && finite(life.mana)) &&
+    (checkpoint===null || isRecord(checkpoint) && positive(checkpoint.floor) && checkpoint.floor<=value.floor &&
+      validBuild(checkpoint.build) && HEROES.some(hero=>hero.id===checkpoint.hero)) &&
+    (mode==='daily' ? isCount(day) && value.seed===dailySeed(day) : day===null);
+}
+
+export function readTower(value: unknown): Record {
+  if (!isRecord(value)) return empty();
+  const out = empty();
+  for (const name of ['best','hardcore','daily','dailyBest','mastery'] as const) out[name] = isCount(value[name]) ? value[name] : 0;
+  const { runs } = value;
+  if (isRecord(runs)) for (const mode of choices) if (validRun(runs[mode],mode)) out.runs[mode]=runs[mode];
+  return out;
+}
+const asObject = (data: Record) => {
+  if (!isJsonObject(data)) throw new Error('Invalid tower data');
+  return data as unknown as JsonObject;
+};
+export function towerStatus(store: SaveStore) {
+  const profile = store.inspect();
+  return readTower('save' in profile ? profile.save.modes[KEY] : null);
+}
+export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string, replace: boolean, now = Date.now()) {
+  return store.transact(draft => {
+    const data = readTower(draft.modes[KEY]);
+    const day = dailyKey(now);
+    const previous = data.runs[mode];
+    if (previous && (mode === 'daily' ? previous.day===day : !replace)) {
+      return {changed:false,value:previous};
+    }
+    const selected = HEROES.find(actor=>actor.id===hero && actor.floor<=data.best) ?? HEROES[0]!;
+    const record: Run = { id:crypto.randomUUID(),seq:0,version:GENERATOR,seed:mode==='daily'?dailySeed(day):seed,
+      floor:1,mode,day:mode==='daily'?day:null,build:newBuild(),life:null,state:null,checkpoint:null,
+      reached:0,hero:selected.id,ended:false,cleared:false };
+    if (!validRun(record,mode)) throw new Error('Invalid tower run');
+    data.runs[mode] = record;
+    draft.modes[KEY] = asObject(data);
+    return {changed:true,value:record};
+  });
+}
+export function saveRun(store: SaveStore, record: Run) {
+  return store.transact(draft => {
+    const data = readTower(draft.modes[KEY]);
+    const previous = data.runs[record.mode];
+    if (previous?.id!==record.id || previous.seq!==record.seq) throw new Error('Tower save changed in another tab');
+    if (!validRun(record,record.mode)) throw new Error('Invalid tower checkpoint');
+    const next = { ...record, seq:record.seq+1 };
+    data.runs[record.mode] = next;
+    const oldBest = data.best;
+    data.best = Math.max(oldBest,next.reached);
+    if (next.mode === 'hardcore') {
+      const before = Math.floor(data.hardcore/10);
+      data.hardcore = Math.max(data.hardcore,next.reached);
+      draft.profile.essence += Math.floor(data.hardcore/10)-before;
+    }
+    data.mastery = Math.max(data.mastery,next.build.mastery);
+    if (next.mode === 'daily' && next.day !== null && next.day>=data.daily) {
+      data.dailyBest = Math.max(next.day===data.daily?data.dailyBest:0,next.reached);
+      data.daily = next.day;
+    }
+    if (data.best > oldBest) {
+      draft.profile.essence += Math.floor(data.best/10)-Math.floor(oldBest/10);
+      for (const hero of HEROES) if (hero.floor>oldBest && hero.floor<=data.best && !draft.collection.includes(hero.id)) draft.collection.push(hero.id);
+    }
+    draft.modes[KEY] = asObject(data);
+    return {changed:true,value:next};
+  });
+}
+export function battleFor(run: Run) {
+  const map = generateFloor(run.seed,run.floor,run.mode==='hardcore');
+  return new TowerBattle(map,structuredClone(run.build),run.mode==='hardcore',run.state ? structuredClone(run.state) : undefined,run.life ?? undefined);
+}
+export function reachFloor(run: Run, battle: TowerBattle): Run {
+  const won = battle.state.ready && battle.state.end==='cleared';
+  return { ...run, build:structuredClone(battle.build), state:structuredClone(battle.state), life:null,
+    reached:won?Math.max(run.reached,run.floor):run.reached, cleared:won,
+    ended: battle.state.ready && battle.state.end==='lost' };
+}
+export function nextFloor(run: Run, battle: TowerBattle): Run {
+  if (!battle.state.ready || battle.state.end!=='cleared' || !battle.near(battle.map.portal)) throw new Error('Portal is not ready');
+  const floor = run.floor+1, build = structuredClone(battle.build);
+  if (floor===2) build.points+=2;
+  if (floor>30 && floor%2===0) build.points++;
+  if (floor%50===0) build.ascension++;
+  if (floor===100) build.awakened=true;
+  if (floor>100) build.mastery++;
+  const stats = powerOf(build);
+  const restored = run.floor%10===0;
+  const checkpoint = restored && run.mode==='adventure' ? {floor,build:structuredClone(build),hero:run.hero} : run.checkpoint;
+  const life = {hp:restored ? stats.hp : Math.min(stats.hp,battle.hero.hp+12),mana:Math.min(stats.mana,battle.hero.mana+13)};
+  return { ...run, floor,build,life,state:null,checkpoint,cleared:false,reached:Math.max(run.reached,run.floor) };
+}
+export function restoreCheckpoint(run: Run): Run {
+  if (run.mode!=='adventure' || !run.ended) throw new Error('Checkpoint unavailable');
+  const checkpoint = run.checkpoint;
+  return { ...run,floor:checkpoint?.floor??1,build:checkpoint?structuredClone(checkpoint.build):newBuild(),hero:checkpoint?.hero??run.hero,
+    life:null,state:null,cleared:false,ended:false };
+}

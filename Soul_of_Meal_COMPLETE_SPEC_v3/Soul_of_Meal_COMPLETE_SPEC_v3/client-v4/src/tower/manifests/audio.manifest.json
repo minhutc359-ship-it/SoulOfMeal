@@ -1,0 +1,398 @@
+{
+  "battle_theme": {
+    "path": "client/assets/audio/battle_theme.ogg",
+    "bytes": 33218,
+    "sha256": "fc732ce9c3e8fe14df686c7969064d19abf7b5d4183c446837b33db96f999a9e",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 10.24,
+    "kind": "cue"
+  },
+  "compatibility": {
+    "path": "client/assets/audio/compatibility.bin",
+    "bytes": 292064,
+    "sha256": "2ab973a33f526076a079cbc4f33b6e28ef58a0b105cf9ee5cb81bfc2fe56f4c9",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": null,
+    "kind": "compatibility-bank"
+  },
+  "forest_theme": {
+    "path": "client/assets/audio/sound_track/forest_theme.mp3",
+    "bytes": 4573597,
+    "sha256": "6ee55dd8bd62fac8a5cfea01846e69f096be246eabd76a4865829d19c4830658",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 194.016,
+    "kind": "music"
+  },
+  "forest_wind": {
+    "path": "client/assets/audio/forest_wind.ogg",
+    "bytes": 41452,
+    "sha256": "35b96e34a71dabe650d9f8d68c7abbdfaeb3af4b75a91dfab41f4490513dfb58",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 8,
+    "kind": "cue"
+  },
+  "sfx_boss_break": {
+    "path": "client/assets/audio/sfx_boss_break.ogg",
+    "bytes": 5124,
+    "sha256": "78625a443406b8e9f20b9003a0632831013dad9b44e070449c3afcd141c8699f",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.43,
+    "kind": "cue"
+  },
+  "sfx_boss_warning": {
+    "path": "client/assets/audio/sfx_boss_warning.ogg",
+    "bytes": 5398,
+    "sha256": "f68acfbddb7074881592382faf1b453361b3920b5ae1e9bebd477b2719773351",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.72,
+    "kind": "cue"
+  },
+  "sfx_cast_fire": {
+    "path": "client/assets/audio/sfx_cast_fire.ogg",
+    "bytes": 8320,
+    "sha256": "264ffed8d2bf2976172bc9701e530ea108de65158b845bf2f97f60a622475025",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.9,
+    "kind": "cue"
+  },
+  "sfx_element_fire_cast": {
+    "path": "client/assets/audio/sfx_element_fire_cast.ogg",
+    "bytes": 6284,
+    "sha256": "4c4679439b200d03d0981fe486edb0da8ef99659371cb4511cf3a95b020fee7c",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.48,
+    "kind": "cue"
+  },
+  "sfx_element_fire_impact": {
+    "path": "client/assets/audio/sfx_element_fire_impact.ogg",
+    "bytes": 5135,
+    "sha256": "4e089ae0d8710d3f2fa065475cef57321ab361056467648d1a4779aac128e199",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.29,
+    "kind": "cue"
+  },
+  "sfx_element_fire_ultimate": {
+    "path": "client/assets/audio/sfx_element_fire_ultimate.ogg",
+    "bytes": 8732,
+    "sha256": "3635bb542aca0294066c2b9f4ab284d2b02a31a68ee19f507ce1d098f81e77c6",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.94,
+    "kind": "cue"
+  },
+  "sfx_element_light_cast": {
+    "path": "client/assets/audio/sfx_element_light_cast.ogg",
+    "bytes": 5827,
+    "sha256": "a6fae4f53f4d99202fe9c7fcf54ae3e48b6b83b0486a26ad9d902d2b81d300fd",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.48,
+    "kind": "cue"
+  },
+  "sfx_element_light_impact": {
+    "path": "client/assets/audio/sfx_element_light_impact.ogg",
+    "bytes": 4864,
+    "sha256": "2cf485df5b57bf84d3e2063df877e6e3a170bb1664c206fe512c8579ca81dfc0",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.29,
+    "kind": "cue"
+  },
+  "sfx_element_light_ultimate": {
+    "path": "client/assets/audio/sfx_element_light_ultimate.ogg",
+    "bytes": 8104,
+    "sha256": "1b03cb79d4aa87a0b49832800a73717afee492230fa0a3c2e2098c2fd7a9517b",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.94,
+    "kind": "cue"
+  },
+  "sfx_element_shadow_cast": {
+    "path": "client/assets/audio/sfx_element_shadow_cast.ogg",
+    "bytes": 6257,
+    "sha256": "495c8c02595335ead2b39b5b56996d5553054a0779d17b1f58c18065ba089bde",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.48,
+    "kind": "cue"
+  },
+  "sfx_element_shadow_impact": {
+    "path": "client/assets/audio/sfx_element_shadow_impact.ogg",
+    "bytes": 5087,
+    "sha256": "9e3b46885d1f2df68a283f84cb3135c8b346db27722f47fbfd6a1467694a8d45",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.29,
+    "kind": "cue"
+  },
+  "sfx_element_shadow_ultimate": {
+    "path": "client/assets/audio/sfx_element_shadow_ultimate.ogg",
+    "bytes": 9021,
+    "sha256": "9d5e4aca9130e87212189aed59aede08b59b81ccdb95c55593f3de7cbba4fc15",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.94,
+    "kind": "cue"
+  },
+  "sfx_element_water_cast": {
+    "path": "client/assets/audio/sfx_element_water_cast.ogg",
+    "bytes": 6015,
+    "sha256": "88f109846d6ed0b5463d5211a0dc72ad482ca946e3793b7f991b16d156a72ef6",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.48,
+    "kind": "cue"
+  },
+  "sfx_element_water_impact": {
+    "path": "client/assets/audio/sfx_element_water_impact.ogg",
+    "bytes": 4956,
+    "sha256": "562b6ac172a83abedaec698f0694b0795bca38750369ea6bcb65a733d56a5493",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.29,
+    "kind": "cue"
+  },
+  "sfx_element_water_ultimate": {
+    "path": "client/assets/audio/sfx_element_water_ultimate.ogg",
+    "bytes": 8331,
+    "sha256": "8475339e0b4ff322d7f2a4a06a12a9fb2aab7d368ddc0a9a892607dea66bf090",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.94,
+    "kind": "cue"
+  },
+  "sfx_element_wood_cast": {
+    "path": "client/assets/audio/sfx_element_wood_cast.ogg",
+    "bytes": 6092,
+    "sha256": "b03c16898b54ea7920f5bf5375502da573afdfe00bc38c5e22a5db1b1b3f51af",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.48,
+    "kind": "cue"
+  },
+  "sfx_element_wood_impact": {
+    "path": "client/assets/audio/sfx_element_wood_impact.ogg",
+    "bytes": 5010,
+    "sha256": "7d97653b4971447e9931c050baf514d4ce0c9040fef94383b8a2a3867a824e2c",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.29,
+    "kind": "cue"
+  },
+  "sfx_element_wood_ultimate": {
+    "path": "client/assets/audio/sfx_element_wood_ultimate.ogg",
+    "bytes": 8556,
+    "sha256": "82a989d8d49e32a34fa7fbf7eeb67720090c3148befb7f3191e4a72af6492f46",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.94,
+    "kind": "cue"
+  },
+  "sfx_footstep": {
+    "path": "client/assets/audio/sfx_footstep.ogg",
+    "bytes": 4396,
+    "sha256": "81260a8829bb2fcf2421606e1f81871a72df6cc2de3bea65df8cb3c513535366",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.16,
+    "kind": "cue"
+  },
+  "sfx_footstep_leaves_a": {
+    "path": "client/assets/audio/sfx_footstep_leaves_a.ogg",
+    "bytes": 4514,
+    "sha256": "1e36f8c521ef781b1e94b7e2a1dc19230ebea33fa0630fb8cefa23d233eda750",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.18,
+    "kind": "cue"
+  },
+  "sfx_footstep_leaves_b": {
+    "path": "client/assets/audio/sfx_footstep_leaves_b.ogg",
+    "bytes": 4518,
+    "sha256": "2b29ec1008501c48d5ae5687c9abf8eb2dc71e9c305080612b66c84b51c14a58",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.18,
+    "kind": "cue"
+  },
+  "sfx_footstep_stone_b": {
+    "path": "client/assets/audio/sfx_footstep_stone_b.ogg",
+    "bytes": 4532,
+    "sha256": "af56f07dbd1b617d4c254e09b7b5c1c58b8b8883e0f759e6944643d1a5d7e5c5",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.18,
+    "kind": "cue"
+  },
+  "sfx_guard_contact": {
+    "path": "client/assets/audio/sfx_guard_contact.ogg",
+    "bytes": 4601,
+    "sha256": "76e09c6d19736069ca84e5a07fe31d89730767122455f3eb863330201d901d92",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.22,
+    "kind": "cue"
+  },
+  "sfx_hit": {
+    "path": "client/assets/audio/sfx_hit.ogg",
+    "bytes": 5053,
+    "sha256": "b4b880e3d6f12ad89e1dec0d856da46ca33c669a4f226b48393a58055a3bd53f",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.27,
+    "kind": "cue"
+  },
+  "sfx_impact_fire": {
+    "path": "client/assets/audio/sfx_impact_fire.ogg",
+    "bytes": 7797,
+    "sha256": "6c809387bd231e2d3ee399e31f98753fd0f64704a1abd44b676b0c0edc49164d",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.815,
+    "kind": "cue"
+  },
+  "sfx_skill_ready": {
+    "path": "client/assets/audio/sfx_skill_ready.ogg",
+    "bytes": 4678,
+    "sha256": "af3128ccf95e9926ba9877d294d7ec635264d7fa5363ed1310a645d263e36572",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.39,
+    "kind": "cue"
+  },
+  "sfx_slash_a": {
+    "path": "client/assets/audio/sfx_slash_a.ogg",
+    "bytes": 5685,
+    "sha256": "f4506687075fec12b45922537e42274c2e8ce076e8133716418381fef112b712",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.35,
+    "kind": "cue"
+  },
+  "sfx_slash_b": {
+    "path": "client/assets/audio/sfx_slash_b.ogg",
+    "bytes": 6146,
+    "sha256": "5d7ceb13a4ea7a99eecba351dbf541e0b2585d487879616bff1d13612f2d9d15",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.42,
+    "kind": "cue"
+  },
+  "sfx_ui_confirm": {
+    "path": "client/assets/audio/sfx_ui_confirm.ogg",
+    "bytes": 3791,
+    "sha256": "00931c9003a2593a95610c019f9041bc27304d87dea81b54ff5517fd7e71ce9d",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 0.13,
+    "kind": "cue"
+  },
+  "sfx_ultimate_fire": {
+    "path": "client/assets/audio/sfx_ultimate_fire.ogg",
+    "bytes": 13680,
+    "sha256": "6c1b02a389dee86f1dba6786168fd94c35cfa39be527e12f6cf25a3c62b96b18",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 1.9,
+    "kind": "cue"
+  },
+  "sfx_victory": {
+    "path": "client/assets/audio/sfx_victory.ogg",
+    "bytes": 7017,
+    "sha256": "91674fb762a5dffda8f430184980fa92100e9434fdadba8ab8e0d61ccc25a402",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 1.91,
+    "kind": "cue"
+  },
+  "village_theme": {
+    "path": "client/assets/audio/sound_track/village_theme.mp3",
+    "bytes": 4131197,
+    "sha256": "dc0dfdce1fe97cc72dbc65bbd5e4de575b58c1e5e06342362f59723ef338747d",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 174.36,
+    "kind": "music"
+  },
+  "adventure_battle_v1": {
+    "path": "client/assets/audio/sound_track/adventure_battle_v1.mp3",
+    "bytes": 4287493,
+    "sha256": "3ac29b37c40f3a10b04adf16354d6c1c38ddd254640efdc62cd3e0390647222c",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 185.04,
+    "kind": "music"
+  },
+  "adventure_battle_v2": {
+    "path": "client/assets/audio/sound_track/adventure_battle_v2.mp3",
+    "bytes": 4397232,
+    "sha256": "9f733d162fdba9d68ea3d4e89684af2558436e8e70d63da93cc0a3c23b6c40ff",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 189.936,
+    "kind": "music"
+  },
+  "auto_chess_theme": {
+    "path": "client/assets/audio/sound_track/auto_chess_theme.mp3",
+    "bytes": 3985189,
+    "sha256": "c4339dd61ae541659b832a19789114466b91b47f42181792e2fe94455841b1c0",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 169.248,
+    "kind": "music"
+  },
+  "epic_boss_battle": {
+    "path": "client/assets/audio/sound_track/epic_boss_battle.mp3",
+    "bytes": 4168000,
+    "sha256": "34797c637ad9499f93d5e3c719652fbced8e1f2e9cdffc874881f137e843bc76",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 180,
+    "kind": "music"
+  },
+  "login_theme": {
+    "path": "client/assets/audio/sound_track/login_theme.mp3",
+    "bytes": 8133446,
+    "sha256": "4bca939e1178b52344a28c1679407911f35a8a63c60924dfafeb7f071285fb0c",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 351.24,
+    "kind": "music"
+  },
+  "opening_theme": {
+    "path": "client/assets/audio/sound_track/opening_theme.mp3",
+    "bytes": 4824466,
+    "sha256": "422f08defb2e74a2326b9bff2d9364d557fddc8cf19afe545c668623fbde8dcd",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 204.816,
+    "kind": "music"
+  },
+  "soul_of_meal_theme_song": {
+    "path": "client/assets/audio/sound_track/soul_of_meal_theme_song.mp3",
+    "bytes": 4690048,
+    "sha256": "ca0baa622ade1128b194e806d5f7c61c969d260d384ad244ca57603d0f17d28c",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 202.032,
+    "kind": "music"
+  },
+  "tcg_theme": {
+    "path": "client/assets/audio/sound_track/tcg_theme.mp3",
+    "bytes": 4316331,
+    "sha256": "c8dbd9e54163c22aab11ff9edb2237e428e9e65945af3f97684321b9b5e39ce7",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 183.768,
+    "kind": "music"
+  }
+}

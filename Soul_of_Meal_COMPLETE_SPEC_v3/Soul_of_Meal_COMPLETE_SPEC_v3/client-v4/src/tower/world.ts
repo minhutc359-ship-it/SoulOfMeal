@@ -1,0 +1,237 @@
+import { createSeededRng } from '../core/clock.ts';
+
+export const GENERATOR = 1;
+export const WIDTH = 480;
+export const HEIGHT = 270;
+export const HZ = 60;
+export const PHYSICS = { speed: 2.85, jump: 8.4, gravity: .39, fallLimit: 12, half: 9, height: 36 };
+export const RECOVERY_Y = 315;
+export type Point = { x: number; y: number };
+export type Surface = { id: string; x: number; y: number; width: number; ledge: boolean };
+export type Body = Point & { vx: number; vy: number; grounded: string | null };
+export type FloorType = 'combat' | 'explore' | 'elite' | 'survival' | 'treasure' | 'merchant' | 'shrine' | 'challenge' | 'boss' | 'rest';
+export type Archetype = 'grunt' | 'ranger' | 'tank' | 'assassin' | 'mage' | 'healer' | 'boss';
+export const BIOMES = ['forest', 'ruins', 'frost', 'inferno', 'storm', 'garden', 'shadow'] as const;
+export type Biome = typeof BIOMES[number];
+export const CYCLE = [
+  { name: 'Rừng Lục Bảo', biome: 'forest' }, { name: 'Tàn Tích Vạn Vị', biome: 'ruins' },
+  { name: 'Rừng Sương Độc', biome: 'forest' }, { name: 'Vương Quốc Băng', biome: 'frost' },
+  { name: 'Vực Tro Hồng', biome: 'inferno' }, { name: 'Đỉnh Lôi Vực', biome: 'storm' },
+  { name: 'Điện Khắc Tinh Thể', biome: 'ruins' }, { name: 'Vườn Thiên Quang', biome: 'garden' },
+  { name: 'Cõi Dạ Vực', biome: 'shadow' }, { name: 'Điện Tinh Hà', biome: 'shadow' },
+] as const;
+export const TYPES: Record<FloorType, string> = {
+  combat: 'Hạ nhóm canh cổng', explore: 'Tìm ấn chìa khóa', elite: 'Hạ Vị Linh tinh anh',
+  survival: 'Vượt ba đợt phục kích', treasure: 'Tìm và mở rương', merchant: 'Tìm quầy đổi vật phẩm',
+  shrine: 'Đến đàn ban phúc', challenge: 'Hạ nhóm thử thách', boss: 'Đánh bại linh hồn hộ tháp', rest: 'Nghỉ chân tại lửa trại',
+};
+export const AFFIXES = ['burning', 'frozen', 'electrified', 'toxic', 'vampiric', 'shielded',
+  'berserker', 'teleporter', 'summoner', 'explosive', 'regenerator', 'corrupted'] as const;
+export type Affix = typeof AFFIXES[number];
+export type Encounter = Point & { id: string; type: Archetype; home: string; wave: number; gate: boolean; affixes: Affix[] };
+type Landmark = Point & { id: string; type: 'portal' | 'chest' | 'key' | 'merchant' | 'shrine' | 'rest'; surface: string };
+type Decor = Point & { id: string; surface: string };
+export type Floor = { floor: number; seed: number; biome: Biome; name: string; type: FloorType; variant: number;
+  width: number; surfaces: Surface[]; route: Surface[]; decor: Decor[]; spawn: Point; portal: Landmark;
+  landmarks: Landmark[]; encounters: Encounter[]; fallback: boolean; threat: number };
+
+const types = [['combat', 40], ['explore', 20], ['elite', 12], ['survival', 8], ['treasure', 5],
+  ['merchant', 5], ['shrine', 5], ['challenge', 5]] as const;
+const chunks = [
+  { id: 'glade', width: 280, gap: 16, rise: 0, branch: false },
+  { id: 'ridge', width: 152, gap: 33, rise: -26, branch: false },
+  { id: 'descent', width: 150, gap: 28, rise: 24, branch: false },
+  { id: 'slateBridge', width: 175, gap: 60, rise: 0, branch: false },
+  { id: 'stoneSteps', width: 125, gap: 38, rise: -23, branch: true },
+  { id: 'canopy', width: 215, gap: 34, rise: 0, branch: true },
+  { id: 'crypt', width: 220, gap: 18, rise: 15, branch: true },
+  { id: 'split', width: 245, gap: 27, rise: -4, branch: true },
+  { id: 'bridgehead', width: 147, gap: 43, rise: 3, branch: false },
+  { id: 'ruinedHall', width: 214, gap: 21, rise: -14, branch: true },
+  { id: 'vault', width: 190, gap: 24, rise: 0, branch: true },
+  { id: 'summit', width: 152, gap: 33, rise: -25, branch: true },
+] as const;
+export const CHUNK_VARIANTS = chunks.flatMap(chunk => Array.from({ length: 7 }, (_, variant) => ({
+  ...chunk, id: chunk.id + '-' + variant,
+  width: chunk.width + 12 * (variant % 3),
+  gap: Math.max(16,Math.min(61,chunk.gap+(variant-3)*2)),
+  rise: chunk.rise + (variant % 4 - 1) * 3,
+})));
+const costs: Record<Archetype, number> = { grunt: 1, ranger: 2, tank: 3, assassin: 3, mage: 4, healer: 4, boss: 16 };
+const clamp = (n: number, low: number, high: number) => Math.min(high, Math.max(low, n));
+const range = (rng: () => number, min: number, max: number) => min + Math.floor(rng() * (max - min + 1));
+export function floorSeed(run: number, floor: number, version = GENERATOR) {
+  let h = 2166136261;
+  for (const char of `${run}:${floor}:${version}`) h = Math.imul(h ^ char.charCodeAt(0), 16777619);
+  return h >>> 0;
+}
+export function scaling(floor: number) {
+  const x = Math.max(0, floor - 1);
+  return { hp: 1 + .035 * x + .00012 * x ** 2, attack: 1 + .022 * x + .00006 * x ** 2,
+    budget: Math.floor(8 + 2.5 * Math.sqrt(x) + .35 * Math.min(x, 100)) };
+}
+export function move(body: Body, surfaces: Surface[], speed: number, jump: boolean, half = PHYSICS.half, height = PHYSICS.height) {
+  if (jump && body.grounded) { body.grounded = null; body.vy = -PHYSICS.jump; }
+  let x = body.x + speed;
+  for (const surface of surfaces) {
+    if (surface.ledge || body.y <= surface.y + .01 || body.y - height >= RECOVERY_Y) continue;
+    if (speed > 0 && body.x + half <= surface.x && x + half > surface.x) x = surface.x - half;
+    const right = surface.x + surface.width;
+    if (speed < 0 && body.x - half >= right && x - half < right) x = right + half;
+  }
+  body.vx = x - body.x;
+  body.x = x;
+  body.vy = Math.min(PHYSICS.fallLimit, body.vy + PHYSICS.gravity);
+  const y = body.y + body.vy;
+  body.grounded = null;
+  if (body.vy >= 0) {
+    let contact: Surface | undefined;
+    for (const surface of surfaces) {
+      if (body.y <= surface.y + .001 && y >= surface.y && x + half > surface.x && x - half < surface.x + surface.width
+        && (!contact || surface.y < contact.y)) contact = surface;
+    }
+    if (contact) {
+      body.y = contact.y;
+      body.vy = 0;
+      body.grounded = contact.id;
+      return;
+    }
+  }
+  body.y = y;
+}
+
+function canJump(a: Surface, b: Surface) {
+  const toRight = a.x < b.x;
+  // Connected routes can use the last walkable tile. Branches directly above use their overlap.
+  const overlapStart = Math.max(a.x, b.x);
+  const overlapEnd = Math.min(a.x + a.width, b.x + b.width);
+  if (overlapEnd - overlapStart >= 20 && a.y > b.y) {
+    const body = { x: (overlapStart + overlapEnd) / 2, y: a.y, vx: 0, vy: 0, grounded: a.id } as Body;
+    for (let frame = 0; frame < 68; frame++) {
+      move(body, [a, b], 0, frame === 0);
+      if (body.grounded === b.id) return true;
+    }
+    return false;
+  }
+  if (overlapEnd - overlapStart >= 20 && a.y < b.y && b.width >= a.width + 30) return true;
+  const start = toRight ? a.x + a.width - PHYSICS.half : a.x + PHYSICS.half;
+  const body = { x: start, y: a.y, vx: 0, vy: 0, grounded: a.id } as Body;
+  for (let frame = 0; frame < 66; frame++) {
+    move(body, [a, b], PHYSICS.speed * (toRight ? 1 : -1), frame === 0);
+    if (body.grounded === b.id) return true;
+    if (body.y > RECOVERY_Y) return false;
+  }
+  return false;
+}
+
+export function validateFloor(floor: Floor) {
+  const ids = new Map(floor.surfaces.map(surface => [surface.id, surface]));
+  if (ids.size !== floor.surfaces.length || floor.route.length < 2) return false;
+  const reached = new Set([floor.route[0]!.id]);
+  for (let i = 1; i < floor.route.length; i++) {
+    const a = floor.route[i - 1]!, b = floor.route[i]!;
+    if (!canJump(a, b) || !canJump(b, a) || b.x <= a.x + a.width) return false;
+    reached.add(b.id);
+  }
+  for (const surface of floor.surfaces.filter(item => item.ledge)) {
+    const owner = floor.route.find(item => surface.x > item.x && surface.x + surface.width < item.x + item.width);
+    if (!owner || !canJump(owner, surface) || !canJump(surface, owner)) return false;
+    reached.add(surface.id);
+  }
+  const supported = (point: Point, id: string) => {
+    const platform = ids.get(id);
+    return platform && reached.has(id) && point.x > platform.x + 10 && point.x < platform.x + platform.width - 10 && point.y === platform.y;
+  };
+  return supported(floor.spawn, floor.route[0]!.id) && supported(floor.portal, floor.portal.surface)
+    && floor.landmarks.every(item => supported(item, item.surface)) && floor.decor.every(item => supported(item, item.surface))
+    && floor.encounters.every(item => supported(item, item.home));
+}
+
+function build(run: number, floor: number, trial: number, hardcore: boolean): Floor {
+  const seed = floorSeed(run, floor);
+  const rng = createSeededRng(floorSeed(seed, trial + 1));
+  const cycle = CYCLE[floor <= 100 ? Math.floor((floor - 1) / 10) : range(rng, 0, CYCLE.length - 1)]!;
+  let roll = rng() * 100;
+  const randomType = types.find(([, weight]) => (roll -= weight) < 0)?.[0] ?? 'combat';
+  const type: FloorType = floor % 10 === 0 ? 'boss' : floor > 1 && floor % 10 === 1 ? 'rest'
+    : floor === 1 ? 'combat' : floor === 2 ? 'explore' : floor === 3 ? 'shrine' : floor === 7 ? 'treasure' : randomType;
+  const quiet = type === 'merchant' || type === 'shrine' || type === 'rest';
+  const size = floor <= 5 ? [4, 6] : floor <= 10 ? [5, 8] : floor <= 25 ? [6, 10]
+    : floor <= 50 ? [8, 12] : floor <= 100 ? [10, 14] : [10, 16];
+  const count = type === 'boss' ? 3 : quiet ? 3 : trial === 5 ? 4 : range(rng, size[0]!, size[1]!);
+  const surfaces: Surface[] = [];
+  const route: Surface[] = [];
+  const decor: Decor[] = [];
+  let x = 0, y = 235;
+  for (let i = 0; i < count; i++) {
+    const edge = i === 0 || i === count - 1 || quiet || type === 'boss' || trial === 5;
+    const chunk = edge ? chunks[0] : CHUNK_VARIANTS[range(rng, 0, CHUNK_VARIANTS.length - 1)]!;
+    if (i > 0) {
+      x += chunk.gap;
+      y = clamp(y + chunk.rise, 158, 251);
+    }
+    const width = type === 'boss' && i === 1 ? 390 : chunk.width;
+    const surface = { id: `p${i}-${chunk.id}`, x, y, width, ledge: false };
+    route.push(surface);
+    surfaces.push(surface);
+    if (chunk.branch) surfaces.push({ id: `branch${i}`, x: x + Math.round((width - 84) / 2), y: y - 62, width: 84, ledge: true });
+    if (i > 0 && i < count - 1) decor.push({ id: 'tree' + i, x: x + width - 26, y, surface: surface.id });
+    x += width;
+  }
+  const last = route.at(-1)!;
+  const middle = route[Math.floor(count / 2)]!;
+  const anchor = (platform: Surface, type: Landmark['type'], fraction = .5): Landmark => ({
+    id: type, type, surface: platform.id, x: Math.floor(platform.x + platform.width * fraction), y: platform.y,
+  });
+  const bonus = surfaces.find(surface => surface.ledge) ?? middle;
+  const landmarks: Landmark[] = [];
+  if (type === 'explore') landmarks.push(anchor(bonus, 'key', .6));
+  if (type === 'treasure' || (!quiet && type !== 'boss' && seed % 4 === 0)) landmarks.push(anchor(type === 'explore' ? middle : bonus, 'chest', .36));
+  if (quiet) landmarks.push(anchor(middle, type === 'merchant' ? 'merchant' : type === 'shrine' ? 'shrine' : 'rest'));
+  const placements: Encounter[] = [];
+  const base = scaling(floor).budget;
+  const budget = Math.min(240, base + (hardcore ? Math.floor(base * .2) : 0));
+  if (type === 'boss') {
+    placements.push({ id: 'boss', type: 'boss', x: middle.x + middle.width * .67, y: middle.y, home: middle.id, wave: 0, gate: true,
+      affixes: floor >= 50 ? [AFFIXES[seed % AFFIXES.length]!] : [] });
+  } else if (!quiet && type !== 'treasure') {
+    const cap = floor <= 5 ? 10 : floor <= 10 ? 17 : floor <= 25 ? 24 : floor <= 50 ? 32 : floor <= 100 ? 40 : 48;
+    let remaining = type === 'explore' ? Math.max(3, Math.floor(budget / 2)) : budget;
+    const lanes = route.slice(1, -1);
+    const pool: Archetype[] = floor < 6 ? ['grunt', 'grunt', 'grunt', 'ranger'] : floor < 20
+      ? ['grunt', 'grunt', 'ranger', 'assassin', 'tank'] : ['grunt', 'grunt', 'grunt', 'ranger', 'assassin', 'tank', 'mage', 'healer'];
+    while (remaining > 0 && placements.length < cap) {
+      const index = placements.length;
+      const wave = type === 'survival' ? index % 3 : 0;
+      const elite = type === 'elite' && index === 0 || floor >= 18 && remaining >= 6 && rng() < .1;
+      const choices = pool.filter(actor => costs[actor] + (elite ? 2 : 0) <= remaining);
+      const actor = choices.length ? choices[range(rng, 0, choices.length - 1)]! : 'grunt';
+      const cost = costs[actor] + (elite ? 2 : 0);
+      if (remaining < cost) break;
+      const lane = lanes[index % lanes.length]!;
+      const fraction = .24 + ((index * .297 + rng() * .12) % .56);
+      const affixes = elite ? [AFFIXES[range(rng, 0, AFFIXES.length - 1)]!] : [];
+      if (elite && floor >= 75) {
+        const second = AFFIXES[range(rng, 0, AFFIXES.length - 1)]!;
+        if (!affixes.includes(second)) affixes.push(second);
+      }
+      placements.push({ id: 'f' + index, type: actor, home: lane.id, wave, gate: type !== 'explore' && (type !== 'elite' || index === 0),
+        x: Math.floor(lane.x + fraction * lane.width), y: lane.y, affixes });
+      remaining -= cost;
+    }
+  }
+  const spawn = { x: 50, y: route[0]!.y };
+  const portal = anchor(last, 'portal', .76);
+  return { floor, seed, type, biome: cycle.biome, name: cycle.name, variant: seed % 4, width: x, spawn, portal, landmarks,
+    surfaces, route, decor, encounters: placements, fallback: trial === 5, threat: budget };
+}
+
+export function generateFloor(run: number, floor: number, hardcore = false) {
+  if (!Number.isSafeInteger(run) || run < 0 || run > 0xffff_ffff || !Number.isSafeInteger(floor) || floor < 1 ||
+    floor >= Number.MAX_SAFE_INTEGER) throw new RangeError('Invalid tower seed or floor');
+  for (let trial = 0; trial <= 5; trial++) {
+    const candidate = build(run, floor, trial, hardcore);
+    if (validateFloor(candidate)) return candidate;
+  }
+  throw new Error('The authored fallback floor must be traversable');
+}

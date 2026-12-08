@@ -1,0 +1,19 @@
+{
+  "scope": "Playable client media and pinned effect catalog. Concept reference art and archives are excluded.",
+  "counts": {
+    "units": 33,
+    "authoredCombat": 8,
+    "frameAtlases": 9,
+    "effects": 244,
+    "backgrounds": 17,
+    "audio": 44,
+    "sideTilesets": 1
+  },
+  "remaining": [
+    "Physical-device art and performance acceptance",
+    "Verify original project music rights for production",
+    "Patch Pixel font excluded",
+    "Some creature portraits have no combat atlas",
+    "Biome concepts without matching terrain and scene are disabled"
+  ]
+}

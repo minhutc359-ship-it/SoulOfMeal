@@ -1,0 +1,110 @@
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { join, relative } from 'node:path';
+import { effects } from '../src/fx/catalog.generated.js';
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const output = join(root, 'client-v4/src/tower/manifests');
+const pathOf = path => join(root, path);
+const entries = (path, extension) => readdirSync(pathOf(path)).filter(file => extension.test(file)).sort().map(file => path + '/' + file);
+const json = path => JSON.parse(readFileSync(pathOf(path), 'utf8'));
+const idOf = path => path.split('/').at(-1).replace(/\.[^.]+$/, '');
+const original = 'client/assets/original/';
+const pending = { source: 'SoulOfMeal repository', license: 'Project media, release rights review pending' };
+const base = path => {
+  const data = readFileSync(pathOf(path));
+  return { path, bytes: data.length, sha256: createHash('sha256').update(data).digest('hex'), ...pending };
+};
+function dimensions(data) {
+  if (data.subarray(1, 4).toString() === 'PNG') return [data.readUInt32BE(16), data.readUInt32BE(20)];
+  if (data.subarray(8, 12).toString() !== 'WEBP') throw new Error('Unknown image format');
+  const codec = data.subarray(12, 16).toString();
+  if (codec === 'VP8X') return [1 + data.readUIntLE(24, 3), 1 + data.readUIntLE(27, 3)];
+  if (codec === 'VP8L') {
+    const bits = data.readUInt32LE(21);
+    return [1 + (bits & 16383), 1 + ((bits >>> 14) & 16383)];
+  }
+  if (codec === 'VP8 ') return [data.readUInt16LE(26) & 16383, data.readUInt16LE(28) & 16383];
+  throw new Error('Unknown WebP format');
+}
+const image = path => ({ ...base(path), dimensions: dimensions(readFileSync(pathOf(path))) });
+const pairs = paths => Object.fromEntries(paths.map(path => [idOf(path), image(path)]));
+const atlas = entries(original + 'atlases', /\.json$/);
+const animations = {};
+for (const path of atlas) {
+  const data = json(path);
+  const sheet = image(path.replace(/\.json$/, '.webp'));
+  for (const [id, frame] of Object.entries(data.frames)) {
+    const { x, y, w, h } = frame;
+    if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > sheet.dimensions[0] || y + h > sheet.dimensions[1]) {
+      throw new Error('Frame falls outside atlas ' + id);
+    }
+  }
+  for (const clip of Object.values(data.clips)) {
+    for (const direction of Object.values(clip.directions)) {
+      if (!direction.frames.every(frame => Object.hasOwn(data.frames, frame))) throw new Error('Missing frame in ' + path);
+    }
+  }
+  animations[data.character_id] = { manifest: base(path), atlas: sheet, mirroredSideView: true, clips: data.clips, frames: Object.keys(data.frames).length };
+}
+const artLibrary = pairs(entries(original + 'actors', /\.webp$/));
+const unitClips = ['idle', 'walk', 'run', 'attack_a', 'hit', 'defeat'];
+const units = Object.fromEntries(new Set([...Object.keys(artLibrary), ...Object.keys(animations)]).values().map(id => {
+  const available = animations[id]?.clips ?? {};
+  return [id, { artwork: artLibrary[id] ?? null, atlas: animations[id]?.atlas.path ?? null,
+    authoredCombat: unitClips.every(clip => Object.hasOwn(available, clip)), animations: Object.keys(available),
+    presentation: animations[id] ? 'frame-atlas' : 'portrait-or-runtime-rig' }];
+}));
+const backgrounds = pairs(entries(original + 'scenes', /\.webp$/).concat(['client-v4/src/adventure/scenes/snow.webp']));
+const tilesets = {
+  overhead: { projection: 'top-down', availableInTower: false, tiles: pairs(entries('client/assets/sprites/maps', /^tile_.*\.png$/)) },
+};
+const terrain = 'client-v4/src/tower/art/terrain.webp';
+if (existsSync(pathOf(terrain))) tilesets.tower = { projection: 'side', availableInTower: true, ...image(terrain),
+  source: 'Original terrain bitmap generated for Soul of Meal', license: 'Project asset, art acceptance pending',
+  cell: [384, 96], bands: ['forest', 'ruins', 'frost', 'inferno'], surfaceAnchor: [0, 0] };
+const audio = {};
+for (const path of entries('client/assets/audio', /\.(ogg|bin)$/).concat(entries('client/assets/audio/sound_track', /\.mp3$/))) {
+  let seconds = null;
+  if (!path.endsWith('.bin')) {
+    seconds = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', pathOf(path)], { encoding: 'utf8' }).trim());
+    if (!(seconds > 0)) throw new Error('Unreadable audio ' + path);
+  }
+  audio[idOf(path)] = { ...base(path), seconds, kind: path.endsWith('.mp3') ? 'music' : path.endsWith('.bin') ? 'compatibility-bank' : 'cue' };
+}
+const fx = {};
+for (const item of effects) {
+  const { meta } = await item.load();
+  fx[item.id] = { origin: 'patch-gg/pixelfx', revision: '5294518ce7c72e48b6100a744596e0acf57f2826',
+    license: 'MIT', dimensions: meta.size, durationSeconds: meta.duration, loop: meta.loop, actorRequired: Boolean(meta.actor),
+    ...((meta.timeline ?? meta.timing) ? { timeline: meta.timeline ?? meta.timing } : {}) };
+}
+const biomes = {
+  forest: { background: 'forest', terrainBand: 0 },
+  ruins: { background: 'sanctum', terrainBand: 1 },
+  frost: { background: 'snow', terrainBand: 2 },
+  inferno: { background: 'caldera', terrainBand: 3 },
+  storm: { background: 'chess_court', terrainBand: 1 },
+  garden: { background: 'orchard', terrainBand: 0 },
+  shadow: { background: 'sanctum', terrainBand: 1 },
+};
+for (const biome of Object.values(biomes)) {
+  if (!Object.hasOwn(backgrounds, biome.background)) throw new Error('Biome art unavailable');
+  biome.available = Boolean(tilesets.tower);
+}
+function save(name, value) {
+  writeFileSync(join(output, name + '.json'), JSON.stringify(value, null, 2) + '\n');
+}
+for (const [name, value] of Object.entries({ units, animations, effects: fx, tilesets, backgrounds, audio, biomes })) {
+  save(name + '.manifest', value);
+}
+const report = { scope: 'Playable client media and pinned effect catalog. Concept reference art and archives are excluded.',
+  counts: { units: Object.keys(units).length, authoredCombat: Object.values(units).filter(unit => unit.authoredCombat).length,
+    frameAtlases: atlas.length, effects: effects.length, backgrounds: Object.keys(backgrounds).length, audio: Object.keys(audio).length,
+    sideTilesets: Number(Boolean(tilesets.tower)) },
+  remaining: ['Physical-device art and performance acceptance', 'Verify original project music rights for production',
+    'Patch Pixel font excluded', 'Some creature portraits have no combat atlas', 'Biome concepts without matching terrain and scene are disabled'] };
+save('asset-audit-report', report);
+console.log(JSON.stringify(report.counts));

@@ -41,17 +41,17 @@ export function skillCue(element: Element, action: Action) {
   return `${element}_${cue}`;
 }
 
-export function combatAudio(setting: unknown) {
+export function combatAudio(setting: unknown, extra: Record<string, { url: string; filename: string }> = {}, baseCues = true) {
   const buffers = new Map<string, AudioBuffer>();
   const voices = new Set<AudioBufferSourceNode>();
   const previous = new Map<string, number>();
-  const volume = typeof setting === 'number' && Number.isFinite(setting) ? Math.max(0, Math.min(1, setting / 100)) : .8;
+  let volume = typeof setting === 'number' && Number.isFinite(setting) ? Math.max(0, Math.min(1, setting / 100)) : .8;
   let context: AudioContext | undefined;
   let gain: GainNode | undefined;
   let muted = volume === 0;
   let closed = false;
 
-  if (volume && typeof AudioContext === 'function') {
+  if ((volume || Object.keys(extra).length) && typeof AudioContext === 'function') {
     try {
       context = new AudioContext();
       const audio = context;
@@ -60,7 +60,7 @@ export function combatAudio(setting: unknown) {
       gain.connect(audio.destination);
       void audio.resume().catch(() => {});
       const useMp3 = !new Audio().canPlayType('audio/ogg; codecs="vorbis"');
-      for (const [id, source] of Object.entries(sources)) {
+      for (const [id, source] of Object.entries({ ...(baseCues ? sources : {}), ...extra })) {
         void loadCue(source, useMp3).then(bytes => audio.decodeAudioData(bytes)).then(buffer => {
           if (!closed) buffers.set(id, buffer);
         }).catch(() => {});
@@ -76,6 +76,11 @@ export function combatAudio(setting: unknown) {
       muted = !muted;
       if (gain) gain.gain.value = muted ? 0 : volume * .7;
       if (!muted) void context?.resume().catch(() => {});
+    },
+    setVolume(value: number) {
+      volume = Math.max(0, Math.min(100, value)) / 100;
+      muted = volume === 0;
+      if (gain) gain.gain.value = volume * .7;
     },
     play(cue: string, rate = 1) {
       if (muted || !context || !gain || context.state !== 'running' || voices.size >= 5) return;

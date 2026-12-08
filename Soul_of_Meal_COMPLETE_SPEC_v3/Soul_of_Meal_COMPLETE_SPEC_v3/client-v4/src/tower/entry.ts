@@ -1,0 +1,673 @@
+import { animateOverlay, fxOverlay } from '../fx/scene.js';
+import { spriteActor } from '../fx/bridge.js';
+import { ResultPause } from '../../../client/src/render/resultPause.js';
+import { FixedClock } from '../core/clock.ts';
+import { displayButton } from '../core/display.ts';
+import { musicScene, resumeMusic, setMusicSettings } from '../core/music.ts';
+import type { SaveStore } from '../core/save.ts';
+import { drawSprite, elementIcons, loadSprite, portraits } from '../adventure/art.ts';
+import type { SpiritId } from '../adventure/content.ts';
+import { bossName } from './combat.ts';
+import type { TowerBattle } from './combat.ts';
+import { mixerSettings, towerSound } from './audio.ts';
+import { ATTRIBUTES, ELEMENTS, ITEMS, KEYSTONE_TEXT, LABELS, RARITIES, RELIC_TEXT, RECIPES, RUNES, SKILLS, SLOTS, experience, learn, loot, newBuild, offers, runeIssue } from './progression.ts';
+import type { Attribute, Element as Affinity, Slot } from './progression.ts';
+import { HEROES, battleFor, dailyKey, nextFloor, openRun, reachFloor, restoreCheckpoint, saveRun, towerStatus } from './save.ts';
+import type { Mode, Run } from './save.ts';
+import { HEIGHT, HZ, TYPES, WIDTH, generateFloor } from './world.ts';
+import { AUDIO_GROUP } from './progression.ts';
+import { towerView, warmTowerArt } from './view.ts';
+import cover from '../../../client/assets/original/scenes/sanctum.webp';
+import blade from '../../../client/assets/original/items/basic_sword.webp';
+import spirit from '../../../client/assets/original/items/flavor_seal.webp';
+import './tower.css';
+
+const MODES: Record<Mode, string> = { adventure:'Hành trình',hardcore:'Hardcore',daily:'Tháp hằng ngày' };
+const hexSeed = (seed: number) => seed.toString(16).toUpperCase().padStart(8,'0');
+const seconds = (n: number) => Math.max(0,Math.ceil(n/HZ));
+const defaults = { left:'ArrowLeft', right:'ArrowRight', jump:'Space', attack:'KeyJ', dash:'KeyK', interact:'KeyE',
+  slot0:'Digit1',slot1:'Digit2',slot2:'Digit3',slot3:'Digit4',ultimate:'KeyR' };
+const names: Record<keyof typeof defaults,string> = {left:'Trái',right:'Phải',jump:'Nhảy',attack:'Đánh',dash:'Né',
+  interact:'Tương tác',slot0:'Kỹ năng 1',slot1:'Kỹ năng 2',slot2:'Kỹ năng 3',slot3:'Kỹ năng 4',ultimate:'Tuyệt kỹ' };
+type Move = 'left'|'right';
+type Panel = 'lobby'|'pause'|'tree'|'gear'|'merchant'|'camp'|'options'|'upgrade'|'defeat';
+const number = new Intl.NumberFormat('vi-VN');
+
+export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void,
+  music: { muted: () => boolean; toggle: () => void }) {
+  const owner = new AbortController();
+  const { signal } = owner;
+  const profile = store.inspect();
+  const saved = 'save' in profile ? profile.save : undefined;
+  const levels = mixerSettings(store);
+  const reduced = saved?.settings.reducedMotion===true || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const keys = {...defaults};
+  try {
+    const previous = JSON.parse(localStorage.getItem('soul-of-meal.tower.keys') ?? '{}');
+    for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
+      if (typeof previous[key]==='string' && /^(?:Key[A-Z]|Digit[0-9]|Arrow(?:Left|Right|Up|Down)|Space|ShiftLeft|ShiftRight)$/.test(previous[key])) keys[key]=previous[key];
+    }
+  } catch { /* Default bindings are available without device storage. */ }
+  host.innerHTML = `
+    <section class="tower" aria-label="Tháp Linh Hồn" style="--tower-cover:url('${cover}')">
+      <div class="tower-cover" id="tower-lobby"></div>
+      <div class="tower-field" id="tower-field" hidden>
+        <canvas id="tower-canvas" width="${WIDTH}" height="${HEIGHT}" aria-label="Bản đồ Tháp Linh Hồn" tabindex="0"></canvas>
+        <div class="tower-hud">
+          <div class="tower-vitals"><img id="tower-portrait" alt=""><div>
+            <strong id="tower-level"></strong>
+            <meter id="tower-hp" min="0" value="0" max="100" aria-label="Sinh lực"></meter>
+            <meter id="tower-mp" min="0" value="0" max="40" aria-label="Mana"></meter>
+            <meter id="tower-xp" min="0" value="0" max="100" aria-label="Kinh nghiệm"></meter>
+          </div></div>
+          <div class="tower-status"><strong id="tower-floor"></strong><small id="tower-goal"></small></div>
+          <div class="tower-tools">${displayButton()}<button type="button" data-tower="plan" aria-label="Tạm dừng">Menu</button></div>
+          <canvas width="150" height="32" id="tower-map" aria-label="Bản đồ nhỏ"></canvas>
+        </div>
+        <div class="tower-notice" id="tower-notice" role="status"></div>
+        <div class="tower-controls">
+          <div class="tower-stick">
+            <button type="button" class="tower-control" data-move="left" aria-label="Trái">‹</button>
+            <button type="button" class="tower-control" data-move="right" aria-label="Phải">›</button>
+          </div>
+          <div class="tower-actions">
+            <div id="tower-skills"></div>
+            <button type="button" class="tower-control tower-interact" data-tower="interact" aria-label="Tương tác">Tương tác</button>
+            <button type="button" class="tower-control" data-tower="dash" aria-label="Né">Né</button>
+            <button type="button" class="tower-control" data-tower="jump" aria-label="Nhảy">Nhảy</button>
+            <button type="button" class="tower-control tower-attack" data-tower="attack" aria-label="Đánh"><img src="${blade}" alt="">Đánh</button>
+          </div>
+        </div>
+      </div>
+      <dialog class="tower-dialog" id="tower-dialog" aria-labelledby="tower-dialog-title"></dialog>
+    </section>`;
+  const get = <T extends HTMLElement = HTMLElement>(id: string) => host.querySelector<T>('#'+id)!;
+  const lobby = get('tower-lobby'), field=get('tower-field'), note=get('tower-notice');
+  const canvas = get<HTMLCanvasElement>('tower-canvas'), mapCanvas=get<HTMLCanvasElement>('tower-map');
+  const dialog=get<HTMLDialogElement>('tower-dialog');
+  const skills=get('tower-skills');
+  const clock = new FixedClock(HZ);
+  const held = new Set<string>();
+  const touches = new Map<number,Move>();
+  let audio: ReturnType<typeof towerSound> | undefined;
+  let view: Awaited<ReturnType<typeof towerView>> | undefined;
+  let scene: AbortController | undefined;
+  let demo: AbortController | undefined;
+  let run: Run | undefined, battle: TowerBattle | undefined;
+  let frame=0, previous=0, lastAutosave=0, lastHud=-1, hitStop=0, loading=false, practice=false;
+  let mode: Mode='adventure', runeFilter: Affinity='fire', tab: Panel='lobby';
+  let action = {jump:false,dash:false,attack:undefined as string|undefined};
+  let ending = new ResultPause();
+  let saving: Promise<void> | null = null;
+  let saveRequested=false;
+  let changingBinding: keyof typeof defaults | null = null;
+  let musicKey = '';
+  let stopAuto = false;
+  let tipTime = 0;
+
+  function sound() { audio ??= towerSound(levels);return audio; }
+  function say(message: string) {note.textContent=message;tipTime=performance.now()+4500;}
+  function clear() {held.clear();touches.clear();action={jump:false,dash:false,attack:undefined};battle?.clearInput();}
+  function changeMusic(key: 'forest'|'village'|'adventure_battle'|'epic_boss_battle') {
+    if (key===musicKey) return;
+    musicKey=key;
+    musicScene(key,true);
+  }
+  function showLobby() {
+    tab='lobby';
+    const record=towerStatus(store);
+    field.hidden=true;
+    lobby.hidden=false;
+    const recent=record.runs[mode];
+    const available=recent&&(mode!=='daily'||recent.day===dailyKey())?recent:undefined;
+    lobby.innerHTML = `
+      <div class="tower-lobby-inner">
+        <div class="tower-lobby-head">
+          <button type="button" class="secondary" data-tower="exit">Về sảnh</button>
+          ${displayButton()}
+        </div>
+        <h1 tabindex="-1">Tháp Linh Hồn<br>Vô Tận</h1>
+        <p>Linh hồn của những món ăn còn sót lại trong Tháp. Hỏa Linh đi tìm người giữ bếp cuối cùng của từng miền.</p>
+        <div class="tower-records"><span>Kỷ lục <b>${record.best?number.format(record.best):'—'}</b></span>
+          <span>Hardcore <b>${record.hardcore?number.format(record.hardcore):'—'}</b></span>
+          ${record.mastery?`<span>Thông thạo <b>${record.mastery}</b></span>`:''}</div>
+        <div class="tower-mode-pick" role="group" aria-label="Chế độ leo tháp">
+          ${Object.entries(MODES).map(([id,name])=>`<button type="button" class="secondary" data-mode="${id}" aria-pressed="${id===mode}">${name}</button>`).join('')}
+        </div>
+        <small>${mode==='adventure'?'Lưu mốc sau mỗi boss. Có thể thử lại khi gục.':mode==='hardcore'
+          ?'Một mạng. Có thể tạm dừng và tiếp tục trên thiết bị này.':'Mọi người chơi cùng seed theo ngày. Kỷ lục lưu trên thiết bị.'}</small>
+        <div class="tower-setup">
+          ${mode!=='daily'?`<label>Vị Linh<select id="tower-hero-select">${HEROES.map(actor=>`<option value="${actor.id}" ${actor.floor>record.best?'disabled':''}>${actor.name}${actor.floor>record.best?' · Tầng '+actor.floor:''}</option>`).join('')}</select></label>
+          <label>Seed chia sẻ <input id="tower-seed" maxlength="8" placeholder="Ngẫu nhiên" spellcheck="false" aria-label="Seed chia sẻ"></label>`:''}
+        </div>
+        <div class="tower-lobby-actions">
+          ${available&&!available.ended?`<button type="button" data-tower="resume">Tiếp tục · Tầng ${available.floor}</button>`:''}
+          ${available?.ended&&mode==='adventure'?`<button type="button" data-tower="restore-lobby">Về mốc · Tầng ${available.checkpoint?.floor??1}</button>`:''}
+          ${!(available&&mode==='daily')?`<button type="button" ${available?'class="secondary"':''} data-tower="start">${available?'Lượt mới':'Vào tháp'}</button>`:''}
+          <button type="button" class="secondary" data-tower="training">Luyện tập</button>
+          ${record.best>=10?`<button type="button" class="secondary" data-tower="boss">Đấu lại boss</button>`:''}
+        </div>
+        <p id="tower-lobby-message" role="status"></p>
+      </div>`;
+    lobby.querySelector('h1')?.focus();
+    changeMusic('forest');
+  }
+  function story(floor: number) {
+    return [1,11,21,31,41,51,61,71,81,91,101].includes(floor) ? [
+      'Lilia để lại một mảnh sổ bếp. Những món đã mất đang gọi tên người từng nấu chúng.',
+      'Bia đá ghi rằng ký ức từng được trao gửi tự nguyện, trước khi Thất Vị xuất hiện.',
+      'Các linh hồn bị lãng quên dạt về tầng sương. Tên của họ vẫn còn trong sổ.',
+      'Băng Linh giữ một lời hứa chưa nói với người hái thuốc của làng.',
+      'Bếp Trưởng đã giữ lửa qua nhiều đêm. Giờ đến lượt bạn gìn giữ bếp.',
+      'Tiếng sấm mang theo những tiếng gọi bị ngắt giữa chừng.',
+      'Một mảnh ký ức nữa đã sáng lên. Chiếc tháp nhớ các món ăn theo cách của riêng nó.',
+      'Có người gieo hạt cho những vị khách sẽ không kịp trở lại.',
+      'Vạc Vô Vị giữ ký ức cuối cùng của người mở cổng đầu tiên.',
+      'Các mảnh sổ đã nối lại. Vẫn còn nhiều bữa cơm chưa được kể.',
+      'Từ đây, Tháp đan những ký ức cũ thành những con đường mới.',
+    ][Math.min(10,Math.floor((floor-1)/10))] : undefined;
+  }
+  function refreshSkills() {
+    const b=battle!;
+    const ids=[...b.build.skills,b.build.ultimate].filter((id):id is string=>!!id);
+    skills.innerHTML=ids.map(id=>{
+      const skill=SKILLS[id]!;
+      return `<button type="button" class="tower-control tower-skill" data-spell="${id}" data-element="${skill.element}" title="${skill.description}">
+        <img src="${elementIcons[AUDIO_GROUP[skill.element]]}" alt=""><small>${skill.ultimate?'R':b.build.skills.indexOf(id)+1}</small><span>${skill.name}</span><b></b></button>`;
+    }).join('');
+  }
+  function drawMap() {
+    const b=battle!, ctx=mapCanvas.getContext('2d')!;
+    const unit=146/b.map.width;
+    ctx.clearRect(0,0,150,32);
+    for (const platform of b.map.surfaces) {
+      ctx.fillStyle=b.state.visited.includes(platform.id)?'#bdc9a1':'#798a787b';
+      ctx.fillRect(2+platform.x*unit,9+(platform.y-95)*.10,Math.max(2,platform.width*unit),2);
+    }
+    ctx.fillStyle=b.state.ready?'#ecb96f':'#957d60';
+    ctx.fillRect(2+b.map.portal.x*unit,8+(b.map.portal.y-95)*.10,3,5);
+    ctx.fillStyle='#fff4b9';
+    ctx.fillRect(1+b.hero.x*unit,6+(b.hero.y-95)*.10,3,4);
+  }
+  function hud() {
+    const b=battle!, h=b.hero;
+    const hp=get<HTMLMeterElement>('tower-hp'),mp=get<HTMLMeterElement>('tower-mp'),xp=get<HTMLMeterElement>('tower-xp');
+    hp.max=b.stats.hp;hp.value=h.hp;hp.title=`${Math.ceil(h.hp)} / ${b.stats.hp} HP`;
+    mp.max=b.stats.mana;mp.value=h.mana;mp.title=`${Math.floor(h.mana)} / ${b.stats.mana} MP`;
+    xp.max=experience(b.build.level);xp.value=b.build.exp;
+    get('tower-level').textContent=`Cấp ${b.build.level} · ${number.format(b.build.gold)} vàng`;
+    get('tower-floor').textContent=practice?`Luyện tập · ${b.map.name}`:`Tầng ${number.format(b.map.floor)} · ${b.map.name}`;
+    const objective=b.objective;
+    get('tower-goal').textContent=b.state.ready&&b.state.end==='cleared'?'Cổng đã mở'
+      :b.map.type==='boss'?`${bossName(b.map)} · Pha ${(b.enemies[0]?.phase??0)+1}`
+      :b.map.type==='survival'?`Đợt ${b.state.wave+1}/3 · ${objective.done}/${objective.total} quái`
+      :`${TYPES[b.map.type]} · ${objective.done}/${objective.total}`;
+    const interact=field.querySelector<HTMLButtonElement>('[data-tower="interact"]')!;
+    interact.classList.toggle('near',b.near(b.map.portal)||b.map.landmarks.some(item=>b.near(item)));
+    interact.textContent=b.near(b.map.portal)&&b.state.ready?'Lên tầng':'Tương tác';
+    for (const button of skills.querySelectorAll<HTMLButtonElement>('[data-spell]')) {
+      const skill=SKILLS[button.dataset.spell!]!;
+      const wait=seconds((h.cooldowns[skill.id]??0)-b.tick);
+      const affordable=h.mana>=skill.mana;
+      button.setAttribute('aria-disabled',String(Boolean(wait)||!affordable));
+      button.querySelector('b')!.textContent=wait?wait+'s':affordable?'':skill.mana+' MP';
+    }
+    drawMap();
+  }
+  async function persist() {
+    if (practice||stopAuto||!run||!battle) return;
+    saveRequested=true;
+    if (saving) return saving;
+    const drain = async () => {
+      while (saveRequested&&run&&battle&&!stopAuto) {
+        saveRequested=false;
+        const candidate=reachFloor(run,battle);
+        try {
+          const savedRun=await saveRun(store,candidate);
+          if (run?.id===savedRun.id) run=savedRun;
+        } catch {
+          stopAuto=true;
+          say('Chưa lưu được lượt. Kiểm tra tab khác hoặc dung lượng lưu rồi lưu lại từ Menu.');
+        }
+      }
+    };
+    saving=drain().finally(()=>{saving=null;});
+    return saving;
+  }
+  async function reloadFloor(record: Run) {
+    if (signal.aborted) return;
+    cancelAnimationFrame(frame);
+    scene?.abort();view?.dispose();view=undefined;
+    scene=new AbortController();
+    clear();dialog.close();tab='lobby';
+    run=record;
+    battle=battleFor(record);
+    lobby.hidden=true;
+    field.hidden=false;
+    field.setAttribute('aria-busy','true');
+    field.inert=true;
+    get<HTMLImageElement>('tower-portrait').src=portraits[record.hero as SpiritId];
+    refreshSkills();hud();
+    say('Đang chuẩn bị tầng…');
+    changeMusic(battle.map.type==='boss'?'epic_boss_battle':battle.map.type==='rest'?'village':'forest');
+    ending=new ResultPause();
+    try {
+      const local=scene;
+      const loaded=await towerView(canvas,battle,record.hero,{
+        signal:local.signal,reduced,ambience:levels.ambience,effects:saved?.settings.effectsLimited!==true,
+      });
+      if (signal.aborted||local.signal.aborted) {loaded.dispose();return;}
+      view=loaded;
+      if (record.floor<Number.MAX_SAFE_INTEGER-1) {
+        const next=generateFloor(record.seed,record.floor+1,record.mode==='hardcore');
+        if (next.biome!==battle.map.biome) void warmTowerArt(next.biome).catch(()=>{});
+      }
+      field.inert=false;
+      field.setAttribute('aria-busy','false');
+      view.render(0,false);
+      const message=story(record.floor)??(record.floor===1?'A/D hoặc ← → để đi · Space nhảy · J đánh · K né · E tương tác':'');
+      say(message||(record.floor===3?'Vào Bảng Linh Ấn trong Menu để chọn hệ chính.':record.floor===5?'Đã mở kỹ năng nguyên tố đầu tiên trong Bảng Linh Ấn.':''));
+      previous=performance.now();clock.reset();lastHud=-1;lastAutosave=previous;
+      canvas.focus({preventScroll:true});
+      frame=requestAnimationFrame(loop);
+      if (battle.state.ready&&battle.state.end==='lost') openPanel('defeat');
+    } catch {
+      if (signal.aborted) return;
+      showLobby();
+      get('tower-lobby-message').textContent='Chưa tải được cảnh tháp. Tệp lưu vẫn có thể tiếp tục.';
+    }
+  }
+  function loop(now: number) {
+    if (signal.aborted||!battle||!view) return;
+    const b=battle;
+    const dt=Math.max(0,Math.min(100,now-previous));
+    previous=now;
+    const paused=dialog.open||document.hidden;
+    if (!paused&&!loading) {
+      const left=held.has(keys.left)||held.has('KeyA')||[...touches.values()].includes('left');
+      const right=held.has(keys.right)||held.has('KeyD')||[...touches.values()].includes('right');
+      b.inputState({motion:left===right?0:left?-1:1,...action});
+      action={jump:false,dash:false,attack:undefined};
+      hitStop=Math.max(0,hitStop-dt);
+      if (!hitStop) clock.advance(dt,ticks=>b.advance(ticks));
+    }
+    const events=b.drain();
+    if (events.some(e=>e.type==='hit'&&!e.hostile&&e.amount)) hitStop=reduced?0:events.some(e=>e.critical)?48:28;
+    if (events.some(e=>e.type==='cast'&&e.hostile)&&b.map.type!=='boss') changeMusic('adventure_battle');
+    if (!b.state.end&&b.map.type!=='boss'&&b.tick%24===0&&b.safeArea()) changeMusic(b.map.type==='rest'?'village':'forest');
+    view.events(events);
+    audio?.events(events);
+    view.render(dt/1000,paused);
+    if (!paused&&b.state.end&&!b.state.ready&&ending.ready(dt,!b.settled()||view.pending)) {
+      b.state.ready=true;
+      hud();
+      void persist();
+      if (b.state.end==='lost') openPanel('defeat');
+      else {
+        sound().victory();
+        say('Đã hoàn thành tầng. Đi tới cổng để tiếp tục.');
+        if (practice) openPanel('defeat');
+      }
+    }
+    if (!paused&&!b.state.end&&!b.hero.cast&&b.state.choices.length&&b.tick-b.hero.hurt>12) openPanel('upgrade');
+    if (b.tick-lastHud>=4) {lastHud=b.tick;hud();}
+    if (note.textContent&&now>tipTime) note.textContent='';
+    if (!paused&&!loading&&now-lastAutosave>=3800) {lastAutosave=now; void persist();}
+    frame=requestAnimationFrame(loop);
+  }
+  function disposeBattle() {
+    cancelAnimationFrame(frame);scene?.abort();view?.dispose();view=undefined;battle=undefined;run=undefined;
+    stopAuto=false;practice=false;clear();dialog.close();
+  }
+  async function lobbyAfterSave() {
+    if (loading) return;
+    loading=true;
+    await persist();
+    if (!stopAuto || practice) {disposeBattle();showLobby();}
+    loading=false;
+  }
+  function openPanel(next: Panel) {
+    if (!battle) return;
+    tab=next;
+    demo?.abort();
+    clear();
+    dialog.innerHTML=panelContents(next);
+    if (!dialog.open) dialog.showModal();
+    if (next==='defeat'||next==='upgrade') dialog.querySelector('h2')?.focus();
+  }
+  function panelContents(next: Panel): string {
+    const b=battle!, build=b.build;
+    const title={lobby:'Lượt leo',pause:'Tạm dừng',tree:'Bảng Linh Ấn',gear:'Túi trang bị',merchant:'Quầy Lilia',camp:'Lửa trại',
+      options:'Điều khiển và âm thanh',upgrade:'Linh hồn thức tỉnh',defeat:b.state.end==='lost'?'Vị Linh đã gục':'Đã xong lượt luyện'}[next];
+    const close = next!=='defeat'&&next!=='upgrade'?`<button type="button" class="secondary tower-close" data-tower="${next==='pause'?'continue':'plan'}">${next==='pause'?'Tiếp tục':'Quay lại'}</button>`:'';
+    let body='';
+    const button=(action:string,text:string,disabled=false)=>`<button type="button" data-tower="${action}" ${disabled?'disabled':''}>${text}</button>`;
+    if (next==='pause') body=`<p>Mã tháp <b>${hexSeed(run!.seed)}</b> · Tầng ${run!.floor} · ${MODES[run!.mode]}</p>
+      <div class="tower-dialog-actions">${button('tree','Bảng Linh Ấn')}${button('gear','Trang bị')}${button('options','Cài đặt')}
+        ${button('save','Lưu lượt',practice)}${button('leave','Về sảnh Tháp')}</div>`;
+    if (next==='upgrade') {
+      const lv=b.state.choices[0]!;
+      body=`<p>Chọn một thuộc tính để tăng vĩnh viễn trong lượt này.</p><div class="tower-offers">
+        ${offers(run!.seed,b.map.floor,lv).map(stat=>`<button type="button" data-attribute="${stat}"><img src="${spirit}" alt="">
+          <strong>${ATTRIBUTES[stat]}</strong><small>+1 · Cấp ${lv}</small></button>`).join('')}</div>`;
+    }
+    if (next==='tree') {
+      const locked=b.map.floor<3;
+      const nodes=Object.values(RUNES).filter(node=>node.element===runeFilter);
+      body=`<p>${build.points} điểm · Hệ chính ${build.primary?LABELS[build.primary]:'—'} · Hệ phụ ${build.secondary?LABELS[build.secondary]:'—'}</p>
+        <div class="tower-element-pick">${ELEMENTS.map(element=>`<button type="button" class="secondary" data-element-filter="${element}" data-element="${element}" aria-pressed="${element===runeFilter}">${LABELS[element]}</button>`).join('')}</div>
+        ${!build.primary&&!locked?`<button type="button" data-choose-element="${runeFilter}">Chọn hệ chính ${LABELS[runeFilter]}</button>`
+          : (!build.secondary&&b.map.floor>=25&&runeFilter!==build.primary)?`<button type="button" data-choose-element="${runeFilter}">Chọn hệ phụ ${LABELS[runeFilter]}</button>`:''}
+        ${locked?'<p>Chọn hệ ở tầng 3, mở kỹ năng đầu tiên ở tầng 5.</p>':''}
+        <div id="tower-demo" hidden></div><div class="tower-runes">${nodes.map(node=>{
+          const reason=runeIssue(build,node,b.map.floor);
+          const skill=node.skill?SKILLS[node.skill]:undefined;
+          const equipped=skill&&(build.skills.includes(skill.id)||build.ultimate===skill.id);
+          const canEquip=skill&&['skill','ultimate'].includes(node.kind)&&build.learned.includes(node.id)&&b.safeArea();
+          return `<article data-learned="${build.learned.includes(node.id)}">
+            <strong>${node.name}</strong><small>${node.cost} điểm · Tầng ${node.gate}</small>
+            ${skill?`<p>${skill.description} · ${skill.mana} MP · ${(skill.cooldown/HZ).toFixed(1)} giây</p>
+              <button type="button" class="secondary" data-preview-skill="${skill.id}">Xem thử</button>`:''}
+            ${node.kind==='keystone'?`<p>${KEYSTONE_TEXT[node.element][node.index]}</p>`:''}
+            <button type="button" class="secondary" data-rune="${node.id}" ${reason?'disabled':''}>${reason||'Học'}</button>
+            ${canEquip?`<button type="button" class="secondary" data-equip-spell="${skill.id}">${equipped?'Gỡ khỏi thanh chiêu':'Trang bị kỹ năng'}</button>`:''}
+          </article>`;
+        }).join('')}</div>`;
+    }
+    if (next==='gear') body=`<p>${b.safeArea()?'Chọn vật phẩm để đổi trang bị.':'Bạn cần tránh xa quái để đổi trang bị.'}</p>
+      <div class="tower-runes">${Object.values(build.gear).map(id=>{const item=ITEMS[id];return item?`<article>
+        <small>${SLOTS[item.slot]}</small><strong>${item.name}</strong><span>+${item.value} ${ATTRIBUTES[item.stat]}</span>${item.relic!==undefined?`<p>${RELIC_TEXT[item.relic]}</p>`:''}
+        <button type="button" class="secondary" data-gear-remove="${item.slot}" ${b.safeArea()?'':'disabled'}>Tháo</button></article>`:'';}).join('')}
+        ${build.inventory.map(id=>ITEMS[id]).filter(item=>item&&build.gear[item.slot]!==item.id).map(item=>`<article>
+          <small>${RARITIES[item!.tier]}</small><strong>${item!.name}</strong><span>+${item!.value} ${ATTRIBUTES[item!.stat]}</span>${item!.relic!==undefined?`<p>${RELIC_TEXT[item!.relic]}</p>`:''}
+          <button type="button" class="secondary" data-item="${item!.id}" ${b.safeArea()?'':'disabled'}>Trang bị</button></article>`).join('')}</div>
+        ${build.inventory.length?'':'<p>Chưa có đồ. Mở rương hoặc hạ tinh anh để tìm trang bị.</p>'}`;
+    if (next==='merchant'||next==='camp') body=`<p>${build.gold} vàng · ${build.ingredients} nguyên liệu</p>
+      ${next==='merchant'?`<div class="tower-market">
+        ${[0,1,2].map(i=>{
+          const id=loot(b.map.seed,b.map.floor,55+i,b.map.floor>=7&&i===2);
+          return `<button type="button" class="secondary" data-buy-gear="${i}" ${build.gold<25+i*14||b.state.opened.includes('buy:'+i)?'disabled':''}>${ITEMS[id]!.name} · ${25+i*14} vàng</button>`;
+        }).join('')}</div>`:''}
+      <div class="tower-market">${RECIPES.map((meal,index)=>`<button type="button" class="secondary" data-recipe="${index}" ${build.ingredients<meal.ingredients?'disabled':''}>
+        ${meal.name} · ${meal.ingredients} nguyên liệu</button>`).join('')}</div>`;
+    if (next==='options') body=`<div class="tower-mix">${Object.entries({music:'Nhạc nền',ambience:'Môi trường',sfx:'Chiến đấu',ui:'Giao diện'})
+      .map(([id,label])=>`<label>${label}<input type="range" min="0" max="100" step="5" value="${levels[id as keyof typeof levels]}" data-volume="${id}"></label>`).join('')}</div>
+      <div class="tower-market">${Object.entries(keys).map(([id,key])=>`<button type="button" class="secondary" data-binding="${id}">${names[id as keyof typeof keys]} · ${key}</button>`).join('')}</div>
+      <p id="tower-bind-msg" role="status"></p>`;
+    if (next==='defeat') body=`<p>Tầng ${run!.floor} · Cấp ${build.level} · ${practice?'Luyện tập miễn phí':`Mốc cao nhất lượt này ${Math.max(run!.reached,b.state.end==='cleared'?run!.floor:0)}`}</p>
+       <div class="tower-dialog-actions">${!practice&&run!.mode==='adventure'&&b.state.end==='lost'?button('checkpoint','Quay về mốc lưu'):''}${button('leave','Về sảnh Tháp')}</div>`;
+    return `<header><h2 id="tower-dialog-title" tabindex="-1">${title}</h2>${close}</header>${body}`;
+  }
+
+  async function previewSkill(id: string) {
+    const skill=SKILLS[id], room=dialog.querySelector<HTMLElement>('#tower-demo');
+    if (!skill||!room||!run) return;
+    demo?.abort();
+    const controller=new AbortController();
+    demo=controller;
+    room.hidden=false;
+    room.replaceChildren();
+    const label=document.createElement('strong');
+    label.textContent=skill.name;
+    room.append(label);
+    const actor=document.createElement('canvas');
+    actor.width=230;actor.height=100;
+    room.append(actor);
+    room.scrollIntoView({block:'nearest'});
+    const sprite=await loadSprite(run.hero);
+    if (controller.signal.aborted) return;
+    const cue=animateOverlay(fxOverlay(room,230,100),[skill.fx],{signal:controller.signal,reduced});
+    const context=actor.getContext('2d')!;
+    const origin={x:103,y:83};
+    const masks=document.createElement('canvas');
+    masks.width=masks.height=66;
+    const mask=masks.getContext('2d')!;
+    drawSprite(mask,sprite,'idle',0,33,62,1,65);
+    const image=spriteActor(mask.getImageData(0,0,66,66),{x:33,y:62});
+    await cue?.ready;
+    if (controller.signal.aborted) return;
+    const start=performance.now();
+    let player=0,cast=false;
+    const animate=(now:number)=>{
+      if (controller.signal.aborted) return;
+      const age=Math.max(0,(now-start)*.06);
+      context.clearRect(0,0,230,100);
+      drawSprite(context,sprite,age<skill.duration?(skill.ultimate?'ultimate_01':'skill_01'):'idle',
+        reduced?0:age,origin.x,origin.y,1,78,age<skill.duration?skill.duration:undefined);
+      if (!cast&&age>=skill.windup) {
+        cast=true;
+        cue?.play(skill.fx,{x:skill.shape==='bolt'?origin.x+48:origin.x,y:origin.y-25},
+          {seconds:.9,durationScale:.44,actor:image,reach:skill.reach,radius:skill.reach});
+      }
+      if (age<115) player=requestAnimationFrame(animate);
+    };
+    player=requestAnimationFrame(animate);
+    controller.signal.addEventListener('abort',()=>cancelAnimationFrame(player),{once:true});
+  }
+
+  async function start(next: string) {
+    if (loading) return;
+    loading=true;
+    for (const button of lobby.querySelectorAll<HTMLButtonElement>('button')) button.disabled=true;
+    sound().confirm();resumeMusic();
+    try {
+      if (next==='training'||next==='boss') {
+        practice=true;
+        const status=towerStatus(store);
+        const copy=status.runs.adventure;
+        const floor=next==='boss'?Math.max(10,Math.floor(status.best/10)*10):1;
+        const build=copy?structuredClone(copy.build):newBuild();
+        const hero=copy?.hero??HEROES[0]!.id;
+        await reloadFloor({id:'practice',seq:0,version:1,seed:23338,floor,mode:'adventure',day:null,build,state:null,life:null,
+          checkpoint:null,reached:0,hero,ended:false,cleared:false});
+        return;
+      }
+      practice=false;
+      stopAuto=false;
+      const text=(lobby.querySelector<HTMLInputElement>('#tower-seed')?.value??'').trim();
+      if (next==='start'&&text&&!/^[0-9a-f]{1,8}$/i.test(text)) throw new Error('Seed phải có tối đa 8 ký tự 0–9 hoặc A–F.');
+      const seed=text?Number.parseInt(text,16):crypto.getRandomValues(new Uint32Array(1))[0]!;
+      const hero=lobby.querySelector<HTMLSelectElement>('#tower-hero-select')?.value??HEROES[0]!.id;
+      if (next==='start'&&towerStatus(store).runs[mode]&&mode!=='daily'&&!window.confirm('Bỏ lượt đang lưu và bắt đầu lượt mới?')) return;
+      let record=await openRun(store,mode,seed,hero,next==='start');
+      if (next==='restore-lobby'&&record.ended) record=await saveRun(store,restoreCheckpoint(record));
+      await reloadFloor(record);
+    } catch (error) {
+      get('tower-lobby-message').textContent=error instanceof Error&&error.message.startsWith('Seed')?error.message:
+        'Chưa mở được lượt. Hãy kiểm tra bộ nhớ và thử lại.';
+    } finally {
+      loading=false;
+      for (const button of lobby.querySelectorAll<HTMLButtonElement>('button')) button.disabled=false;
+    }
+  }
+  async function transition(checkpoint = false) {
+    if (loading||!battle||!run) return;
+    loading=true;
+    try {
+      if (!practice) {
+        await persist();
+        if (stopAuto) return;
+      }
+      const candidate=checkpoint?restoreCheckpoint(run):nextFloor(run,battle);
+      const next=practice?candidate:await saveRun(store,candidate);
+      await reloadFloor(next);
+    } catch {say('Chưa chuyển được tầng. Hãy thử lại tại cổng hoặc kiểm tra tệp lưu.');}
+    finally {loading=false;}
+  }
+  function interact() {
+    if (!battle||loading) return;
+    if (battle.near(battle.map.portal)) {
+      if (battle.state.ready&&battle.state.end==='cleared') void transition();
+      else say('Hãy hoàn thành mục tiêu trước khi đi qua cổng.');
+      return;
+    }
+    const landmark=battle.map.landmarks.find(node=>battle!.near(node));
+    if (!landmark) {say('Hãy tới gần rương, đàn hoặc cổng.');return;}
+    const found=battle.interact();
+    if (found) {sound().confirm();void persist();}
+    if (landmark.type==='rest'||landmark.type==='merchant') openPanel(landmark.type==='rest'?'camp':'merchant');
+  }
+
+  function movePriority(event: KeyboardEvent) {
+    if (event.code===keys.left||event.code===keys.right||event.code==='KeyA'||event.code==='KeyD') {
+      held.add(event.code);event.preventDefault();return true;
+    }
+    return false;
+  }
+  function requestAttack(id: string) { if (battle&&battle.hero.hp>0&&!dialog.open) action.attack=id; }
+  window.addEventListener('keydown',event=>{
+    if (host.hidden||event.ctrlKey||event.metaKey||event.altKey) return;
+    if (changingBinding) {
+      const code=event.code;
+      if (code==='Escape') {changingBinding=null;openPanel('options');return;}
+      if (!/^(?:Key[A-Z]|Digit[0-9]|Arrow(?:Left|Right|Up|Down)|Space|ShiftLeft|ShiftRight)$/.test(code)) return;
+      event.preventDefault();
+      const other=(Object.keys(keys) as (keyof typeof keys)[]).find(key=>keys[key]===code);
+      if (other&&other!==changingBinding) keys[other]=keys[changingBinding];
+      keys[changingBinding]=code;
+      try {localStorage.setItem('soul-of-meal.tower.keys',JSON.stringify(keys));}catch { /* Session bindings still apply. */ }
+      changingBinding=null;openPanel('options');
+      return;
+    }
+    if (!battle||event.target instanceof HTMLInputElement||event.target instanceof HTMLSelectElement) return;
+    if (dialog.open) return;
+    if (event.code==='Escape'&&!event.repeat) {event.preventDefault();openPanel('pause');return;}
+    if (movePriority(event)) return;
+    const code=event.code;
+    if (code===keys.interact&&!event.repeat) {event.preventDefault();interact();}
+    else if (code===keys.jump||code==='KeyW'||code==='ArrowUp') {event.preventDefault();if (!event.repeat) action.jump=true;}
+    else if (code===keys.dash) {event.preventDefault();if (!event.repeat) action.dash=true;}
+    else if (code===keys.attack) {event.preventDefault();requestAttack('basic');}
+    else if (code===keys.ultimate && battle.build.ultimate) {event.preventDefault();requestAttack(battle.build.ultimate);}
+    else for (const [i,id] of battle.build.skills.entries()) if (code===keys[`slot${i}` as keyof typeof keys]) {
+      event.preventDefault();requestAttack(id);break;
+    }
+  },{signal});
+  window.addEventListener('keyup',event=>held.delete(event.code),{signal});
+  window.addEventListener('blur',clear,{signal});
+  document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) {clear();void persist();}
+    audio?.visibility(!document.hidden);
+  },{signal});
+  window.addEventListener('pagehide',()=>void persist(),{signal});
+  for (const button of host.querySelectorAll<HTMLButtonElement>('[data-move]')) {
+    const movement=button.dataset.move as Move;
+    button.addEventListener('pointerdown',event=>{
+      if (event.button!==0||dialog.open) return;
+      event.preventDefault();button.setPointerCapture(event.pointerId);touches.set(event.pointerId,movement);
+    },{signal});
+    for (const name of ['pointerup','pointercancel','lostpointercapture'] as const) {
+      button.addEventListener(name,event=>touches.delete(event.pointerId),{signal});
+    }
+    button.addEventListener('keydown',event=>{
+      if (event.code==='Space'||event.code==='Enter') {event.preventDefault();held.add(keys[movement]);}
+    },{signal});
+    button.addEventListener('keyup',event=>{
+      if (event.code==='Space'||event.code==='Enter') held.delete(keys[movement]);
+    },{signal});
+    button.addEventListener('blur',()=>held.delete(keys[movement]),{signal});
+  }
+  dialog.addEventListener('close',()=>demo?.abort(),{signal});
+  dialog.addEventListener('cancel',event=>{
+    event.preventDefault();
+    if (tab==='pause') {dialog.close();canvas.focus({preventScroll:true});}
+    else if (tab!=='defeat'&&tab!=='upgrade') openPanel('pause');
+  },{signal});
+  host.addEventListener('input',event=>{
+    const input=event.target as HTMLInputElement;
+    const id=input.dataset?.volume as keyof typeof levels|undefined;
+    if (!id) return;
+    levels[id]=Number(input.value);
+    if (id==='music') setMusicSettings(levels.music,music.muted());
+    else audio?.update();
+  },{signal});
+  host.addEventListener('change',event=>{
+    const {volume}= (event.target as HTMLInputElement).dataset;
+    if (!volume) return;
+    void store.transact(draft=>{
+      draft.settings[volume==='ui'?'towerUi':volume]=levels[volume as keyof typeof levels];
+      return {changed:true,value:null};
+    }).catch(()=>say('Chưa lưu được âm lượng.'));
+  },{signal});
+  host.addEventListener('click',event=>{
+    const button=(event.target as Element).closest<HTMLButtonElement>('button');
+    if (!button||button.disabled) return;
+    const d=button.dataset;
+    if (d.mode) {mode=d.mode as Mode;showLobby();return;}
+    const command=d.tower;
+    if (command==='exit') {exit();return;}
+    if (command&&['start','resume','restore-lobby','training','boss'].includes(command)) {void start(command);return;}
+    if (!battle||loading) return;
+    const b=battle, build=b.build;
+    if (command==='continue') {dialog.close();canvas.focus({preventScroll:true});return;}
+    if (command==='plan') openPanel('pause');
+    if (command&&['tree','gear','options'].includes(command)) openPanel(command as Panel);
+    if (command==='leave') void lobbyAfterSave();
+    if (command==='checkpoint') void transition(true);
+    if (command==='jump') action.jump=true;
+    if (command==='dash') action.dash=true;
+    if (command==='attack') requestAttack('basic');
+    if (command==='interact') interact();
+    if (command==='save') {stopAuto=false;void persist().then(()=>{if(!stopAuto) say('Đã lưu lượt.');});}
+    if (d.spell) requestAttack(d.spell);
+    if (d.elementFilter) {runeFilter=d.elementFilter as Affinity;openPanel('tree');}
+    if (d.chooseElement&&ELEMENTS.includes(d.chooseElement as Affinity)) {
+      const selected=d.chooseElement as Affinity;
+      if (!build.primary&&b.map.floor>=3) build.primary=selected;
+      else if (!build.secondary&&b.map.floor>=25&&build.primary!==selected) build.secondary=selected;
+      openPanel('tree');void persist();
+    }
+    if (d.previewSkill) void previewSkill(d.previewSkill).catch(()=>say('Chưa tải được hoạt ảnh mẫu.'));
+    if (d.rune) {
+      const node=RUNES[d.rune];
+      if (node&&learn(build,node,b.map.floor)) {sound().confirm();b.refreshPower();refreshSkills();openPanel('tree');void persist();}
+    }
+    if (d.equipSpell&&b.safeArea()) {
+      const skill=SKILLS[d.equipSpell];
+      const learned=build.learned.some(id=>RUNES[id]?.skill===skill?.id&&RUNES[id]?.kind!=='evolve');
+      if (skill&&learned) {
+        if (skill.ultimate) build.ultimate=build.ultimate===skill.id?null:skill.id;
+        else if (build.skills.includes(skill.id)) build.skills=build.skills.filter(id=>id!==skill.id);
+        else if (build.skills.length<4) build.skills.push(skill.id);
+        else say('Gỡ một kỹ năng trước khi đổi.');
+        refreshSkills();openPanel('tree');void persist();
+      }
+    }
+    if (d.attribute&&b.state.choices.length&&Object.hasOwn(ATTRIBUTES,d.attribute)&&
+      offers(run!.seed,b.map.floor,b.state.choices[0]!).includes(d.attribute as Attribute)) {
+      b.state.selected=b.state.choices.shift()!;
+      build.attributes[d.attribute as Attribute]++;
+      b.refreshPower();sound().confirm();
+      if (b.state.choices.length) openPanel('upgrade');
+      else {dialog.close();canvas.focus({preventScroll:true});}
+      void persist();
+    }
+    if (d.item&&build.inventory.includes(d.item)&&b.safeArea()) {
+      const item=ITEMS[d.item]!;
+      build.gear[item.slot]=item.id;b.refreshPower();openPanel('gear');void persist();
+    }
+    if (d.gearRemove&&Object.hasOwn(SLOTS,d.gearRemove)&&b.safeArea()) {
+      delete build.gear[d.gearRemove as Slot];b.refreshPower();openPanel('gear');void persist();
+    }
+    if (d.buyGear!==undefined&&b.map.type==='merchant') {
+      const i=Number(d.buyGear);
+      const price=25+i*14;
+      if (Number.isInteger(i)&&i>=0&&i<3&&build.gold>=price&&!b.state.opened.includes('buy:'+i)) {
+        b.state.opened.push('buy:'+i);build.gold-=price;b.give(loot(b.map.seed,b.map.floor,55+i,b.map.floor>=7&&i===2));openPanel('merchant');void persist();
+      }
+    }
+    if (d.recipe!==undefined&&['merchant','rest'].includes(b.map.type)) {
+      const id=Number(d.recipe),meal=RECIPES[id];
+      if (meal&&build.ingredients>=meal.ingredients) {
+        build.ingredients-=meal.ingredients;build.meal=id;b.hero.hp=Math.min(b.stats.hp,b.hero.hp+meal.hp);openPanel(tab);void persist();
+      }
+    }
+    if (d.binding&&Object.hasOwn(keys,d.binding)) {
+      changingBinding=d.binding as keyof typeof keys;
+      get('tower-bind-msg').textContent=`Bấm phím mới cho ${names[changingBinding]}. Escape để hủy.`;
+    }
+  },{signal});
+
+  showLobby();
+  return () => {owner.abort();demo?.abort();disposeBattle();audio?.dispose();host.replaceChildren();};
+}

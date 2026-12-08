@@ -1,0 +1,1597 @@
+{
+  "boss_bep_truong": {
+    "manifest": {
+      "path": "client/assets/original/atlases/boss_bep_truong.json",
+      "bytes": 3855,
+      "sha256": "fd47b6398dd0023a65e323ff733e72bf06955b26370ca5efd706af74646f152b",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending"
+    },
+    "atlas": {
+      "path": "client/assets/original/atlases/boss_bep_truong.webp",
+      "bytes": 69984,
+      "sha256": "6c06ef6b1290c1897e23c94466071718cfcd98a76e848df0836a1e7f3a002a55",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        656,
+        328
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 1,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "boss_bep_truong_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "boss_bep_truong_pose_01",
+              "boss_bep_truong_pose_00",
+              "boss_bep_truong_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 10,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "boss_bep_truong_pose_01",
+              "boss_bep_truong_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 8,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "boss_bep_truong_pose_03",
+              "boss_bep_truong_pose_04",
+              "boss_bep_truong_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 8,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "boss_bep_truong_pose_05",
+              "boss_bep_truong_pose_04",
+              "boss_bep_truong_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 1.5,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "boss_bep_truong_pose_03",
+              "boss_bep_truong_pose_05"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "boss_release": {
+        "fps": 5,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "boss_bep_truong_pose_04",
+              "boss_bep_truong_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 8,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "boss_bep_truong_pose_06",
+              "boss_bep_truong_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 1,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "boss_bep_truong_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      }
+    },
+    "frames": 8
+  },
+  "chr_banhbao_bachngoc": {
+    "manifest": {
+      "path": "client/assets/original/atlases/chr_banhbao_bachngoc.json",
+      "bytes": 4539,
+      "sha256": "13676675cea880863696ed9bb2ecc37c11dfdeffb62715b071a48417c3df9fd9",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending"
+    },
+    "atlas": {
+      "path": "client/assets/original/atlases/chr_banhbao_bachngoc.webp",
+      "bytes": 67106,
+      "sha256": "b2a96cc73314df19e077a0c4fc8be3bebff830d36d82de9e58e845641ee2dfec",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        656,
+        328
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_banhbao_bachngoc_pose_00",
+              "chr_banhbao_bachngoc_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 7,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_banhbao_bachngoc_pose_01",
+              "chr_banhbao_bachngoc_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 10,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_banhbao_bachngoc_pose_01",
+              "chr_banhbao_bachngoc_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_banhbao_bachngoc_pose_03",
+              "chr_banhbao_bachngoc_pose_04",
+              "chr_banhbao_bachngoc_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_banhbao_bachngoc_pose_03",
+              "chr_banhbao_bachngoc_pose_04",
+              "chr_banhbao_bachngoc_pose_07",
+              "chr_banhbao_bachngoc_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_banhbao_bachngoc_pose_03",
+              "chr_banhbao_bachngoc_pose_04",
+              "chr_banhbao_bachngoc_pose_06",
+              "chr_banhbao_bachngoc_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "ultimate_01": {
+        "fps": 6,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_banhbao_bachngoc_pose_03",
+              "chr_banhbao_bachngoc_pose_06",
+              "chr_banhbao_bachngoc_pose_04",
+              "chr_banhbao_bachngoc_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 8,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_banhbao_bachngoc_pose_05",
+              "chr_banhbao_bachngoc_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 2,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_banhbao_bachngoc_pose_05"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "victory": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_banhbao_bachngoc_pose_07",
+              "chr_banhbao_bachngoc_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      }
+    },
+    "frames": 8
+  },
+  "chr_bunbo_holinh": {
+    "manifest": {
+      "path": "client/assets/original/atlases/chr_bunbo_holinh.json",
+      "bytes": 4395,
+      "sha256": "57892b3cd9d29b719e1a508388ac08607aed364a814e798a32b6e9d09468a050",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending"
+    },
+    "atlas": {
+      "path": "client/assets/original/atlases/chr_bunbo_holinh.webp",
+      "bytes": 68308,
+      "sha256": "9f66ac615ceb4a8d9d4b3ccb531645887a02f855b54b097c2605ebcf5b58c3c2",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        656,
+        328
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_pose_00",
+              "chr_bunbo_holinh_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 7,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_pose_01",
+              "chr_bunbo_holinh_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 10,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_pose_01",
+              "chr_bunbo_holinh_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_pose_03",
+              "chr_bunbo_holinh_pose_04",
+              "chr_bunbo_holinh_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_pose_03",
+              "chr_bunbo_holinh_pose_04",
+              "chr_bunbo_holinh_pose_07",
+              "chr_bunbo_holinh_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_pose_03",
+              "chr_bunbo_holinh_pose_04",
+              "chr_bunbo_holinh_pose_06",
+              "chr_bunbo_holinh_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "ultimate_01": {
+        "fps": 6,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_pose_03",
+              "chr_bunbo_holinh_pose_06",
+              "chr_bunbo_holinh_pose_04",
+              "chr_bunbo_holinh_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 8,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_pose_05",
+              "chr_bunbo_holinh_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 2,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_pose_05"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "victory": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_pose_07",
+              "chr_bunbo_holinh_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      }
+    },
+    "frames": 8
+  },
+  "chr_bunbo_holinh_travel": {
+    "manifest": {
+      "path": "client/assets/original/atlases/chr_bunbo_holinh_travel.json",
+      "bytes": 4840,
+      "sha256": "e648018066f7cdd9dbb1f8fb9d181bf92283e2e27755afd5c1dcd0854c631e4f",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending"
+    },
+    "atlas": {
+      "path": "client/assets/original/atlases/chr_bunbo_holinh_travel.webp",
+      "bytes": 97284,
+      "sha256": "0e28a4b0752609a87a4466c2291451e0e23277988c7b90be9471ab8547934b24",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        656,
+        492
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 1,
+        "loop": true,
+        "directions": {
+          "N": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          },
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_01"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          },
+          "S": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          },
+          "W": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_03"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "N": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_04",
+              "chr_bunbo_holinh_travel_pose_00",
+              "chr_bunbo_holinh_travel_pose_08"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          },
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_05",
+              "chr_bunbo_holinh_travel_pose_01",
+              "chr_bunbo_holinh_travel_pose_09"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          },
+          "S": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_06",
+              "chr_bunbo_holinh_travel_pose_02",
+              "chr_bunbo_holinh_travel_pose_10"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          },
+          "W": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_07",
+              "chr_bunbo_holinh_travel_pose_03",
+              "chr_bunbo_holinh_travel_pose_11"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "N": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_04",
+              "chr_bunbo_holinh_travel_pose_00",
+              "chr_bunbo_holinh_travel_pose_08"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          },
+          "E": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_05",
+              "chr_bunbo_holinh_travel_pose_01",
+              "chr_bunbo_holinh_travel_pose_09"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          },
+          "S": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_06",
+              "chr_bunbo_holinh_travel_pose_02",
+              "chr_bunbo_holinh_travel_pose_10"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          },
+          "W": {
+            "frames": [
+              "chr_bunbo_holinh_travel_pose_07",
+              "chr_bunbo_holinh_travel_pose_03",
+              "chr_bunbo_holinh_travel_pose_11"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      }
+    },
+    "frames": 12
+  },
+  "chr_caphe_davu": {
+    "manifest": {
+      "path": "client/assets/original/atlases/chr_caphe_davu.json",
+      "bytes": 4323,
+      "sha256": "4a499117dc91838fc6a618a1f7583798c94b65cc637f2caa46e702dce7aa8352",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending"
+    },
+    "atlas": {
+      "path": "client/assets/original/atlases/chr_caphe_davu.webp",
+      "bytes": 57802,
+      "sha256": "151998d327f2dc75716d0618f5310d229592de975aeff4a34b7fc7baf8fab91c",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        656,
+        328
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_caphe_davu_pose_00",
+              "chr_caphe_davu_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 7,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_caphe_davu_pose_01",
+              "chr_caphe_davu_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 10,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_caphe_davu_pose_01",
+              "chr_caphe_davu_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_caphe_davu_pose_03",
+              "chr_caphe_davu_pose_04",
+              "chr_caphe_davu_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_caphe_davu_pose_03",
+              "chr_caphe_davu_pose_04",
+              "chr_caphe_davu_pose_07",
+              "chr_caphe_davu_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_caphe_davu_pose_03",
+              "chr_caphe_davu_pose_04",
+              "chr_caphe_davu_pose_06",
+              "chr_caphe_davu_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "ultimate_01": {
+        "fps": 6,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_caphe_davu_pose_03",
+              "chr_caphe_davu_pose_06",
+              "chr_caphe_davu_pose_04",
+              "chr_caphe_davu_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 8,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_caphe_davu_pose_05",
+              "chr_caphe_davu_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 2,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_caphe_davu_pose_05"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "victory": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_caphe_davu_pose_07",
+              "chr_caphe_davu_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      }
+    },
+    "frames": 8
+  },
+  "chr_goicuon_diepnhi": {
+    "manifest": {
+      "path": "client/assets/original/atlases/chr_goicuon_diepnhi.json",
+      "bytes": 4503,
+      "sha256": "4a0aadb9a0a5ed600fa97de9f835050fe261e241dfadf74b71fb0d1efb5e254f",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending"
+    },
+    "atlas": {
+      "path": "client/assets/original/atlases/chr_goicuon_diepnhi.webp",
+      "bytes": 64428,
+      "sha256": "d8278c9ef7aef38c186578a2da08383eb6ad4cc1795bceb4a07aded4b54c0574",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        656,
+        328
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_goicuon_diepnhi_pose_00",
+              "chr_goicuon_diepnhi_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 7,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_goicuon_diepnhi_pose_01",
+              "chr_goicuon_diepnhi_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 10,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_goicuon_diepnhi_pose_01",
+              "chr_goicuon_diepnhi_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_goicuon_diepnhi_pose_03",
+              "chr_goicuon_diepnhi_pose_04",
+              "chr_goicuon_diepnhi_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_goicuon_diepnhi_pose_03",
+              "chr_goicuon_diepnhi_pose_04",
+              "chr_goicuon_diepnhi_pose_07",
+              "chr_goicuon_diepnhi_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_goicuon_diepnhi_pose_03",
+              "chr_goicuon_diepnhi_pose_04",
+              "chr_goicuon_diepnhi_pose_06",
+              "chr_goicuon_diepnhi_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "ultimate_01": {
+        "fps": 6,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_goicuon_diepnhi_pose_03",
+              "chr_goicuon_diepnhi_pose_06",
+              "chr_goicuon_diepnhi_pose_04",
+              "chr_goicuon_diepnhi_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 8,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_goicuon_diepnhi_pose_05",
+              "chr_goicuon_diepnhi_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 2,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_goicuon_diepnhi_pose_05"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "victory": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_goicuon_diepnhi_pose_07",
+              "chr_goicuon_diepnhi_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      }
+    },
+    "frames": 8
+  },
+  "chr_pho_lamvu": {
+    "manifest": {
+      "path": "client/assets/original/atlases/chr_pho_lamvu.json",
+      "bytes": 4287,
+      "sha256": "669708c644528fa2d54a23aa55704efb659f7c2391f534a433fe11da6970433d",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending"
+    },
+    "atlas": {
+      "path": "client/assets/original/atlases/chr_pho_lamvu.webp",
+      "bytes": 94638,
+      "sha256": "649f0de3fd7fe7c3f746688591758e2917c3293bbe10d7f3c3c882560450a07d",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        656,
+        328
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_pho_lamvu_pose_00",
+              "chr_pho_lamvu_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 7,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_pho_lamvu_pose_01",
+              "chr_pho_lamvu_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 10,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_pho_lamvu_pose_01",
+              "chr_pho_lamvu_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_pho_lamvu_pose_03",
+              "chr_pho_lamvu_pose_04",
+              "chr_pho_lamvu_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_pho_lamvu_pose_03",
+              "chr_pho_lamvu_pose_04",
+              "chr_pho_lamvu_pose_07",
+              "chr_pho_lamvu_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_pho_lamvu_pose_03",
+              "chr_pho_lamvu_pose_04",
+              "chr_pho_lamvu_pose_06",
+              "chr_pho_lamvu_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "ultimate_01": {
+        "fps": 6,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_pho_lamvu_pose_03",
+              "chr_pho_lamvu_pose_06",
+              "chr_pho_lamvu_pose_04",
+              "chr_pho_lamvu_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 8,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_pho_lamvu_pose_05",
+              "chr_pho_lamvu_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 2,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_pho_lamvu_pose_05"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "victory": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "chr_pho_lamvu_pose_07",
+              "chr_pho_lamvu_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      }
+    },
+    "frames": 8
+  },
+  "mob_mushroom_01": {
+    "manifest": {
+      "path": "client/assets/original/atlases/mob_mushroom_01.json",
+      "bytes": 3642,
+      "sha256": "745c490b40af788c9681741371f856697a7105b866f886f5b200064a642dc19d",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending"
+    },
+    "atlas": {
+      "path": "client/assets/original/atlases/mob_mushroom_01.webp",
+      "bytes": 55732,
+      "sha256": "77427dba8d8710c4e55c012c0af82be1d11f8b586b93af92a11703992f515682",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        656,
+        328
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_mushroom_01_pose_00",
+              "mob_mushroom_01_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_mushroom_01_pose_01",
+              "mob_mushroom_01_pose_00",
+              "mob_mushroom_01_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 11,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_mushroom_01_pose_01",
+              "mob_mushroom_01_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_mushroom_01_pose_03",
+              "mob_mushroom_01_pose_04",
+              "mob_mushroom_01_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_mushroom_01_pose_03",
+              "mob_mushroom_01_pose_04",
+              "mob_mushroom_01_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 8,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_mushroom_01_pose_05",
+              "mob_mushroom_01_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 2,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_mushroom_01_pose_06"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_mushroom_01_pose_03",
+              "mob_mushroom_01_pose_04",
+              "mob_mushroom_01_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      }
+    },
+    "frames": 8
+  },
+  "mob_pepper_01": {
+    "manifest": {
+      "path": "client/assets/original/atlases/mob_pepper_01.json",
+      "bytes": 3584,
+      "sha256": "2f7fd78da1be6e7aa78c9922db5be3cba98a0666c4be9c562c60bd464287d561",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending"
+    },
+    "atlas": {
+      "path": "client/assets/original/atlases/mob_pepper_01.webp",
+      "bytes": 49706,
+      "sha256": "7fb92015ef3411974583d4126de5398a6bb2074f2ff75aa19cad81238ef31663",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        656,
+        328
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 3,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_pepper_01_pose_00",
+              "mob_pepper_01_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_pepper_01_pose_01",
+              "mob_pepper_01_pose_00",
+              "mob_pepper_01_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 11,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_pepper_01_pose_01",
+              "mob_pepper_01_pose_02"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_pepper_01_pose_03",
+              "mob_pepper_01_pose_04",
+              "mob_pepper_01_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_pepper_01_pose_03",
+              "mob_pepper_01_pose_04",
+              "mob_pepper_01_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 8,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_pepper_01_pose_05",
+              "mob_pepper_01_pose_00"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 2,
+        "loop": true,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_pepper_01_pose_06"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 9,
+        "loop": false,
+        "directions": {
+          "W": {
+            "frames": [
+              "mob_pepper_01_pose_03",
+              "mob_pepper_01_pose_04",
+              "mob_pepper_01_pose_07"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.8984375
+            ]
+          }
+        }
+      }
+    },
+    "frames": 8
+  }
+}

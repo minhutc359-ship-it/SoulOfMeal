@@ -5,7 +5,7 @@ import { initOffline, offlineControls } from './core/offline.ts';
 import { initDisplay } from './core/display.ts';
 import './style.css';
 
-initDisplay();
+const landscapeForTouch = initDisplay();
 initOffline();
 
 function element<T extends HTMLElement>(id: string) {
@@ -19,11 +19,13 @@ const title = element('scene-title');
 const detail = element('scene-detail');
 const feedback = element('feedback');
 const open = element<HTMLButtonElement>('open-save');
+const openTower = element<HTMLButtonElement>('open-tower');
 const exportButton = element<HTMLButtonElement>('export-save');
 const reset = element<HTMLButtonElement>('reset-save');
 const retry = element<HTMLButtonElement>('retry-save');
 const dialog = element<HTMLDialogElement>('reset-dialog');
 const adventure = element('adventure-screen');
+const tower = element('tower-screen');
 element('title-actions').insertAdjacentHTML('afterend', offlineControls());
 let disposeScene: (() => void) | undefined;
 
@@ -61,6 +63,7 @@ function showTitle(moveFocus = false) {
   const kind = current?.kind;
   open.hidden = !kind || kind === 'damaged';
   open.disabled = false;
+  openTower.disabled = !kind || kind === 'damaged';
   open.textContent = kind === 'empty' ? 'Bắt đầu' : kind === 'legacy' ? 'Nhập hồ sơ V3.2' : 'Tiếp tục';
   retry.hidden = Boolean(kind);
   exportButton.hidden = !kind || kind === 'empty';
@@ -73,32 +76,44 @@ function showTitle(moveFocus = false) {
   if (moveFocus) title.focus();
 }
 
-async function openSave(action: 'continue' | 'new' | 'reset') {
+async function openSave(action: 'continue' | 'new' | 'reset', next: 'adventure' | 'tower' = 'adventure') {
   if (!store || !current || busy) return;
   const kind = current.kind;
   busy = true;
-  open.disabled = reset.disabled = true;
+  open.disabled = reset.disabled = openTower.disabled = true;
   try {
     const save = await store.open(action);
     const notice = action === 'continue' && kind === 'legacy'
       ? 'Đã nhập hồ sơ. Các trận V3.2 đang dở nằm trong bản sao lưu.'
       : action === 'continue' && kind === 'backup' ? 'Đã khôi phục từ bản sao lưu.' : '';
     setMusicSettings(save.settings.music, quiet);
-    const { mountAdventure } = await import('./adventure/entry.ts');
-    game.hidden = true;
-    adventure.hidden = false;
-    disposeScene = mountAdventure(adventure, store, returnToTitle, { muted: () => quiet, toggle: toggleMusic }, notice);
+    const displayMusic = { muted: () => quiet, toggle: toggleMusic };
+    if (next === 'tower') {
+      const { mountTower } = await import('./tower/entry.ts');
+      game.hidden = true;
+      tower.hidden = false;
+      disposeScene = mountTower(tower, store, returnToTitle, displayMusic);
+    } else {
+      const { mountAdventure } = await import('./adventure/entry.ts');
+      game.hidden = true;
+      adventure.hidden = false;
+      disposeScene = mountAdventure(adventure, store, returnToTitle, displayMusic, notice);
+    }
     resumeMusic();
   } catch {
     returnToTitle();
     message('Chưa mở được hành trình. Hãy kiểm tra dung lượng lưu rồi thử lại.');
   } finally {
     busy = false;
-    open.disabled = reset.disabled = false;
+    open.disabled = reset.disabled = openTower.disabled = false;
   }
 }
 
 open.addEventListener('click', () => void openSave(current?.kind === 'empty' ? 'new' : 'continue'));
+openTower.addEventListener('click', () => {
+  landscapeForTouch();
+  void openSave(current?.kind === 'empty' ? 'new' : 'continue', 'tower');
+});
 reset.addEventListener('click', () => {
   dialog.returnValue = '';
   dialog.showModal();
@@ -123,7 +138,7 @@ showTitle();
 function returnToTitle() {
   disposeScene?.();
   disposeScene = undefined;
-  adventure.hidden = true;
+  adventure.hidden = tower.hidden = true;
   game.hidden = false;
   showTitle(true);
 }

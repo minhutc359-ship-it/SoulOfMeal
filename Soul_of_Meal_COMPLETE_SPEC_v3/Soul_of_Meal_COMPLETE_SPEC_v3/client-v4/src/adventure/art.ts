@@ -174,6 +174,7 @@ export async function loadSprites(ids: readonly string[]) {
 
 export function drawSprite(ctx: CanvasRenderingContext2D, sprite: Sprite, clipName: string,
   age: number, x: number, y: number, facing: number | Point, size = 64, actionDuration?: number) {
+  age = Math.max(0, age);
   const dx = typeof facing === 'number' ? facing : facing.x;
   const dy = typeof facing === 'number' ? 0 : facing.y;
   const lateral = dx < 0 ? 'W' : 'E';

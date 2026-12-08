@@ -165,3 +165,5 @@ button[data-display][aria-pressed='true'] { color: #ffe8a2; border-color: #f1cf8
   text-decoration: none;
   font-weight: 650;
 }
+
+#open-tower { min-width: 10rem; }

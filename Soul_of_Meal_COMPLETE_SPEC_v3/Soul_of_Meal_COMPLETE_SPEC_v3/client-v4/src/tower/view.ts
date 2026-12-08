@@ -1,0 +1,278 @@
+import { drawSprite, imageAsset, loadSprites } from '../adventure/art.ts';
+import { shieldArt, trails } from '../fx/art.ts';
+import { sceneEffects } from '../fx/scene.js';
+import { spriteActor } from '../fx/bridge.js';
+import { SKILLS, COLORS, REACTIONS } from './progression.ts';
+import { actorSprite, bossName, ENEMY_FX, FIGHTER, SPRITES } from './combat.ts';
+import type { Event, TowerBattle } from './combat.ts';
+import { HEIGHT, WIDTH } from './world.ts';
+import type { Biome, Point } from './world.ts';
+import terrain from './art/terrain.webp';
+import forest from '../../../client/assets/original/scenes/forest.webp';
+import ruins from '../../../client/assets/original/scenes/sanctum.webp';
+import frost from '../adventure/scenes/snow.webp';
+import volcano from '../../../client/assets/original/scenes/caldera.webp';
+import storm from '../../../client/assets/original/scenes/chess_court.webp';
+import orchard from '../../../client/assets/original/scenes/orchard.webp';
+import portal from '../../../client/assets/original/props/portal.webp';
+import chest from '../../../client/assets/original/props/chest_closed.webp';
+import chestOpen from '../../../client/assets/original/props/chest_open.webp';
+import tree from '../../../client/assets/original/props/tree.webp';
+import lamp from '../../../client/assets/original/props/boss_stove.webp';
+import stall from '../../../client/assets/original/props/house_merchant.webp';
+import seal from '../../../client/assets/original/items/flavor_seal.webp';
+
+const ENVIRONMENTS: Record<Biome, { bg: string; band: number; ambient: string[]; tint: string }> = {
+  forest:{bg:forest,band:0,ambient:['weather/fireflies','weather/falling-leaves','critters/butterfly','critters/bird'],tint:'#0a2d1784'},
+  ruins:{bg:ruins,band:1,ambient:['weather/fog','critters/wisp','critters/bat','fire/torch'],tint:'#30213985'},
+  frost:{bg:frost,band:2,ambient:['weather/snow','weather/aurora','critters/wisp','critters/bird'],tint:'#16243a7d'},
+  inferno:{bg:volcano,band:3,ambient:['weather/fog','fire/brazier','critters/bat','fire/campfire'],tint:'#4a1c1b8c'},
+  storm:{bg:storm,band:1,ambient:['weather/rain','weather/clouds','critters/wisp','critters/bat'],tint:'#11233d85'},
+  garden:{bg:orchard,band:0,ambient:['weather/cherry-blossoms','weather/god-rays','critters/butterfly','critters/bird'],tint:'#15432a82'},
+  shadow:{bg:ruins,band:1,ambient:['weather/fog','critters/flying-skull','critters/eyeball','critters/bat'],tint:'#2e16458f'},
+};
+const UTILITY = ['melee/sword-slash','holy/heal','impacts/crit-hit','impacts/parry','ui/exclamation','spawn/soul-rise','spawn/poof',
+  'spawn/respawn-beam','spawn/summon-rise','arcane/magic-circle-cast','ui/level-up','pickups/key-glint','pickups/chest-open','fire/fire-ring',
+  'arcane/blink-in','arcane/blink-out','arcane/portal','ui/achievement','nature/healing-bloom','transitions/diamond-wipe'];
+export function warmTowerArt(biome: Biome) {
+  return imageAsset(ENVIRONMENTS[biome].bg);
+}
+const SKILL_IDS = new Set([...UTILITY,...ENEMY_FX,...Object.values(SKILLS).map(skill=>skill.fx),...REACTIONS.flatMap(item=>item.fx)]);
+const landscapeProps = { portal, chest, chestOpen, tree, lamp, stall, seal };
+const shotArt = { fire:trails.fire,ice:trails.water,storm:trails.light,wood:trails.wood,shadow:trails.shadow,neutral:trails.light };
+const zoneFx = new Set(['fire/fire-ring','fire/meteor','fire/flame-pillar','ice/ice-spikes','ice/frost-nova','ice/ice-shatter',
+  'nature/earth-spike','lightning/lightning-strike','lightning/thunderclap','shadow/dark-explosion','holy/heal','spawn/poof','ui/level-up']);
+type Float = Point & { text: string; tone: string; remaining: number };
+
+export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, heroId: string, options: {
+  signal: AbortSignal; reduced: boolean; ambience: number; effects: boolean;
+}) {
+  const { signal, reduced } = options;
+  const context = canvas.getContext('2d', { alpha: false })!;
+  const env = ENVIRONMENTS[battle.map.biome];
+  const [sky, tile, shield, sprites, props, bolts] = await Promise.all([
+    imageAsset(env.bg),imageAsset(terrain),imageAsset(shieldArt),loadSprites([...new Set([...SPRITES,heroId])]),
+    Promise.all(Object.entries(landscapeProps).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
+    Promise.all(Object.entries(shotArt).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
+  ]);
+  if (signal.aborted) throw new Error('Tower view was closed');
+  const images = new Map(props);
+  const projectiles = new Map(bolts);
+  const combat = sceneEffects(canvas,SKILL_IDS,{signal,reduced:!options.effects || reduced});
+  const ambiance = sceneEffects(canvas,env.ambient,{signal,reduced:!options.effects || reduced || !options.ambience});
+  const masks = new Map<string, ReturnType<typeof spriteActor>>();
+  if (combat) {
+    const frame = document.createElement('canvas');
+    frame.width = frame.height = 68;
+    const paint = frame.getContext('2d', {willReadFrequently:true})!;
+    for (const [id,sprite] of sprites) {
+      paint.clearRect(0,0,68,68);
+      paint.imageSmoothingEnabled = false;
+      drawSprite(paint,sprite,'idle',0,34,63,1,67);
+      masks.set(id,spriteActor(paint.getImageData(0,0,68,68),{x:34,y:63}));
+    }
+  }
+  await Promise.all([combat?.ready, ambiance?.ready]);
+  if (signal.aborted) throw new Error('Tower view was closed');
+  const camera = battle.camera();
+  const floaters: Float[] = [];
+  let flash = 0;
+  let time = 0;
+  let nextAmbient = 0;
+  let portalCue = false;
+  let weatherBottom = HEIGHT;
+  const shade = context.createLinearGradient(0,0,0,HEIGHT);
+  shade.addColorStop(0,'#10241fb7');
+  shade.addColorStop(.42,'#0c221018');
+  shade.addColorStop(1,'#050e0ddd');
+
+  function drawProp(id: keyof typeof landscapeProps, x: number, y: number, width: number, opacity = 1) {
+    const image = images.get(id)!;
+    const height = width*image.height/image.width;
+    context.globalAlpha = opacity;
+    context.drawImage(image,Math.round(x-width/2),Math.round(y-height),width,height);
+    context.globalAlpha = 1;
+  }
+  function frameText(text: string, x: number, y: number, size = 9, color = '#ffe8b5') {
+    context.font = `700 ${size}px system-ui`;
+    context.textAlign = 'center';
+    context.lineWidth = 2.6;
+    context.strokeStyle = '#101412';
+    context.fillStyle = color;
+    context.strokeText(text,x,y);
+    context.fillText(text,x,y);
+  }
+  function bar(x: number,y: number,ratio: number,width: number,color:string) {
+    context.fillStyle = '#121711dd';
+    context.fillRect(x-width/2,y,width,4);
+    context.fillStyle = color;
+    context.fillRect(x-width/2+1,y+1,Math.max(0,width-2)*ratio,2);
+  }
+  return {
+    events(events: Event[]) {
+      for (const event of events) {
+        if (event.fx) {
+          const id = event.source===FIGHTER ? heroId : event.source ?? heroId;
+          const foot = event.type === 'jump' || event.type === 'defeat' || event.type === 'reward' || zoneFx.has(event.fx);
+          const offset = foot ? 0 : 21;
+          const anchor = () => ({x:event.x-camera.x,y:event.y-camera.y-offset});
+          const bolt = event.skill && SKILLS[event.skill]?.shape==='bolt';
+          if (!bolt) combat?.play(event.fx,anchor,{ id:undefined, seconds:event.seconds??.55, durationScale:event.type==='hit'?.30:.37,
+            reach:event.size??55,radius:event.size??45, flip:event.direction===-1, actor:masks.get(id), critical:event.hostile,
+            seed:(battle.map.seed+Math.round(event.x*7)+battle.tick)>>>0 });
+        }
+        const damage = event.type==='hit' ? event.amount===0?'Chặn':event.amount===undefined?'':`${event.critical?'✦ ':''}${event.amount}`:'';
+        const label = event.label ?? damage;
+        if (label && floaters.length<20) floaters.push({...event,text:label,remaining:.55,tone:event.hostile?'#ffaf92':COLORS[event.element??'neutral']});
+        if (!reduced && event.type==='hit' && event.amount) flash = Math.max(flash,event.critical ? .18 : .077);
+      }
+    },
+    render(delta: number, paused: boolean) {
+      const dt = paused ? 0 : Math.min(.067,delta);
+      time += dt;
+      flash = Math.max(0,flash-dt);
+      const ideal = battle.camera();
+      const weight = reduced ? 1 : 1-Math.exp(-Math.max(.016,dt)*9);
+      camera.x += (ideal.x-camera.x)*weight;
+      camera.y += (ideal.y-camera.y)*weight;
+      const shift = reduced ? 0 : Math.sin(time*75)*flash*9;
+      const sx = Math.round(camera.x + shift), sy = Math.round(camera.y);
+      const sxBudget = Math.floor(sky.width*.08);
+      const sxArt = Math.round((1+Math.sin(camera.x*.0018))*sxBudget*.44);
+      context.imageSmoothingEnabled = true;
+      context.drawImage(sky,sxArt,Math.floor(sky.height*.06),sky.width-sxBudget,Math.floor(sky.height*.78),0,0,WIDTH,HEIGHT);
+      context.fillStyle = env.tint;
+      context.fillRect(0,0,WIDTH,HEIGHT);
+      if (battle.map.variant!==0) {
+        context.fillStyle = ['#0000','#334c5530','#461a3c32','#98541622'][battle.map.variant]!;
+        context.fillRect(0,0,WIDTH,HEIGHT);
+      }
+      context.fillStyle = shade;
+      context.fillRect(0,0,WIDTH,HEIGHT);
+      context.imageSmoothingEnabled = false;
+      if (time >= nextAmbient && ambiance) {
+        nextAmbient = time+3.8;
+        const phase = Math.round(time/3.8) % env.ambient.length;
+        const effect = env.ambient[phase]!;
+        const position = {x:WIDTH*(.28 + .36*Math.abs(Math.sin(time*.37))),y:HEIGHT*(phase<2?.66:.46)};
+        const hasFloor = effect==='weather/fireflies'||effect==='weather/falling-leaves';
+        weatherBottom = hasFloor ? position.y-30 : HEIGHT;
+        ambiance.play(effect,position,{seconds:phase<2?2.9:1.6,durationScale:phase<2?.84:.75,ambient:true,
+          layer: 'front', seed:(battle.map.seed+Math.floor(time))>>>0,flashReduction:true});
+      }
+      ambiance?.tick(dt);
+      if (battle.state.ready&&battle.state.end==='cleared'&&!portalCue) {
+        portalCue=true;
+        combat?.play('arcane/portal',()=>({x:battle.map.portal.x-camera.x,y:battle.map.portal.y-camera.y-26}),
+          {seconds:30,durationScale:.65,ambient:true});
+      }
+      combat?.tick(dt);
+      combat?.draw(context,'back');
+      for (const decoration of battle.map.decor) {
+        if (decoration.x<sx-100 || decoration.x>sx+WIDTH+100) continue;
+        drawProp(['forest','garden'].includes(battle.map.biome)?'tree':'lamp',decoration.x-sx,decoration.y-sy,60,.76);
+      }
+      for (const surface of battle.map.surfaces) {
+        const left = Math.floor(surface.x-sx), right = Math.ceil(surface.x+surface.width-sx);
+        if (left>=WIDTH || right<=0) continue;
+        const top = Math.round(surface.y-sy);
+        const tall = surface.ledge ? 16 : Math.max(72,HEIGHT-top);
+        const visibleX = Math.max(0,left);
+        const drawn = Math.min(WIDTH,right)-visibleX;
+        const h = surface.ledge ? 25 : 96;
+        context.drawImage(tile,Math.round((visibleX-left)/surface.width*384),env.band*96,
+          Math.max(1,Math.round(drawn/surface.width*384)),h,visibleX,top,drawn,tall);
+      }
+      for (const node of [...battle.map.landmarks,battle.map.portal]) {
+        const x=node.x-sx,y=node.y-sy;
+        if (x<-60||x>WIDTH+60) continue;
+        const opened = battle.state.opened.includes(node.id);
+        if (node.type==='merchant') {
+          drawProp('stall',x,y,115,.94);
+          drawSprite(context,sprites.get('npc_lilia')!,'idle',time*30,x-14,y,1,59);
+        } else {
+          const art = node.type==='portal' ? 'portal' : node.type==='chest' ? opened?'chestOpen':'chest'
+            : node.type==='rest' ? 'lamp' : 'seal';
+          drawProp(art,x,y,node.type==='portal'?58:node.type==='rest'?51:31,node.type==='portal'&&!battle.state.ready?.54:1);
+        }
+        if (battle.near(node) && (node.type==='portal'||!opened)) {
+          const text = {portal:battle.state.ready?'Lên tầng':'Cổng đang khóa',chest:'Rương',key:'Ấn chìa khóa',
+            merchant:'Đổi vật phẩm',shrine:'Đàn ban phúc',rest:'Lửa trại'}[node.type];
+          frameText(text,x,y-47,9);
+        }
+      }
+      for (const enemy of battle.activeEnemies) {
+        const x=enemy.x-sx,y=enemy.y-sy;
+        if (x < -100 || x > WIDTH+100) continue;
+        const age = enemy.dead===null?0:battle.tick-enemy.dead;
+        if (enemy.dead!==null && age>=25) continue;
+        const size = enemy.type==='boss'?108:enemy.affixes.length?77:62;
+        const cast = enemy.cast;
+        const hit = enemy.hurt>0 && battle.tick-enemy.hurt<10;
+        const clip = !enemy.hp?'defeat':cast?cast.skill==='ranged'?'skill_01':'attack_a':hit?'hit':
+          enemy.vx && !battle.state.end?'walk':'idle';
+        const drawAge = cast ? retimedAge(cast,battle.tick) : !enemy.hp?age : hit?battle.tick-enemy.hurt:time*49;
+        context.globalAlpha = !enemy.hp?Math.min(1,(25-age)/12):1;
+        drawSprite(context,sprites.get(actorSprite(enemy,battle.map))!,clip,reduced?0:drawAge,x,y,enemy.face,size,
+          cast?cast.end-cast.from:!enemy.hp?25:undefined);
+        context.globalAlpha = 1;
+        if (enemy.hp) {
+          const warnY=y-size*.70;
+          bar(x,warnY,enemy.hp/enemy.maxHp,enemy.type==='boss'?57:23,'#ef996c');
+          if (cast && battle.tick<cast.hit) {
+            frameText(cast.phase>0?'Né khỏi vị trí!':'!',x,warnY-7,10,'#ffb982');
+            if (cast.phase>0 && cast.skill==='melee') frameText('Né!',cast.target-sx,y-9,10,'#ffd583');
+          } else if (enemy.type==='boss' && !battle.state.end) frameText(`${bossName(battle.map)} · ${enemy.phase+1}`,x,warnY-6);
+          else if (enemy.affixes.length) frameText(enemy.affixes.map(affix=>AFFIX_LABELS[affix]).join(' · '),x,warnY-6,8,'#ffd477');
+          if (enemy.shield||enemy.phaseGuard>battle.tick) context.drawImage(shield,x-24,y-49,48,48);
+        }
+      }
+      const h = battle.hero, hx=h.x-sx, hy=h.y-sy;
+      const cast = h.dashEnd<=battle.tick ? h.cast : null;
+      const dead = h.dead!==null;
+      const hurt = h.hurt>0 && battle.tick-h.hurt<9;
+      const pose = dead?'defeat':cast?cast.skill==='basic'?'attack_a':SKILLS[cast.skill]?.ultimate?'ultimate_01':'skill_01'
+        : h.dashEnd>battle.tick || !h.grounded?'run':hurt?'hit':Math.abs(h.vx)>.1?'run':'idle';
+      const age = dead?battle.tick-h.dead!:cast?retimedAge(cast,battle.tick):hurt?battle.tick-h.hurt:time*47;
+      drawSprite(context,sprites.get(heroId)!,pose,reduced?0:age,hx,hy,h.facing,79,dead?25:cast?cast.end-cast.from:undefined);
+      if (h.shield>0) context.drawImage(shield,hx-24,hy-55,48,48);
+      if (h.combo>=3 && h.comboEnd>battle.tick) frameText(`${h.combo} liên kích`,hx,hy-62,9,'#ffd783');
+      for (const shot of battle.state.shots) {
+        const img = projectiles.get(shot.element)!;
+        const size = shot.hostile?23:29;
+        context.save();
+        context.translate(Math.round(shot.x-sx),Math.round(shot.y-sy));
+        context.scale(shot.vx<0?-1:1,1);
+        context.drawImage(img,-size*.5,-6,size,12);
+        context.restore();
+      }
+      if (ambiance?.count) {
+        context.save();
+        context.beginPath();
+        context.rect(0,0,WIDTH,weatherBottom);
+        context.clip();
+        ambiance.draw(context,'front');
+        context.restore();
+      }
+      combat?.draw(context,'front');
+      for (let i=floaters.length-1;i>=0;i--) {
+        const f=floaters[i]!;
+        f.remaining-=dt;
+        if (f.remaining<=0) {floaters.splice(i,1);continue;}
+        frameText(f.text,f.x-sx,f.y-sy-41-(reduced?0:15*(.55-f.remaining)),8,f.tone);
+      }
+    },
+    get pending() { return Boolean(combat?.pending) || floaters.length>0; },
+    dispose() {combat?.dispose();ambiance?.dispose();},
+  };
+}
+function retimedAge(action: {from:number;hit:number;end:number}, tick: number) {
+  const duration=action.end-action.from;
+  const contact=duration*.51;
+  return tick<=action.hit ? Math.max(0,(tick-action.from)/(action.hit-action.from))*contact
+    : contact+((tick-action.hit)/(action.end-action.hit))*(duration-contact);
+}
+const AFFIX_LABELS = {
+  burning:'Cháy', frozen:'Giá lạnh', electrified:'Nhiễm điện', toxic:'Độc', vampiric:'Hút máu', shielded:'Khiên',
+  berserker:'Cuồng nộ', teleporter:'Dịch chuyển', summoner:'Triệu hồi', explosive:'Phát nổ', regenerator:'Hồi phục', corrupted:'Biến dị',
+};

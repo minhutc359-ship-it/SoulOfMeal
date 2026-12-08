@@ -68,9 +68,27 @@ function schedule(immediate = false) {
   else startTimer = window.setTimeout(start, sceneDelayMs);
 }
 
-export function musicScene(next: Scene) {
+export function musicScene(next: Scene, crossfade = false) {
   if (next === scene) return;
   scene = next;
+  const url = urls[`../../../client/assets/audio/${tracks[scene]}`];
+  if (crossfade && current && url && !document.hidden && gain()) {
+    const old = current;
+    const audio = new Audio(url);
+    audio.loop = true;
+    audio.dataset.scene = scene;
+    const track = { audio, fadeGain: 0, failed: false };
+    audio.addEventListener('error', () => { track.failed = true; }, { once: true });
+    current = track;
+    mixer.start(old, track, gain, () => {
+      if (old.fadeGain === 0 && old.audio.paused) {
+        old.audio.removeAttribute('src');
+        old.audio.load();
+      }
+    });
+    play(track);
+    return;
+  }
   stop();
   schedule();
 }

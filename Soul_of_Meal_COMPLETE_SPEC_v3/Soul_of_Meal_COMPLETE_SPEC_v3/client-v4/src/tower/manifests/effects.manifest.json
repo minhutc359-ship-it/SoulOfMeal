@@ -1,0 +1,2930 @@
+{
+  "moves/arrow-shot": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      300,
+      74
+    ],
+    "durationSeconds": 1.9,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/dash-strike": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      372,
+      156
+    ],
+    "durationSeconds": 2.3,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/earth-stomp": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      290,
+      142
+    ],
+    "durationSeconds": 3.46,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/fireball-throw": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      356,
+      244
+    ],
+    "durationSeconds": 6.8100000000000005,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/ground-pound": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      304,
+      204
+    ],
+    "durationSeconds": 3.8200000000000003,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/holy-smite": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      252,
+      182
+    ],
+    "durationSeconds": 2.8,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/ice-lance-throw": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      310,
+      136
+    ],
+    "durationSeconds": 4.34,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/lightning-call": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      290,
+      266
+    ],
+    "durationSeconds": 3,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/meteor-call": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      380,
+      240
+    ],
+    "durationSeconds": 6.43,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/pistol-shots": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      378,
+      76
+    ],
+    "durationSeconds": 2.6,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/rocket-launcher": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      480,
+      244
+    ],
+    "durationSeconds": 6.5600000000000005,
+    "loop": false,
+    "actorRequired": true
+  },
+  "moves/sword-combo": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      264,
+      150
+    ],
+    "durationSeconds": 2.975,
+    "loop": false,
+    "actorRequired": true
+  },
+  "fire/brazier": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      148
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "fire/campfire": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      128
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "fire/candle": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      56,
+      76
+    ],
+    "durationSeconds": 4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "fire/fire-breath": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      160,
+      116
+    ],
+    "durationSeconds": 1.5,
+    "loop": true,
+    "actorRequired": false
+  },
+  "fire/fire-ring": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      224,
+      128
+    ],
+    "durationSeconds": 3.9,
+    "loop": false,
+    "actorRequired": true
+  },
+  "fire/fire-tornado": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      120,
+      152
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "fire/fireball": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      56
+    ],
+    "durationSeconds": 1.2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "fire/flame-pillar": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      184,
+      256
+    ],
+    "durationSeconds": 5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "fire/flamethrower": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      184,
+      104
+    ],
+    "durationSeconds": 1.6,
+    "loop": true,
+    "actorRequired": false
+  },
+  "fire/meteor": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      272,
+      232
+    ],
+    "durationSeconds": 5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "fire/spirit-flame": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      80,
+      124
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "fire/torch": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      72,
+      120
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "explosions/barrel-explosion": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      300,
+      240
+    ],
+    "durationSeconds": 5.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/big-explosion": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      360,
+      300
+    ],
+    "durationSeconds": 7.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/cartoon-pow": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      184,
+      144
+    ],
+    "durationSeconds": 1.05,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/dirt-explosion": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      260,
+      240
+    ],
+    "durationSeconds": 3.6,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/firework-burst": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      240,
+      248
+    ],
+    "durationSeconds": 3.6,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/firework-rocket": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      300,
+      300
+    ],
+    "durationSeconds": 3.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/grenade": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      300,
+      200
+    ],
+    "durationSeconds": 4.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/implosion": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      184
+    ],
+    "durationSeconds": 1.65,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/nuke": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      400,
+      320
+    ],
+    "durationSeconds": 9,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/plasma-explosion": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      224,
+      200
+    ],
+    "durationSeconds": 1.7,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/small-explosion": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      300,
+      240
+    ],
+    "durationSeconds": 5.4,
+    "loop": false,
+    "actorRequired": false
+  },
+  "explosions/smoke-bomb": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      260,
+      176
+    ],
+    "durationSeconds": 5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "water/bubbles": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      104,
+      112
+    ],
+    "durationSeconds": 4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "water/drip": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      72,
+      88
+    ],
+    "durationSeconds": 1.6,
+    "loop": true,
+    "actorRequired": false
+  },
+  "water/fountain": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      120,
+      104
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "water/geyser": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      184,
+      168
+    ],
+    "durationSeconds": 5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "water/rain-splash": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      80
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "water/ripples": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      52
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "water/splash": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      100
+    ],
+    "durationSeconds": 2.5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "water/water-jet": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      188,
+      80
+    ],
+    "durationSeconds": 1,
+    "loop": true,
+    "actorRequired": false
+  },
+  "water/water-orb": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      100,
+      108
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "water/waterfall": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      144,
+      136
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "water/wave-crash": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      224,
+      104
+    ],
+    "durationSeconds": 3.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "water/whirlpool": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      84
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "ice/blizzard-vortex": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      116
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "ice/freeze": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      128
+    ],
+    "durationSeconds": 4,
+    "loop": false,
+    "actorRequired": true
+  },
+  "ice/frost-breath": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      184,
+      104
+    ],
+    "durationSeconds": 1.2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "ice/frost-nova": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      288,
+      192
+    ],
+    "durationSeconds": 3.4,
+    "loop": false,
+    "actorRequired": true
+  },
+  "ice/ice-crystal": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      100
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "ice/ice-lance": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      64
+    ],
+    "durationSeconds": 0.8,
+    "loop": true,
+    "actorRequired": false
+  },
+  "ice/ice-shatter": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      224,
+      112
+    ],
+    "durationSeconds": 2.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ice/ice-spikes": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      264,
+      112
+    ],
+    "durationSeconds": 3,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ice/icicle-fall": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      152,
+      120
+    ],
+    "durationSeconds": 2.6,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ice/snowflake-burst": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      140,
+      120
+    ],
+    "durationSeconds": 3.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "lightning/ball-lightning": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      104
+    ],
+    "durationSeconds": 4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "lightning/chain-lightning": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      248,
+      104
+    ],
+    "durationSeconds": 1.8,
+    "loop": false,
+    "actorRequired": true
+  },
+  "lightning/charge-up": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      272,
+      184
+    ],
+    "durationSeconds": 2.7,
+    "loop": false,
+    "actorRequired": true
+  },
+  "lightning/electrified": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      108,
+      92
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": true
+  },
+  "lightning/lightning-strike": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      240,
+      264
+    ],
+    "durationSeconds": 3,
+    "loop": false,
+    "actorRequired": false
+  },
+  "lightning/spark-arc": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      124,
+      120
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "lightning/storm-cloud": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      168,
+      176
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "lightning/plasma-ball": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      104
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "lightning/tesla-coil": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      224,
+      136
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "lightning/thunderclap": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      288,
+      156
+    ],
+    "durationSeconds": 1.9,
+    "loop": false,
+    "actorRequired": true
+  },
+  "lightning/zap-hit": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      144,
+      112
+    ],
+    "durationSeconds": 0.9,
+    "loop": false,
+    "actorRequired": false
+  },
+  "scifi/emp-blast": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      152,
+      116
+    ],
+    "durationSeconds": 3.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "scifi/energy-core": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      100
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "scifi/force-field": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      184,
+      104
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": true
+  },
+  "scifi/glitch": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      88,
+      64
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": true
+  },
+  "scifi/hologram": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      104
+    ],
+    "durationSeconds": 4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "scifi/jetpack": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      116
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "scifi/laser-grid": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      84
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "scifi/scanner": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      78
+    ],
+    "durationSeconds": 3.2,
+    "loop": true,
+    "actorRequired": true
+  },
+  "scifi/teleporter-pad": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      104
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "scifi/tractor-beam": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      120,
+      132
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "scifi/warp-in": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      192,
+      168
+    ],
+    "durationSeconds": 3,
+    "loop": false,
+    "actorRequired": true
+  },
+  "scifi/warp-out": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      168
+    ],
+    "durationSeconds": 2.6,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/claw-swipe": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      96
+    ],
+    "durationSeconds": 0.9,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/dagger-flurry": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      148,
+      104
+    ],
+    "durationSeconds": 0.95,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/double-slash": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      164,
+      108
+    ],
+    "durationSeconds": 0.8,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/hammer-smash": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      112
+    ],
+    "durationSeconds": 2,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/heavy-cleave": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      116
+    ],
+    "durationSeconds": 1.9,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/scythe-reap": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      184,
+      116
+    ],
+    "durationSeconds": 2.1,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/spear-sweep": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      216,
+      84
+    ],
+    "durationSeconds": 1.5,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/spin-slash": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      104
+    ],
+    "durationSeconds": 0.8,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/sword-slash": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      104
+    ],
+    "durationSeconds": 0.75,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/thrust": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      196,
+      76
+    ],
+    "durationSeconds": 0.75,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/uppercut": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      132,
+      128
+    ],
+    "durationSeconds": 0.85,
+    "loop": false,
+    "actorRequired": true
+  },
+  "melee/whip-crack": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      192,
+      80
+    ],
+    "durationSeconds": 0.85,
+    "loop": false,
+    "actorRequired": true
+  },
+  "impacts/blunt-hit": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      88
+    ],
+    "durationSeconds": 0.9,
+    "loop": false,
+    "actorRequired": false
+  },
+  "impacts/bullet-impact": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      152,
+      100
+    ],
+    "durationSeconds": 1.4,
+    "loop": false,
+    "actorRequired": false
+  },
+  "impacts/crit-hit": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      216,
+      136
+    ],
+    "durationSeconds": 0.9,
+    "loop": false,
+    "actorRequired": false
+  },
+  "impacts/ground-slam": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      288,
+      208
+    ],
+    "durationSeconds": 3.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "impacts/heavy-landing": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      80
+    ],
+    "durationSeconds": 1.6,
+    "loop": false,
+    "actorRequired": true
+  },
+  "impacts/hit-flash": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      80,
+      64
+    ],
+    "durationSeconds": 0.5,
+    "loop": false,
+    "actorRequired": true
+  },
+  "impacts/hit-spark": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      80
+    ],
+    "durationSeconds": 0.5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "impacts/impact-frame": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 0.3,
+    "loop": false,
+    "actorRequired": false
+  },
+  "impacts/parry": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      200,
+      112
+    ],
+    "durationSeconds": 1,
+    "loop": false,
+    "actorRequired": false
+  },
+  "impacts/ricochet": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      232,
+      84
+    ],
+    "durationSeconds": 1.1,
+    "loop": false,
+    "actorRequired": false
+  },
+  "impacts/shield-block": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      148,
+      104
+    ],
+    "durationSeconds": 1.1,
+    "loop": false,
+    "actorRequired": true
+  },
+  "projectiles/arrow": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      32
+    ],
+    "durationSeconds": 0.6,
+    "loop": true,
+    "actorRequired": false
+  },
+  "projectiles/bullet-tracer": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      200,
+      40
+    ],
+    "durationSeconds": 0.6,
+    "loop": true,
+    "actorRequired": false
+  },
+  "projectiles/cannonball": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      116
+    ],
+    "durationSeconds": 3.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "projectiles/energy-disc": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      120,
+      52
+    ],
+    "durationSeconds": 0.5,
+    "loop": true,
+    "actorRequired": false
+  },
+  "projectiles/flare": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      152,
+      232
+    ],
+    "durationSeconds": 5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "projectiles/homing-missile": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      248,
+      140
+    ],
+    "durationSeconds": 3.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "projectiles/laser-bolt": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      32
+    ],
+    "durationSeconds": 0.5,
+    "loop": true,
+    "actorRequired": false
+  },
+  "projectiles/magic-missile": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      112
+    ],
+    "durationSeconds": 1.9,
+    "loop": false,
+    "actorRequired": false
+  },
+  "projectiles/muzzle-pistol": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      72
+    ],
+    "durationSeconds": 1.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "projectiles/muzzle-shotgun": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      160,
+      88
+    ],
+    "durationSeconds": 3.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "projectiles/muzzle-smg": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      72
+    ],
+    "durationSeconds": 1,
+    "loop": true,
+    "actorRequired": false
+  },
+  "projectiles/plasma-shot": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      144,
+      60
+    ],
+    "durationSeconds": 0.8,
+    "loop": true,
+    "actorRequired": false
+  },
+  "projectiles/rocket": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      288,
+      76
+    ],
+    "durationSeconds": 1.2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "spawn/coin-drop": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      160,
+      88
+    ],
+    "durationSeconds": 3,
+    "loop": false,
+    "actorRequired": false
+  },
+  "spawn/disintegrate": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      100
+    ],
+    "durationSeconds": 3.4,
+    "loop": false,
+    "actorRequired": true
+  },
+  "spawn/dissolve-burn": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      112
+    ],
+    "durationSeconds": 3.6,
+    "loop": false,
+    "actorRequired": true
+  },
+  "spawn/egg-hatch": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      120,
+      96
+    ],
+    "durationSeconds": 3.1,
+    "loop": false,
+    "actorRequired": false
+  },
+  "spawn/poof": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      92
+    ],
+    "durationSeconds": 1.6,
+    "loop": false,
+    "actorRequired": false
+  },
+  "spawn/respawn-beam": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      150
+    ],
+    "durationSeconds": 2.5,
+    "loop": false,
+    "actorRequired": true
+  },
+  "spawn/shatter-death": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      172,
+      96
+    ],
+    "durationSeconds": 3.3,
+    "loop": false,
+    "actorRequired": true
+  },
+  "spawn/soul-rise": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      140
+    ],
+    "durationSeconds": 3.2,
+    "loop": false,
+    "actorRequired": true
+  },
+  "spawn/spawn-portal": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      150
+    ],
+    "durationSeconds": 3.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "spawn/summon-rise": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      116
+    ],
+    "durationSeconds": 4.6,
+    "loop": false,
+    "actorRequired": false
+  },
+  "arcane/arcane-beam": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      264,
+      100
+    ],
+    "durationSeconds": 1.2,
+    "loop": true,
+    "actorRequired": true
+  },
+  "arcane/arcane-missiles": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      240,
+      116
+    ],
+    "durationSeconds": 1.75,
+    "loop": false,
+    "actorRequired": true
+  },
+  "arcane/arcane-orb": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      112
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "arcane/blink-in": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      96
+    ],
+    "durationSeconds": 1.4,
+    "loop": false,
+    "actorRequired": true
+  },
+  "arcane/blink-out": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      96
+    ],
+    "durationSeconds": 1.6,
+    "loop": false,
+    "actorRequired": true
+  },
+  "arcane/magic-circle-cast": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      200,
+      220
+    ],
+    "durationSeconds": 3.9,
+    "loop": false,
+    "actorRequired": false
+  },
+  "arcane/mana-burst": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      150
+    ],
+    "durationSeconds": 1.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "arcane/portal": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      152,
+      116
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "arcane/rune-circle": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      100
+    ],
+    "durationSeconds": 4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "arcane/spell-charge": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      120,
+      86
+    ],
+    "durationSeconds": 1.6,
+    "loop": true,
+    "actorRequired": true
+  },
+  "arcane/star-fall": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      232,
+      172
+    ],
+    "durationSeconds": 2.5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "arcane/time-stop": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      196,
+      136
+    ],
+    "durationSeconds": 3.6,
+    "loop": false,
+    "actorRequired": false
+  },
+  "holy/blessing": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      80,
+      128
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": true
+  },
+  "holy/divine-shield": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      88,
+      84
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": true
+  },
+  "holy/feather-burst": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      160,
+      160
+    ],
+    "durationSeconds": 3,
+    "loop": false,
+    "actorRequired": false
+  },
+  "holy/halo": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      56,
+      80
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": true
+  },
+  "holy/heal-aoe": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      256,
+      136
+    ],
+    "durationSeconds": 2.9,
+    "loop": false,
+    "actorRequired": false
+  },
+  "holy/heal": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      80,
+      104
+    ],
+    "durationSeconds": 1.9,
+    "loop": false,
+    "actorRequired": true
+  },
+  "holy/holy-pillar": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      192,
+      232
+    ],
+    "durationSeconds": 3.5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "holy/resurrection": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      192,
+      160
+    ],
+    "durationSeconds": 4.8,
+    "loop": false,
+    "actorRequired": true
+  },
+  "holy/smite": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      224,
+      176
+    ],
+    "durationSeconds": 2.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "holy/sunburst": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      128
+    ],
+    "durationSeconds": 4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "shadow/black-hole": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      184,
+      132
+    ],
+    "durationSeconds": 4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "shadow/curse": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      124
+    ],
+    "durationSeconds": 3.4,
+    "loop": false,
+    "actorRequired": true
+  },
+  "shadow/dark-explosion": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      280,
+      248
+    ],
+    "durationSeconds": 3.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "shadow/eclipse": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      160,
+      144
+    ],
+    "durationSeconds": 4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "shadow/grasping-hands": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      200,
+      116
+    ],
+    "durationSeconds": 3.1,
+    "loop": false,
+    "actorRequired": false
+  },
+  "shadow/hex-sigil": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      168,
+      128
+    ],
+    "durationSeconds": 4.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "shadow/life-steal": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      184,
+      100
+    ],
+    "durationSeconds": 2.2,
+    "loop": false,
+    "actorRequired": true
+  },
+  "shadow/necro-skulls": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      116
+    ],
+    "durationSeconds": 3,
+    "loop": true,
+    "actorRequired": false
+  },
+  "shadow/shadow-flames": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      104,
+      112
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "shadow/shadow-tendrils": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      130
+    ],
+    "durationSeconds": 3.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "shadow/soul-drain": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      120
+    ],
+    "durationSeconds": 3.2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "shadow/void-orb": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      168,
+      160
+    ],
+    "durationSeconds": 3.2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "status/bleeding": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      60,
+      56
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/burning": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      72,
+      80
+    ],
+    "durationSeconds": 1.2,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/charmed": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      60,
+      76
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/confused": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      60,
+      78
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/cursed": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      64,
+      84
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/frozen": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      72,
+      64
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/haste": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      100,
+      56
+    ],
+    "durationSeconds": 1.2,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/petrified": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      120,
+      74
+    ],
+    "durationSeconds": 3.8,
+    "loop": false,
+    "actorRequired": true
+  },
+  "status/poisoned": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      72,
+      64
+    ],
+    "durationSeconds": 1.6,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/rage": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      80,
+      80
+    ],
+    "durationSeconds": 1.2,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/sleep": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      60,
+      82
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/slowed": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      64,
+      76
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": true
+  },
+  "status/stunned": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      60,
+      64
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": true
+  },
+  "nature/acid-splash": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      184,
+      116
+    ],
+    "durationSeconds": 2.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "nature/boulder": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      264,
+      120
+    ],
+    "durationSeconds": 2.3,
+    "loop": false,
+    "actorRequired": false
+  },
+  "nature/earth-spike": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      272,
+      150
+    ],
+    "durationSeconds": 3.4,
+    "loop": false,
+    "actorRequired": false
+  },
+  "nature/healing-bloom": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      124,
+      120
+    ],
+    "durationSeconds": 3.3,
+    "loop": false,
+    "actorRequired": false
+  },
+  "nature/leaf-storm": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      104
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": true
+  },
+  "nature/poison-cloud": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      256,
+      100
+    ],
+    "durationSeconds": 4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "nature/quake": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      288,
+      104
+    ],
+    "durationSeconds": 3.1,
+    "loop": false,
+    "actorRequired": false
+  },
+  "nature/root-snare": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      96
+    ],
+    "durationSeconds": 2.7,
+    "loop": false,
+    "actorRequired": true
+  },
+  "nature/spore-burst": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      212,
+      132
+    ],
+    "durationSeconds": 3.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "nature/thorns": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      232,
+      92
+    ],
+    "durationSeconds": 2.4,
+    "loop": false,
+    "actorRequired": false
+  },
+  "nature/tornado": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      196,
+      168
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "nature/toxic-puddle": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      100
+    ],
+    "durationSeconds": 4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "nature/vine-whip": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      216,
+      128
+    ],
+    "durationSeconds": 1.4,
+    "loop": false,
+    "actorRequired": false
+  },
+  "weather/aurora": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 12,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/blizzard": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 8,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/cherry-blossoms": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 10,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/clouds": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 12,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/falling-leaves": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 10,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/fireflies": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 12,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/fog": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 12,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/god-rays": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 10,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/rain": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 8,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/shooting-stars": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 10,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/snow": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 12,
+    "loop": true,
+    "actorRequired": false
+  },
+  "weather/storm": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 10,
+    "loop": true,
+    "actorRequired": false
+  },
+  "ui/achievement": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      220,
+      72
+    ],
+    "durationSeconds": 2.4,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ui/coin-collect": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      116
+    ],
+    "durationSeconds": 2.45,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ui/combo-counter": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      208,
+      100
+    ],
+    "durationSeconds": 1.45,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ui/confetti": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      200,
+      140
+    ],
+    "durationSeconds": 3.4,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ui/countdown": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      152,
+      136
+    ],
+    "durationSeconds": 3.1,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ui/crit-number": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      152,
+      120
+    ],
+    "durationSeconds": 1.5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ui/damage-number": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      76,
+      68
+    ],
+    "durationSeconds": 1.05,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ui/exclamation": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      84,
+      104
+    ],
+    "durationSeconds": 1.4,
+    "loop": false,
+    "actorRequired": true
+  },
+  "ui/health-bar-hit": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      160,
+      64
+    ],
+    "durationSeconds": 2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ui/heart-lost": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      88
+    ],
+    "durationSeconds": 1.5,
+    "loop": false,
+    "actorRequired": false
+  },
+  "ui/level-up": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      138
+    ],
+    "durationSeconds": 3.2,
+    "loop": false,
+    "actorRequired": true
+  },
+  "ui/quest-complete": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      204,
+      92
+    ],
+    "durationSeconds": 2.6,
+    "loop": false,
+    "actorRequired": false
+  },
+  "pickups/chest-open": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      176,
+      112
+    ],
+    "durationSeconds": 4.6,
+    "loop": false,
+    "actorRequired": false
+  },
+  "pickups/coin-spin": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      56,
+      56
+    ],
+    "durationSeconds": 1.6,
+    "loop": true,
+    "actorRequired": false
+  },
+  "pickups/collect-burst": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      108
+    ],
+    "durationSeconds": 1.35,
+    "loop": false,
+    "actorRequired": false
+  },
+  "pickups/crystal-shard": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      64,
+      76
+    ],
+    "durationSeconds": 3.2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "pickups/gem-spin": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      64,
+      64
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "pickups/heart-pickup": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      56,
+      60
+    ],
+    "durationSeconds": 1.2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "pickups/key-glint": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      72,
+      60
+    ],
+    "durationSeconds": 2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "pickups/loot-beam": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      176
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "pickups/potion": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      56,
+      72
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "pickups/power-star": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      88,
+      84
+    ],
+    "durationSeconds": 1.6,
+    "loop": true,
+    "actorRequired": false
+  },
+  "pickups/xp-orb": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      72,
+      56
+    ],
+    "durationSeconds": 1.8,
+    "loop": true,
+    "actorRequired": false
+  },
+  "transitions/blinds": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "transitions/burn-away": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 3,
+    "loop": false,
+    "actorRequired": false
+  },
+  "transitions/crt-off": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "transitions/diamond-wipe": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "transitions/glitch-wipe": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 1.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "transitions/iris": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 2.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "transitions/pixel-dissolve": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 2.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "transitions/shatter-wipe": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 2.8,
+    "loop": false,
+    "actorRequired": false
+  },
+  "transitions/slash-wipe": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 1.7,
+    "loop": false,
+    "actorRequired": false
+  },
+  "transitions/star-iris": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      320,
+      180
+    ],
+    "durationSeconds": 2.2,
+    "loop": false,
+    "actorRequired": false
+  },
+  "critters/bat": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      80
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/bird": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      80
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/butterfly": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      88
+    ],
+    "durationSeconds": 3.2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/eyeball": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      108
+    ],
+    "durationSeconds": 3.2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/fish-school": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      80
+    ],
+    "durationSeconds": 4.8,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/flying-skull": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      132
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/frog": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      88
+    ],
+    "durationSeconds": 2.6,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/ghost": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      100
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/jellyfish": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      96,
+      120
+    ],
+    "durationSeconds": 3.2,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/slime": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      112,
+      88
+    ],
+    "durationSeconds": 1.8,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/snake": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      136,
+      56
+    ],
+    "durationSeconds": 2.4,
+    "loop": true,
+    "actorRequired": false
+  },
+  "critters/wisp": {
+    "origin": "patch-gg/pixelfx",
+    "revision": "5294518ce7c72e48b6100a744596e0acf57f2826",
+    "license": "MIT",
+    "dimensions": [
+      128,
+      104
+    ],
+    "durationSeconds": 3.2,
+    "loop": true,
+    "actorRequired": false
+  }
+}

@@ -98,4 +98,7 @@ export function initDisplay() {
   document.addEventListener('click', event => {
     if (event.target instanceof Element && event.target.closest('[data-display]')) void toggle();
   });
+  return () => {
+    if (touch.matches && !requested && !document.fullscreenElement) void toggle();
+  };
 }
