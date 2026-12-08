@@ -1,3 +1,4 @@
+import { ResultPause } from '../../../client/src/render/resultPause.js';
 import { FixedClock } from '../core/clock.ts';
 import { arenaView } from './arena-view.ts';
 import { combatPlayback } from './combat.ts';
@@ -36,6 +37,7 @@ export function mountReplay(dialog: HTMLDialogElement, signal: AbortSignal, redu
     toggle.disabled = restart.disabled = false;
     toggle.textContent = 'Tạm dừng phát';
     status.textContent = 'Đang phát lại';
+    const ending = new ResultPause();
     let previous = performance.now();
 
     function frame(now: number) {
@@ -46,10 +48,10 @@ export function mountReplay(dialog: HTMLDialogElement, signal: AbortSignal, redu
         const snapshot = player.battle.snapshot();
         const events = player.battle.drainEvents();
         activeView.events(events, snapshot);
-        activeView.render(snapshot, delta, paused);
+        const waiting = activeView.render(snapshot, document.hidden ? 0 : delta, paused);
         if (snapshot.tick !== tick) progress.value = tick = snapshot.tick;
-        if (player.done) {
-          toggle.disabled = true;
+        if (player.done) toggle.disabled = true;
+        if (player.done && ending.ready(document.hidden ? 0 : delta, waiting)) {
           status.textContent = 'Đã phát hết trận';
         } else animation = requestAnimationFrame(frame);
       } catch {

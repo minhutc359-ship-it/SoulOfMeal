@@ -627,6 +627,8 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
       const shade = ctx.createLinearGradient(0, 0, 0, 270);
       shade.addColorStop(0, '#17171924');
       shade.addColorStop(1, '#1e1c1528');
+      let minimapKey = '';
+      let overviewKey = '';
       function render(now: number) {
         const delta = now - last;
         last = now;
@@ -658,7 +660,8 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
           const actor = node.actor;
           if (actor) layers.push({ depth: node.y, draw: () => {
             paint.imageSmoothingEnabled = false;
-            drawSprite(paint, sprites.get(actor)!, 'idle', reduce ? 0 : tick, node.x, node.y, 1, 49);
+            const face = node === near ? { x: framePosition.x - node.x, y: framePosition.y - node.y } : 1;
+            drawSprite(paint, sprites.get(actor)!, 'idle', reduce ? 0 : tick, node.x, node.y, face, 49);
           } });
         }
         layers.push({ depth: framePosition.y, draw: () => {
@@ -686,8 +689,15 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         worldFx?.draw(paint, 'front');
         for (const node of visibleNodes) drawPin(paint, node, node === near, node.id === target);
         camera.follow(framePosition);
-        drawMinimap(minimap, canvas, position, visibleNodes, target);
-        if (atlas.open) drawMinimap(overviewPaint, canvas, position, visibleNodes, target);
+        const mapKey = `${Math.round(position.x)}:${Math.round(position.y)}:${target}:${visibleNodes.length}`;
+        if (mapKey !== minimapKey) {
+          drawMinimap(minimap, backdrop, position, visibleNodes, target);
+          minimapKey = mapKey;
+        }
+        if (atlas.open && overviewKey !== mapKey) {
+          drawMinimap(overviewPaint, backdrop, position, visibleNodes, target);
+          overviewKey = mapKey;
+        } else if (!atlas.open) overviewKey = '';
         frame = requestAnimationFrame(render);
       }
       frame = requestAnimationFrame(render);

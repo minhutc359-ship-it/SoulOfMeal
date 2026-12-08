@@ -45,6 +45,7 @@ export async function createEffects(canvas, sprites, ids, reducedMotion, encount
   }
 
   return {
+    get pending() { return bridge.count > 0; },
     onEvent(event, state) {
       const fighter = state.party[state.slot];
       if (event.type === 'release' && event.ability.shape !== 'projectile') {
@@ -57,6 +58,7 @@ export async function createEffects(canvas, sprites, ids, reducedMotion, encount
           hitTicks: ability.hits.map(marker => startTick + marker) });
         spawn(event.id, ability.fx, event.point, event.tick, {
           actor: masks.get(fighter.id),
+          ...(['line', 'cone'].includes(ability.shape) ? { reach: ability.range } : ability.shape === 'circle' ? { radius: ability.range } : {}),
           ...uprightDirection(event.dir, (ability.shape === 'line' || ability.shape === 'cone') && !module.meta.actor && !groundAligned.has(ability.fx)),
           durationScale: plan.durationScale,
         });
@@ -95,7 +97,7 @@ export async function createEffects(canvas, sprites, ids, reducedMotion, encount
     tick(tick, seconds, state) {
       for (const [id, tell] of tells) {
         const current = state.enemies.find(enemy => enemy.id === id);
-        if (!current || current.hp <= 0 || current.phase !== tell.phase || (tick < tell.resolves && !current.tell)) tells.delete(id);
+        if (!current || current.phase !== tell.phase || (tick < tell.resolves && (current.hp <= 0 || !current.tell))) tells.delete(id);
         else if (tick >= tell.resolves) {
           tells.delete(id);
           const animation = attacks[tell.phase - 1];

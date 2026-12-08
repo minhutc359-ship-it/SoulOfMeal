@@ -32,6 +32,7 @@ import { BOARD_SPRITE, BoardSprites } from './render/boardSprites.js';
 import { bindTableDrag, paintTableGhost } from './render/tableDrag.js';
 import { TcgCardMotion } from './render/tcgCardMotion.js';
 import { DuelEffects } from './render/duelEffects.js';
+import { ResultPause } from './render/resultPause.js';
 import { tcgPresentationPending } from './render/presentationState.js';
 import { battleResultCover, bindBattleResultCover } from './shell/battleResult.js';
 import { ChessReplay } from './render/chessReplay.js';
@@ -64,6 +65,7 @@ let strategyPreview;
 export function configureStrategyPreview(preview) {
   strategyPreview = preview;
 }
+const tcgChibiKey = (matchId, id) => `tcg:${matchId}:${id}`;
 const responsePending = match => tcgResponsePending(match, Boolean(strategyPreview));
 let offlineDownload;
 let offlineHDDownload;
@@ -127,8 +129,11 @@ function handleTcgPresentation(detail) {
     const kind = set ? card ? 'set' : 'hidden' : reveal ? 'reveal' : 'place';
     const field = app.querySelector('.duel-field');
     tcgCardMotion.collect(field, { kind, card, art: card && matchCardArt(card), from, to });
-    if (reveal) strategyPreview?.cue(payload.trigger === 'scout' ? 'reveal' : 'trap', from ?? field);
-    if (summon) strategyPreview?.cue('summon', app.querySelector(to) ?? from ?? field);
+    if (reveal && from) strategyPreview?.cue(payload.trigger === 'scout' ? 'reveal' : 'trap', from);
+    if (summon && strategyPreview) requestAnimationFrame(() => {
+      const unit = runtime.tcg?.battleId === matchId && app.querySelector(to);
+      if (unit) strategyPreview.cue('summon', unit.querySelector('.tcg-unit-avatar') ?? unit);
+    });
   }
   if (type === 'tcg_unit_changed') {
     const impact = { element, matchId, actionSeq, text: payload.label, style: 'support', contact: now, expires: now + 850 };
@@ -191,11 +196,20 @@ function handleTcgPresentation(detail) {
   const sameAction = prior?.matchId === matchId && prior?.actionSeq === actionSeq && prior.style === 'damage';
   const damage = (sameAction ? prior.damage ?? 0 : 0) + (payload.hp_damage ?? payload.damage ?? 0);
   const style = support ? payload.kind : damage === 0 && payload.absorbed ? 'guard' : 'damage';
-  const fallen = defeated && targetId && app.querySelector(`[data-duel-id="${CSS.escape(targetId)}"] .tcg-unit-avatar img`)?.getAttribute('src');
+  const target = defeated && runtime.tcg.players[target_player]?.units.find(unit => unit.instance_id === targetId);
+  const fallen = target && matchCardArt(target);
+  if (strategyPreview) {
+    if (detail.source_id && (clip || payload.effect_kind !== 'trap')) {
+      boardSprites.cue(tcgChibiKey(matchId, detail.source_id), clip ?? 'skill_01', now, actionSeq, contact);
+    }
+    if (targetId && !support) {
+      boardSprites.cue(tcgChibiKey(matchId, targetId), defeated ? 'defeat' : 'hit', contact, actionSeq);
+    }
+  }
   const impact = {
     element, matchId, actionSeq, damage, style, contact, expires: contact + 670,
     text: support ? `+${payload.amount} ${payload.label}` : style === 'guard' ? 'Chặn' : null,
-    fallen,
+    fallen, fallenUnit: target || null,
   };
   runtime.tcgImpacts.set(targetId, impact);
   if (Number.isInteger(target_lane)) runtime.tcgImpacts.set(tcgLaneId(target_player, target_lane), impact);
@@ -692,6 +706,7 @@ function shell(content) {
   app.querySelectorAll('[data-scene-back]').forEach(button => button.addEventListener('click', () => sceneNavigation.back('home')));
   app.querySelector('[data-scene-settings]')?.addEventListener('click', openSceneSettings);
   syncFullscreenButton();
+  strategyPreview?.display.sync();
   const menu = viewport.querySelector('.match-menu');
   if (menu) {
     menu.addEventListener('toggle', () => {
@@ -1999,6 +2014,10 @@ function matchCardArt(card) {
 }
 
 function matchHeader(title, controls) {
+  if (strategyPreview) return `<header class="match-header strategy-header"><h1>${title}</h1>
+    <span data-strategy-rotate-hint role="status" hidden>Xoay ngang để chơi rộng hơn</span>
+    <button type="button" class="strategy-display" data-strategy-landscape aria-label="Toàn màn hình ngang" title="Toàn màn hình ngang">⛶</button>
+    ${sceneMenu(controls)}</header>`;
   return `<header class="match-header"><h1>${title}</h1><small class="rotate-hint">Xoay ngang để mở rộng sân</small>
     ${sceneMenu(controls)}</header>`;
 }
@@ -2098,6 +2117,7 @@ function tcgImpact(id) {
   const impact = runtime.tcgImpacts.get(id);
   if (!impact || impact.matchId !== runtime.tcg.battleId || impact.expires <= performance.now()) return '';
   const delay = Math.round(impact.contact - performance.now());
+  if (strategyPreview) return `<span class="tcg-hit" data-effect="${impact.style}" style="--contact-delay:${delay}ms" aria-hidden="true"><span class="tcg-damage tcg-${impact.style}">${escapeHtml(impact.text ?? '−' + impact.damage)}</span></span>`;
   const texture = impact.style === 'shield' || impact.style === 'guard' ? combatArt('shield_bubble') : effectArt(impact.element, 'impact');
   const color = (ELEMENT_ART[impact.element] ?? ELEMENT_ART.light).color;
   return `<span class="tcg-hit" data-effect="${impact.style}" style="--contact-delay:${delay}ms;--impact-color:${color}" aria-hidden="true">
@@ -2141,7 +2161,7 @@ function renderTcg(resultReady = false) {
       <span class="card-copy"><strong>${escapeHtml(cardName(card))}</strong><small>${card.requires_character ? 'Tuyệt kỹ' : CARD_TYPES[card.type]}${detail ? ' · ' + escapeHtml(detail) : ''}</small></span></button>
       <button type="button" class="hand-inspect" data-view-tcg-card="${escapeAttr(card.card_id)}" data-inspect-instance="${escapeAttr(card.instance_id)}" aria-label="Chi tiết ${escapeAttr(cardName(card))}">i</button></div>`;
   }).join('');
-  const phaseLabel = match.result ? match.winner === 0 ? 'Chiến thắng' : match.winner === null ? 'Hòa trận' : 'Thất bại' : TCG_PHASES[match.phase];
+  const phaseLabel = resultVisible ? match.winner === 0 ? 'Chiến thắng' : match.winner === null ? 'Hòa trận' : 'Thất bại' : TCG_PHASES[match.phase];
   const showCombat = !table && match.phase === 'combat' && match.activePlayer === 0 && !match.result;
   const defending = match.phase === 'block_assign' && match.priority === 0;
   const trapChoice = !strategyPreview && match.phase === 'trap_choice' && match.priority === 0;
@@ -2219,7 +2239,10 @@ function renderTcg(resultReady = false) {
     strategyPreview?.cue('open', first);
     if (strategyPreview) setTimeout(() => strategyPreview.cue('reveal', first), 250);
   });
-  runtime.tcgResultPending = match.result && resultReady !== true ? match : null;
+  if (match.result && !resultVisible) {
+    if (runtime.tcgResultPending !== match) runtime.tcgResultPause = new ResultPause();
+    runtime.tcgResultPending = match;
+  } else runtime.tcgResultPending = null;
   scheduleTcgResponse();
   app.querySelector('[data-tcg-log]').addEventListener('click', () => openInfoDialog('Nhật ký trận', renderTextLog(match.log)));
   app.querySelector('[data-tcg-rules]').addEventListener('click', showTcgRules);
@@ -2324,6 +2347,15 @@ function renderTcg(resultReady = false) {
 
 function bindTcgAim(origin, buttons, describe) {
   if (!origin || !buttons.length) return;
+  if (strategyPreview) {
+    for (const button of buttons) {
+      button.addEventListener('pointerenter', () => describe?.(button));
+      button.addEventListener('pointerleave', () => describe?.(null));
+      button.addEventListener('focus', () => describe?.(button));
+      button.addEventListener('blur', () => describe?.(null));
+    }
+    return;
+  }
   const field = app.querySelector('.duel-field');
   const line = document.createElement('span');
   line.className = 'tcg-target-line';
@@ -2659,8 +2691,13 @@ function tcgLanes(units, friendly, declared, blocked, targetIds, defending, canS
     if (!unit) {
       const impact = runtime.tcgImpacts.get(laneId);
       const fallen = impact?.matchId === runtime.tcg.battleId && impact.expires > performance.now() ? impact.fallen : null;
+      const fallback = fallen ? `<img src="${escapeAttr(fallen)}" alt="">` : '';
+      const spirit = strategyPreview && impact?.fallenUnit;
+      const body = spirit && fallen
+        ? boardChibi(spirit.character_id, tcgChibiKey(runtime.tcg.battleId, spirit.instance_id), friendly ? 'E' : 'W', fallback)
+        : fallback;
       return `<div class="empty-slot" data-duel-id="${laneId}" aria-label="Vị trí ${lane + 1} trống">
-        ${fallen ? `<span class="tcg-unit-avatar tcg-fallen" style="--contact-delay:${Math.round(impact.contact - performance.now())}ms"><img src="${escapeAttr(fallen)}" alt=""></span>` : ''}
+        ${body ? `<span class="tcg-unit-avatar tcg-fallen" style="--contact-delay:${Math.round(impact.contact - performance.now())}ms">${body}</span>` : ''}
         ${tcgImpact(laneId)}</div>`;
     }
     const selectable = friendly && (canStrike || runtime.tcgAttackers) && tcgCanStrike(runtime.tcg, player, unit);
@@ -2672,7 +2709,10 @@ function tcgLanes(units, friendly, declared, blocked, targetIds, defending, canS
     const frontline = runtime.tcg.frontline && tcgActiveUnit(runtime.tcg, player)?.instance_id === unit.instance_id;
     const mark = badge === 'Tấn công' ? '⚔' : badge === 'Chặn' ? '◆' : badge;
     const css = `tcg-unit element-${unit.element} ${friendly ? 'friendly' : ''} ${selected || attacking ? 'tcg-attacking' : ''} ${blocking ? 'tcg-blocking' : ''}`;
-    const portrait = `<img src="${escapeAttr(matchCardArt(unit))}" alt="" draggable="false">`;
+    const fallback = `<img src="${escapeAttr(matchCardArt(unit))}" alt="" draggable="false">`;
+    const portrait = strategyPreview
+      ? boardChibi(unit.character_id, tcgChibiKey(runtime.tcg.battleId, unit.instance_id), friendly ? 'E' : 'W', fallback)
+      : fallback;
     const impact = runtime.tcgImpacts.get(unit.instance_id);
     const timing = impact?.style === 'damage' ? `style="--splash-hit-delay:${Math.round(impact.contact - performance.now())}ms"` : '';
     const identity = `data-duel-id="${escapeAttr(unit.instance_id)}" data-ready="${tcgCanAttack(unit)}" data-rooted="${Boolean(unit.rootedUntil)}" ${guard ? 'data-guard' : ''} ${frontline ? 'data-frontline' : ''} ${timing}`;
@@ -2934,7 +2974,8 @@ function renderChess() {
     if (!unit) return '<div class="shop-unit shop-empty"><span>Trống</span></div>';
     const copies = owned.filter(member => member.id === unit.id && member.star === 1).length;
     const affordable = preparing && canBuyChessOffer(run, index);
-    return `<button class="shop-unit element-${unit.element} ${copies === 2 ? 'merge-offer' : ''}" data-buy="${index}" ${affordable ? '' : 'disabled'}>
+    return `<button class="shop-unit element-${unit.element} ${copies === 2 ? 'merge-offer' : ''}" data-buy="${index}"
+      aria-label="${escapeAttr(unit.display_name)} · ${unit.cost} vàng · Hệ ${ELEMENT_NAMES[unit.element]}${copies === 2 ? ' · Hợp thể' : ''}" ${affordable ? '' : 'disabled'}>
       <span class="shop-art"><img src="${escapeAttr(matchCardArt({ character_id: unit.id }))}" alt=""></span>
       <span class="shop-price" aria-label="${unit.cost} vàng">◈ ${unit.cost}</span>
       <span class="card-copy"><b>${escapeHtml(unit.display_name)}</b><small>${copies === 2 ? 'Hợp thể' : ELEMENT_NAMES[unit.element]}</small></span></button>`;
@@ -3029,7 +3070,14 @@ function renderChess() {
     });
   });
   app.querySelector('[data-chess-synergy]')?.addEventListener('click', () => openInfoDialog('Hiệp lực đội hình', synergies));
-  if (preparing) bindChessDrag(run);
+  if (preparing) {
+    bindChessDrag(run);
+    const merge = strategyPreview && app.querySelector('[data-chess-merge]');
+    if (merge && !runtime.chessUpgrade.played) {
+      runtime.chessUpgrade.played = true;
+      strategyPreview.cue('legendary', merge.closest('button'));
+    }
+  }
   if (replaying) {
     app.querySelector('[data-chess-pause]').textContent = runtime.chessReplayPaused ? 'Tiếp tục' : 'Tạm dừng';
     app.querySelector('[data-chess-speed]').setAttribute('aria-pressed', String(runtime.chessReplaySpeed === 2));
@@ -3059,7 +3107,13 @@ function renderChess() {
   app.querySelector('[data-chess-xp]')?.addEventListener('click', () => updateChess(() => buyChessExperience(runtime.chess, runtime.units, runtime.shopConfig)));
   app.querySelector('[data-chess-fight]')?.addEventListener('click', lockChessRound);
   app.querySelector('[data-chess-replay]')?.addEventListener('click', () => { startChessReplay(run.combat); renderChess(); });
-  app.querySelector('[data-chess-skip]')?.addEventListener('click', () => { runtime.chessReplay = null; renderChess(); });
+  app.querySelector('[data-chess-skip]')?.addEventListener('click', event => {
+    if (!strategyPreview) { runtime.chessReplay = null; return renderChess(); }
+    runtime.chessReplay.skipToFinalAction();
+    runtime.chessReplayPaused = false;
+    app.querySelector('[data-chess-pause]').textContent = 'Tạm dừng';
+    event.currentTarget.disabled = true;
+  });
   app.querySelector('[data-chess-pause]')?.addEventListener('click', event => {
     runtime.chessReplayPaused = !runtime.chessReplayPaused;
     event.currentTarget.textContent = runtime.chessReplayPaused ? 'Tiếp tục' : 'Tạm dừng';
@@ -3164,6 +3218,14 @@ function bindChessDrag(run) {
       if (source.zone === 'items') return paintTableGhost(ghost, null, CHESS_ITEMS[run.items[source.index]].name);
       const unit = run[source.zone][source.index];
       paintTableGhost(ghost, cardArt({ character_id: unit.id }), unit.display_name + ' ' + '★'.repeat(unit.star ?? 1));
+      const model = strategyPreview && app.querySelector(`[data-chess-board-index="${source.index}"] canvas`);
+      if (source.zone === 'board' && model?.width) {
+        const preview = document.createElement('canvas');
+        preview.width = model.width;
+        preview.height = model.height;
+        preview.getContext('2d')?.drawImage(model, 0, 0);
+        ghost.querySelector('img').replaceWith(preview);
+      }
     },
   });
 }
@@ -3178,7 +3240,8 @@ function chessStars(unit, x, y, benchSlot = null) {
   const upgrade = runtime.chessUpgrade;
   const animating = upgrade?.expires > performance.now() && upgrade.unit_id === unit.id && upgrade.star === unit.star
     && (benchSlot === null ? upgrade.x === x && upgrade.y === y : upgrade.bench_slot === benchSlot);
-  return `<small class="chess-stars" aria-label="${unit.star} sao">${'★'.repeat(unit.star)}</small>${animating ? '<span class="chess-star-up" aria-hidden="true">✦</span>' : ''}`;
+  return `<small class="chess-stars" ${animating && strategyPreview ? 'data-chess-merge' : ''} aria-label="${unit.star} sao">${'★'.repeat(unit.star)}</small>
+    ${animating && !strategyPreview ? '<span class="chess-star-up" aria-hidden="true">✦</span>' : ''}`;
 }
 
 function showChessUnit(run, source) {
@@ -3262,7 +3325,8 @@ function chessPortrait(unit) {
 }
 
 function startChessReplay(combat) {
-  runtime.chessReplay = new ChessReplay(combat, spriteRenderer, app.dataset.motion === 'reduced');
+  runtime.chessReplay = new ChessReplay(combat, spriteRenderer, app.dataset.motion === 'reduced', Boolean(strategyPreview));
+  runtime.chessResultPause = strategyPreview && new ResultPause();
   runtime.chessReplayPaused = false;
   runtime.chessReplaySpeed = 1;
 }
@@ -3273,12 +3337,12 @@ function drawChessReplay(delta) {
   if (runtime.chessReplayPaused) return;
   const replay = runtime.chessReplay;
   const ended = replay.advance(delta * runtime.chessReplaySpeed * COMBAT_PLAYBACK_RATE, (event, point) => {
-    runtime.audio.handle(event);
+    if (event) runtime.audio.handle(event);
     if (point) strategyPreview?.cue(point.kind, canvas, point);
   });
   replay.draw(canvas, runtime.save.settings.effectsLimited);
   app.querySelector('[data-chess-replay-progress]').value = Math.min(1, replay.elapsed / replay.duration);
-  if (ended) {
+  if (ended && (!runtime.chessResultPause || runtime.chessResultPause.ready(delta * 1000, strategyPreview.pending()))) {
     runtime.chessReplay = null;
     renderChess();
   }
@@ -3940,26 +4004,30 @@ function animate(now) {
   }
   const reducedMotion = app.dataset.motion === 'reduced';
   if (runtime.page === 'guide' && runtime.guidePage === 'effects') paintEffectPreview(now, reducedMotion);
-  if (['home', 'roster'].includes(runtime.page) || (runtime.page === 'chess' && !runtime.chessReplay)) {
+  if (['home', 'roster'].includes(runtime.page) || (runtime.page === 'chess' && !runtime.chessReplay) || (strategyPreview && runtime.page === 'tcg')) {
     boardSprites.paint(app, delta, now, reducedMotion);
   }
-  if (runtime.page === 'tcg') duelEffects.paint(app.querySelector('.duel-effects'), runtime.tcg?.battleId, now, reducedMotion, event => {
+  if (runtime.page === 'tcg') duelEffects.paint(app.querySelector('.duel-effects'), runtime.tcg?.battleId, now, reducedMotion, (event, point) => {
     if (strategyPreview) {
       const field = app.querySelector('.duel-field');
-      const target = event.target_id && field?.querySelector(`[data-duel-id="${CSS.escape(event.target_id)}"]`);
-      const kind = event.type === 'tcg_support_resolved' ? (event.payload.kind === 'heal' ? 'heal' : 'guard')
-        : event.payload.defeated ? 'defeat' : event.payload.hp_damage === 0 && event.payload.absorbed ? 'guard' : 'hit';
-      strategyPreview.cue(kind, target || field);
+      const { element, kind: support, ultimate, effect_kind: effect, defeated, hp_damage: damage, absorbed } = event.payload;
+      const kind = event.type === 'tcg_support_resolved' ? (support === 'heal' ? 'heal' : 'guard')
+        : !damage && absorbed ? 'guard' : ultimate || effect ? 'critical' : 'hit';
+      if (point && field) {
+        strategyPreview.cue(kind, field, { ...point, element });
+        if (defeated) strategyPreview.cue('defeat', field, point);
+      }
     }
     if (event.type !== 'tcg_support_resolved') runtime.audio.handle(event);
     else if (event.payload.kind === 'boost') runtime.audio.handle({ ...event, type: 'cast_started' });
     else runtime.audio.handle({ ...event, type: event.payload.kind === 'shield' ? 'shield_applied' : 'heal_resolved' });
-  }, runtime.save.settings.effectsLimited);
+  }, runtime.save.settings.effectsLimited, Boolean(strategyPreview));
   if (runtime.page === 'tcg' && runtime.tcgResultPending === runtime.tcg && runtime.tcg?.result && !modalOpen
-      && !tcgPresentationPending(runtime.tcg.battleId, now, {
+      && runtime.tcgResultPause.ready(delta * 1000, strategyPreview?.pending()
+        || (strategyPreview && boardSprites.pending(tcgChibiKey(runtime.tcg.battleId, ''), now)) || tcgPresentationPending(runtime.tcg.battleId, now, {
         effects: duelEffects, cards: tcgCardMotion, impacts: runtime.tcgImpacts,
         cues: [runtime.tcgCutIn, runtime.tcgReveal, runtime.tcgRecipeFlash],
-      })) {
+      }))) {
     runtime.tcgResultPending = null;
     renderTcg(true);
   }

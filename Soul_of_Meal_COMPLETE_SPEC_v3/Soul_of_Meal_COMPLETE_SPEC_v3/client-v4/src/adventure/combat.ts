@@ -14,8 +14,8 @@ const RIGHT: Point = { x: 1, y: 0 };
 const MAX_STAMINA = 100;
 const REGEN_DELAY = 21;
 const PLAYER_RADIUS = 9;
-const PROJECTILE_SPEED = 8;
-const ENEMY_SHOT_SPEED = 5;
+export const PROJECTILE_SPEED = 8;
+export const ENEMY_SHOT_SPEED = 5;
 const actions = new Set<string>(['attack', 'heavy', 'skill1', 'skill2', 'ultimate', 'dash', 'parry']);
 
 export type ArenaInput =

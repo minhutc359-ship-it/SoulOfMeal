@@ -29,9 +29,12 @@ jobs:
       - run: npm run fx:catalog
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - name: Build combined Vercel Preview
+        run: npm --prefix ../client ci && npm run build:preview
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Playtest the strategy Preview
+        run: npx playwright test --config playwright.preview.config.mjs
       - run: npm run fx:contact-sheets
       - name: Export RPG sprites
         run: node tools/export-sprites.mjs

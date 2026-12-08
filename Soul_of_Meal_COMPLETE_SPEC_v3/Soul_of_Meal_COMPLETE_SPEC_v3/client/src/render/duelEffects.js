@@ -1,4 +1,6 @@
 import { drawCombatAccent, drawCombatTrail } from './combatVfx.js';
+import { drawElementEffect } from './elementEffects.js';
+import { uprightDirection } from '../../../client-v4/src/fx/orientation.js';
 import { canvasContext, canvasResolution } from './canvasSurface.js';
 import { COMBAT_PLAYBACK_RATE } from '../modes/adventureBalance.js';
 
@@ -37,12 +39,20 @@ export class DuelEffects {
     return contact;
   }
 
-  paint(canvas, matchId, now, reducedMotion, onContact, effectsLimited = false) {
+  paint(canvas, matchId, now, reducedMotion, onContact, effectsLimited = false, assetOnly = false) {
     const active = [];
+    const field = assetOnly && canvas?.closest('.duel-field');
+    const bounds = field && this.attacks.length ? field.getBoundingClientRect() : null;
     for (const attack of this.attacks) {
       if (attack.event.battle_id !== matchId) continue;
+      if (bounds) {
+        const { source_id: source, target_id: target, payload } = attack.event;
+        attack.from = position(field, source, bounds) ?? attack.from;
+        attack.to = position(field, target, bounds)
+          ?? position(field, `lane:p${payload.target_player}:${payload.target_lane}`, bounds) ?? attack.to;
+      }
       if (reducedMotion || !attack.from || !attack.to || now >= attack.contact) {
-        onContact(attack.event);
+        onContact(attack.event, attack.to);
         if (attack.to) this.impacts.push({ ...attack, start: now });
       }
       else active.push(attack);
@@ -67,16 +77,26 @@ export class DuelEffects {
       const size = (ultimate ? 65 : 37) + Math.min(22, width * .035);
       const charge = now < attack.launch || Math.hypot(dx, dy) < 8;
       if (charge) {
-        drawCombatAccent(context, this.renderer, { element, kind: 'charge', ...from, size, effectsLimited,
-          progress: (now - attack.now) / Math.max(1, attack.launch - attack.now) });
+        const progress = (now - attack.now) / Math.max(1, attack.launch - attack.now);
+        if (assetOnly) drawElementEffect(context, this.renderer, element, 'impact', { ...from, size, opacity: progress * .7 });
+        else drawCombatAccent(context, this.renderer, { element, kind: 'charge', ...from, size, effectsLimited, progress });
       } else {
         const progress = (now - attack.launch) / (attack.contact - attack.launch);
-        if (source_kind === 'tcg_combat') {
+        if (assetOnly && source_kind === 'tcg_combat') {
+          if (progress > .28) {
+            const direction = uprightDirection({ x: dx, y: dy });
+            drawElementEffect(context, this.renderer, element, 'trail', {
+              x: from.x + dx * progress, y: from.y + dy * progress, size: size * 1.25,
+              angle: direction.angle, flipX: direction.flip, opacity: 1 - progress * .38,
+            });
+          }
+        } else if (source_kind === 'tcg_combat') {
           drawCombatAccent(context, this.renderer, { element, kind: 'slash',
             x: from.x + dx * progress, y: from.y + dy * progress, size, effectsLimited, progress: .15 + progress * .48, angle: Math.atan2(dy, dx) });
-        } else drawCombatTrail(context, this.renderer, { element, from, to, size, progress, arc: ultimate ? 23 : 8 });
+        } else drawCombatTrail(context, this.renderer, { element, from, to, size, progress, arc: ultimate ? 23 : 8, assetOnly });
       }
     }
+    if (assetOnly) return;
     for (const { event, to, start } of this.impacts) {
       const { element, absorbed, hp_damage, ultimate, kind: support, effect_kind } = event.payload;
       const kind = event.type === 'tcg_support_resolved' ? support : absorbed > 0 && !hp_damage ? 'guard'

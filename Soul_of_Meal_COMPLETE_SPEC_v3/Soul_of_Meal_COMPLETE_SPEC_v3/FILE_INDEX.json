@@ -794,8 +794,8 @@
     },
     {
       "path": "client/src/main.js",
-      "bytes": 245480,
-      "sha256": "fd2e804faf09dbf6518d484903aaa1ed76439ec0c1340253aea9b14d97c040a5"
+      "bytes": 249475,
+      "sha256": "11345575d9c91788011a56808cc8497ac2a8d4d93c0dbb12f653abc53b8318d7"
     },
     {
       "path": "client/src/modes/adventure.js",
@@ -1489,8 +1489,8 @@
     },
     {
       "path": "client/src/render/chessReplay.js",
-      "bytes": 12366,
-      "sha256": "62734391b6b6b01eab8c53b443e43587f91959697d1a662a23970c9d37674bb4"
+      "bytes": 14924,
+      "sha256": "a748775d0abe2bd19f752038992ec4728118874359f56c0e8c298cfde8606187"
     },
     {
       "path": "scripts/build_battle_poses.py",
@@ -2669,8 +2669,8 @@
     },
     {
       "path": "client/src/render/boardSprites.js",
-      "bytes": 3228,
-      "sha256": "4f32197ef3ee99f44a561c334db63e9bcc33ae776cdd60ff18e836bc94259733"
+      "bytes": 4181,
+      "sha256": "085ca1a895c0d8546a7948c8afcda07e0cdf5c449fe9330de0c9d22f750d991f"
     },
     {
       "path": "client/tests/boardSprites.test.js",
@@ -2744,8 +2744,8 @@
     },
     {
       "path": "client/src/render/duelEffects.js",
-      "bytes": 4753,
-      "sha256": "012f707589d49c56ba32a91a10911ffd78beef63aa3e70031cd8b9f8db40e370"
+      "bytes": 6033,
+      "sha256": "e0a0de34e919642f652b7a03e05cd0653a30fc28aaa9cc3c7702c9c040180720"
     },
     {
       "path": "scripts/build_combat_audio.py",
@@ -2994,8 +2994,8 @@
     },
     {
       "path": "client/src/render/tableDrag.js",
-      "bytes": 4923,
-      "sha256": "6c5a90f9d63a508b75e6189accc864e24aa35bffffb5b79dfe5dd6775fb8df40"
+      "bytes": 5440,
+      "sha256": "4f90343b66adf934858f2f8684d40ff1698387cbbdf8ec66ef27501f8e1af9c0"
     },
     {
       "path": "client/src/render/tcgCardMotion.js",
@@ -3399,8 +3399,8 @@
     },
     {
       "path": "client/src/render/combatVfx.js",
-      "bytes": 5265,
-      "sha256": "4e4aedb0c6e9a211c191bb248cd70db44b9658616ca8533e095e260ff1cc119e"
+      "bytes": 5550,
+      "sha256": "f428d2530246c1341f31e858d82e0bf71dee21b3f9ef71a5a952ad7870ff1501"
     },
     {
       "path": "client/assets/original/cards/card_ember_break.webp",
@@ -4701,6 +4701,11 @@
       "path": "docs/05_production/BATTLE_RESULT_GACHA_HANDOFF_QA.md",
       "bytes": 3974,
       "sha256": "ebdf9ed77e9a4033effb76041c3fb5771ec9f53ec09ebe2ac9280de004e79ca7"
+    },
+    {
+      "path": "client/src/render/resultPause.js",
+      "bytes": 420,
+      "sha256": "aa5c3591f3fe1e25a8ee15907d819ad71e91bc190b2e461a2947436506b68d85"
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { ResultPause } from '../../../client/src/render/resultPause.js';
 import rattle from '../../../client/assets/audio/sfx_skill_ready.ogg';
 import kitchen from '../../../client/assets/original/scenes/village_kitchen.webp';
 import harbor from '../../../client/assets/original/scenes/harbor.webp';
@@ -13,15 +14,16 @@ import { canCook } from './service.ts';
 import { button, checkbox, newid, node, seed, selector } from './dom.ts';
 import type { Panel } from './dom.ts';
 
-function clocked(signal: AbortSignal, step: (ticks: number) => void, draw: () => boolean) {
+function clocked(signal: AbortSignal, step: (ticks: number) => void, draw: (milliseconds: number) => boolean) {
   const clock = new FixedClock();
   let previous = performance.now();
   let frame = 0;
   function refresh(now: number) {
     if (signal.aborted) return;
-    if (!document.hidden) clock.advance(now - previous, step);
+    const delta = document.hidden ? 0 : now - previous;
+    clock.advance(delta, step);
     previous = now;
-    if (draw()) frame = requestAnimationFrame(refresh);
+    if (draw(delta)) frame = requestAnimationFrame(refresh);
   }
   frame = requestAnimationFrame(refresh);
   signal.addEventListener('abort', () => cancelAnimationFrame(frame), { once: true });
@@ -169,6 +171,7 @@ export function fishingView(panel: Panel, assisted: { value: boolean }) {
   cue.volume = (typeof configured === 'number' && Number.isFinite(configured)
     ? Math.max(0, Math.min(1, configured / 100)) : .8) * .6;
   let notified = false;
+  const ending = new ResultPause();
   const card = node(host, 'article', '', 'village-card activity-card fishing-activity');
   node(card, 'h3', PONDS[order.pond].name);
   const water = node(card, 'div', '', 'activity-effect');
@@ -206,21 +209,23 @@ export function fishingView(panel: Panel, assisted: { value: boolean }) {
   document.addEventListener('visibilitychange', () => { if (document.hidden) game.reel(false); }, { signal });
   signal.addEventListener('abort', () => cue.pause(), { once: true });
 
-  function draw() {
+  function draw(delta = 0) {
     const state = game.snapshot();
     if (card.dataset.phase !== state.phase) {
       fx?.stop(activeFx);
       const effect = state.phase === 'done' ? (state.result ? cues.catch : cues.miss)
         : state.phase !== 'aim' ? cues[state.phase] : undefined;
-      activeFx = effect ? fx?.play(effect, center) : undefined;
+      activeFx = effect ? fx?.play(effect, center, { seconds: 1 }) : undefined;
       card.dataset.phase = state.phase;
     }
+    const endingNow = state.phase === 'done';
+    const finished = endingNow && ending.ready(delta, Boolean(fx?.pending));
     cast.hidden = state.phase !== 'aim';
     hook.hidden = !['wait', 'bite'].includes(state.phase);
     hook.disabled = state.phase !== 'bite';
     reel.hidden = state.phase !== 'reel';
-    receipt.hidden = state.phase !== 'done' || !state.result;
-    leave.hidden = state.phase === 'done' && Boolean(state.result);
+    receipt.hidden = !finished || !state.result;
+    leave.hidden = endingNow && (!finished || Boolean(state.result));
     meter[0]!.hidden = !['aim', 'reel'].includes(state.phase);
     meter[1]!.hidden = state.phase !== 'reel';
     if (state.phase === 'aim') {
@@ -241,8 +246,9 @@ export function fishingView(panel: Panel, assisted: { value: boolean }) {
       stamina(state.stamina);
       tip.textContent = 'Giữ để kéo. Thả tay khi dây vượt 78%.';
     }
-    if (state.phase === 'done') tip.textContent = state.result ? `Đã câu được ${FISH[state.result].name}!` : 'Cá đã thoát. Có thể thử lượt mới.';
-    return state.phase !== 'done';
+    if (endingNow) tip.textContent = !finished ? 'Dây câu đang lắng…'
+      : state.result ? `Đã câu được ${FISH[state.result].name}!` : 'Cá đã thoát. Có thể thử lượt mới.';
+    return !finished;
   }
   draw();
   clocked(signal, ticks => game.advance(ticks), draw);

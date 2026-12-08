@@ -1,3 +1,4 @@
+import { ResultPause } from '../../../client/src/render/resultPause.js';
 import { displayButton } from '../core/display.ts';
 import { FixedClock, localDay } from '../core/clock.ts';
 import type { Save, SaveStore } from '../core/save.ts';
@@ -270,6 +271,7 @@ export function mountSurvival(host: HTMLElement, saves: SaveStore, onExit: (save
   }
 
   let playedMark = 0;
+  let ending = new ResultPause();
 
   function animate(now: number) {
     const active = game!;
@@ -304,8 +306,17 @@ export function mountSurvival(host: HTMLElement, saves: SaveStore, onExit: (save
         offer(active);
       }
     }
-    if (active.outcome) finish(active);
-    else frame = requestAnimationFrame(animate);
+    if (active.outcome) {
+      back.disabled = pause.disabled = true;
+      const visualDelta = document.hidden ? 0 : delta;
+      const waiting = view?.render(active, visualDelta / 1000);
+      if (ending.ready(visualDelta, Boolean(waiting))) {
+        back.disabled = pause.disabled = false;
+        finish(active);
+        return;
+      }
+    }
+    frame = requestAnimationFrame(animate);
   }
 
   async function begin(paid: boolean) {
@@ -317,6 +328,7 @@ export function mountSurvival(host: HTMLElement, saves: SaveStore, onExit: (save
     const seed = crypto.getRandomValues(new Uint32Array(1))[0]!;
     const id = crypto.randomUUID();
     playedMark = 0;
+    ending = new ResultPause();
     audio = combatAudio(save.settings.sfx);
     try {
       view = await survivalView(canvas, fighter, reduced);

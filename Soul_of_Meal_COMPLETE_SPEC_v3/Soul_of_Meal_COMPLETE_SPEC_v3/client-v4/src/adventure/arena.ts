@@ -1,3 +1,4 @@
+import { ResultPause } from '../../../client/src/render/resultPause.js';
 import { displayButton } from '../core/display.ts';
 import { musicScene } from '../core/music.ts';
 import { takeCombatLoadout } from '../village/loadout.ts';
@@ -527,6 +528,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
       info.textContent = '';
       clock.reset();
       let previous = performance.now();
+      const ending = new ResultPause();
       let hudTick = -1;
       const frame = (now: number) => {
         const delta = Math.min(100, now - previous);
@@ -545,13 +547,14 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
           if (event.type === 'hit' && event.amount > 0) audio?.play('impact');
           if (event.type === 'defense' && event.action === 'parry') audio?.play('guard');
         }
-        loaded.render(snapshot, delta, paused);
+        const waiting = loaded.render(snapshot, document.hidden ? 0 : delta, paused);
+        if (snapshot.outcome) pause.disabled = true;
         if (snapshot.tick !== hudTick) {
           hudTick = snapshot.tick;
           if (!intro.hidden && hudTick >= 150) intro.hidden = true;
           renderHud(snapshot);
         }
-        if (snapshot.outcome) showResult();
+        if (snapshot.outcome && ending.ready(document.hidden ? 0 : delta, waiting)) showResult();
         else animation = requestAnimationFrame(frame);
       };
       renderHud(match.snapshot());

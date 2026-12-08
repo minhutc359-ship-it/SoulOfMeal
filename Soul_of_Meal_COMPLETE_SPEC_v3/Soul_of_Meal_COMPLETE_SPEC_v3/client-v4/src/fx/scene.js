@@ -82,6 +82,7 @@ export function sceneEffects(canvas, ids, { reduced = false, signal, quality = '
     },
     draw(context, layer) { if (bridge.count) bridge.draw(context, layer); },
     get count() { return bridge.count; },
+    get pending() { return bridge.count > 0 || queued.size > 0; },
     dispose,
   };
 }

@@ -24,7 +24,6 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
   if (!paint) throw new Error('Canvas unavailable');
   const cues = { launch: 'impacts/ricochet', bumper: 'impacts/ricochet', drain: 'ui/heart-lost' };
   const fx = sceneEffects(canvas, [...new Set(Object.values(cues))], { signal, reduced });
-  let lastTick = 0;
   let lastPhase = pinball.snapshot().phase;
   let lastBalls = 3;
   const hitAt = new Map<number, number>();
@@ -123,16 +122,16 @@ export function pinballView(host: HTMLElement, seed: number, enabled: () => bool
     hz: 60,
     clearInput,
     advance: (ticks: number) => pinball.advance(ticks),
-    render() {
+    pendingEffects: () => Boolean(fx?.pending),
+    render(seconds: number) {
       const ctx = paint;
       const state = pinball.snapshot();
-      if (enabled()) fx?.tick((state.tick - lastTick) / 60);
-      lastTick = state.tick;
+      fx?.tick(seconds);
       if (lastPhase === 'ready' && state.phase === 'running') fx?.play(cues.launch, BOARD.launch, { angle: -Math.PI / 2, durationScale: .4 });
       if (state.balls < lastBalls) fx?.play(cues.drain, { x: 106, y: 282 }, { durationScale: .6 });
       lastPhase = state.phase;
       lastBalls = state.balls;
-      for (const button of Object.values(controls)) button.disabled = !art;
+      for (const button of Object.values(controls)) button.disabled = !art || !enabled();
       if (!art) {
         get('pinball-power').textContent = artFailed ? 'Chưa tải được bàn. Quay lại rồi mở lại.' : 'Đang tải bàn pinball…';
         return;

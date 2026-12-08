@@ -40,6 +40,7 @@ export async function survivalEffects(canvas, fighter, id, reduced) {
   let lastDash = 0;
 
   return {
+    get pending() { return field.pending; },
     update(game, seconds) {
       if (seconds <= 0) return;
       if (game.hazard.flash > lastHazard) {

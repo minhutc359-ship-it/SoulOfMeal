@@ -3,12 +3,14 @@ export function bindTableDrag(surface, { sources, read, locate, drop, inspect, p
   let gesture;
   let suppressClick = false;
   const doc = surface.ownerDocument;
+  const win = doc.defaultView;
 
   function clear() {
     if (!gesture) return;
     const old = gesture;
     gesture = null;
     clearTimeout(old.hold);
+    if (old.frame) win.cancelAnimationFrame(old.frame);
     old.mark?.removeAttribute('data-drop-state');
     old.source.removeAttribute('data-dragging');
     old.ghost?.remove();
@@ -60,15 +62,25 @@ export function bindTableDrag(surface, { sources, read, locate, drop, inspect, p
         gesture.ghost = doc.createElement('div');
         gesture.ghost.className = 'table-drag-ghost';
         gesture.ghost.setAttribute('aria-hidden', 'true');
+        gesture.ghost.hidden = true;
         preview(payload, gesture.ghost, source);
         doc.body.append(gesture.ghost);
       }
-      const target = locate(payload, doc.elementFromPoint(event.clientX, event.clientY));
-      if (gesture.mark !== target?.element) gesture.mark?.removeAttribute('data-drop-state');
-      gesture.mark = target?.element;
-      if (target) target.element.dataset.dropState = target.state;
-      gesture.ghost.dataset.valid = String(Boolean(target && target.state !== 'blocked'));
-      gesture.ghost.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
+      const current = gesture;
+      current.point = { x: event.clientX, y: event.clientY };
+      if (!current.frame) current.frame = win.requestAnimationFrame(() => {
+        current.frame = 0;
+        if (gesture !== current) return;
+        if (!surface.isConnected) return cancel();
+        const { x, y } = current.point;
+        const target = locate(payload, doc.elementFromPoint(x, y));
+        if (current.mark !== target?.element) current.mark?.removeAttribute('data-drop-state');
+        current.mark = target?.element;
+        if (target && target.element.dataset.dropState !== target.state) target.element.dataset.dropState = target.state;
+        current.ghost.dataset.valid = String(Boolean(target && target.state !== 'blocked'));
+        current.ghost.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+        current.ghost.hidden = false;
+      });
     }, { ...options, passive: false });
 
     doc.addEventListener('pointerup', event => {

@@ -11,3 +11,145 @@
   margin-block: 12dvh;
   padding: 1.25rem;
 }
+
+/* Keep the field dominant and use one compact strip per set of decisions. */
+.strategy-preview { color-scheme: dark; }
+.strategy-preview .strategy-header {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  gap: 6px;
+  padding-inline: 4px;
+}
+.strategy-preview .strategy-header h1 {
+  margin-inline-end: auto;
+  font-size: clamp(16px, 2.4vw, 26px);
+  line-height: 1.15;
+}
+.strategy-preview [data-strategy-rotate-hint] { color: #ebd7ad; font-size: 11px; text-align: right; }
+.strategy-preview .strategy-display,
+.strategy-preview .strategy-header summary {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 36px;
+  border: 1px solid #c9a7708c;
+  border-radius: 5px;
+  background: #182a25;
+  color: #ffe1a7;
+  cursor: pointer;
+  font: 600 19px/1 system-ui, sans-serif;
+}
+.strategy-preview .main .tcg-match .duel-field {
+  border: 1px solid #b294655e;
+  border-radius: 10px;
+  background-color: #233831;
+}
+.strategy-preview .main .tcg-match .unit-row { width: min(88%, 800px); }
+.strategy-preview .tcg-match .duel-field .empty-slot {
+  border-color: #c0c5aa54;
+  box-shadow: none;
+}
+.strategy-preview .tcg-match .empty-slot::before { opacity: .55; }
+.strategy-preview .tcg-match .duel-field :is(.duel-top, .duel-bottom) {
+  min-height: 30px;
+  padding-block: 2px 6px;
+  border-radius: 5px;
+}
+.strategy-preview .tcg-match .duel-field .tcg-unit:has(canvas) .tcg-unit-avatar {
+  background: none;
+}
+.strategy-preview .tcg-unit-avatar canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+  transform: scale(1.28);
+  transform-origin: 50% 62%;
+}
+.strategy-preview .tcg-match .duel-mid { width: min(100%, 630px); min-width: 0; justify-self: center; }
+.strategy-preview .tcg-match .stack-strip { border-color: #9a90668a; background: #152621e8; padding-block: 3px; }
+.strategy-preview .main .tcg-match .hand-row {
+  align-items: end;
+  justify-content: safe center;
+  padding-bottom: 3px;
+}
+.strategy-preview .main .tcg-match .hand-card { flex-basis: clamp(60px, 10vw, 118px); }
+.strategy-preview .main .tcg-match .tcg-hand-dock { background: #12221eea; border-radius: 7px; box-shadow: none; }
+.strategy-preview .main .tcg-match .tcg-hand-dock .playing-card { height: clamp(74px, 19dvh, 142px); }
+.strategy-preview .main .tcg-match .tcg-actions {
+  min-width: 0;
+  max-width: min(32vw, 360px);
+}
+.strategy-preview .main .tcg-match .tcg-actions > .button { min-height: 42px; }
+.strategy-preview .tcg-match .playing-card:enabled:is(:focus-visible, [aria-pressed="true"]),
+.strategy-preview .tcg-match .playing-card:enabled:hover { border-color: #ffe3a6; }
+.strategy-preview .main .tcg-match[data-mulligan="true"] .tcg-hand-dock {
+  align-self: center;
+  width: min(98%, 700px);
+  justify-self: center;
+}
+.strategy-preview .main .tcg-match[data-mulligan="true"] .playing-card { height: clamp(86px, 27dvh, 175px); }
+
+.strategy-preview .main .chess-match .chess-bench,
+.strategy-preview .main .chess-match .chess-controls,
+.strategy-preview .chess-hud { background: #112522f2; border-color: #aa946258; box-shadow: none; }
+.strategy-preview .main .chess-match .chess-board-fit {
+  background: #142d27 url('../../../client/assets/original/scenes/chess_court.webp') center / cover;
+}
+.strategy-preview .main .chess-match .chess-formation { background-image: none; box-shadow: none; }
+.strategy-preview .main .chess-match .chess-formation .chess-cell .board-chibi { height: 204%; }
+.strategy-preview .main .chess-match .chess-grid { gap: 2px; }
+.strategy-preview .main .chess-match .shop-unit {
+  border-color: var(--unit-color, #8f7e5a);
+  padding: 0;
+  text-align: start;
+}
+.strategy-preview .main .chess-match .shop-unit:enabled:is(:hover, :focus-visible) {
+  outline: 1px solid #ffe4af;
+  outline-offset: -2px;
+  filter: brightness(1.13);
+}
+.strategy-preview .chess-match .shop-unit .shop-art { min-height: 0; }
+.strategy-preview .chess-match .shop-unit .card-copy { min-width: 0; gap: 1px; }
+.strategy-preview .chess-match .shop-unit .card-copy b { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.strategy-preview .chess-match .shop-unit .card-copy small { color: var(--unit-color, #ead9af); }
+
+.strategy-preview .table-drag-ghost { will-change: transform; user-select: none; }
+.strategy-preview .table-drag-ghost[hidden] { display: none; }
+.strategy-preview .table-drag-ghost canvas { width: 64px; height: 60px; object-fit: contain; image-rendering: pixelated; }
+.strategy-preview .chess-match [data-chess-item] { touch-action: none; }
+.strategy-preview .match-layout :is([data-dragging]) { cursor: grabbing; }
+
+@media (orientation: landscape) and (max-height: 550px) {
+  .strategy-preview .strategy-header { min-height: 34px; }
+  .strategy-preview .main .tcg-match .tcg-hand-dock { gap: 2px 6px; }
+  .strategy-preview .main .tcg-match .hand-heading { display: none; }
+  .strategy-preview .main .tcg-match .tcg-hand-dock .playing-card { height: clamp(63px, 21dvh, 100px); }
+  .strategy-preview .main .chess-match[data-chess-phase="prep"] {
+    grid-template-columns: minmax(0, 1fr) minmax(210px, 32%);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .strategy-preview .main .chess-match[data-chess-phase="prep"] .chess-controls {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: "heading" "shop" "actions";
+    align-self: stretch;
+    padding: 5px;
+  }
+  .strategy-preview .main .chess-match .shop-row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .strategy-preview .main .chess-match .shop-unit { grid-column: span 2; min-height: 0; height: 100%; }
+  .strategy-preview .main .chess-match .shop-unit:nth-child(n+4) { grid-column: span 3; }
+  .strategy-preview .main .chess-match .chess-shop-actions .button { min-height: 33px; }
+  .strategy-preview .main .chess-match .chess-shop-actions [data-chess-fight] { min-height: 42px; }
+  .strategy-preview .main .chess-match .notice { position: absolute; bottom: 4px; left: 9px; z-index: 3; }
+  .strategy-preview .chess-match .bench-heading { font-size: 11px; }
+}
+@media (orientation: portrait) and (max-width: 620px) {
+  .strategy-preview .main .tcg-match .tcg-actions { max-width: none; }
+  .strategy-preview .main .tcg-match .unit-row { width: 100%; }
+}

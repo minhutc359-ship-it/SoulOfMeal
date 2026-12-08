@@ -47,7 +47,6 @@ export function defenseView(host: HTMLElement, seed: number, enabled: () => bool
   void loadSprites(['mushroom', 'pepper']).then(loaded => {
     if (!signal.aborted) sprites = loaded;
   }).catch(() => {});
-  let fxTick = 0;
   const at = (lane: number, x: number) => ({ x: x / COLUMNS * canvas.width, y: (lane + .56) / LANES * canvas.height });
   const cells: HTMLButtonElement[] = [];
   const art = new Map<string, HTMLImageElement>();
@@ -118,9 +117,10 @@ export function defenseView(host: HTMLElement, seed: number, enabled: () => bool
   return {
     hz: 30,
     advance: (ticks: number) => defense.advance(ticks),
-    render() {
+    pendingEffects: () => Boolean(fx?.pending),
+    render(seconds: number) {
       const state = defense.snapshot();
-      if (lastTick === state.tick && enabled()) return;
+      if (lastTick === state.tick && !fx?.pending) return;
       lastTick = state.tick;
       get('defense-gate').textContent = `Cổng ${state.gate}/5`;
       get('defense-broth').textContent = `Nước dùng ${state.broth}`;
@@ -159,8 +159,7 @@ export function defenseView(host: HTMLElement, seed: number, enabled: () => bool
       if (context) {
         context.clearRect(0, 0, canvas.width, canvas.height);
         context.imageSmoothingEnabled = false;
-        fx?.tick((state.tick - fxTick) / 30);
-        fxTick = state.tick;
+        fx?.tick(seconds);
         for (const event of defense.takeCues()) fx?.play(cues[event.kind], at(event.lane, event.x), {
           durationScale: .45, seconds: .35,
         });
@@ -171,7 +170,7 @@ export function defenseView(host: HTMLElement, seed: number, enabled: () => bool
         const sprite = sprites?.get(id);
         if (context && sprite) {
           const point = at(enemy.lane, Math.min(COLUMNS - .16, enemy.x));
-          drawSprite(context, sprite, 'walk', reduced ? 0 : state.tick, point.x, point.y + 19, -1, enemy.kind === 'boss' ? 58 : 42);
+          drawSprite(context, sprite, state.outcome ? 'idle' : 'walk', reduced ? 0 : state.tick, point.x, point.y + 19, -1, enemy.kind === 'boss' ? 58 : 42);
         } else {
           const image = document.createElement('img');
           image.alt = '';

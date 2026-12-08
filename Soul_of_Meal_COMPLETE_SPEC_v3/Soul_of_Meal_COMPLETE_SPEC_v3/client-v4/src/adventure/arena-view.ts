@@ -2,6 +2,7 @@ import type { Challenge } from './challenge-content.ts';
 import { arenaAppearance, drawSprite, imageAsset, loadSprites } from './art.ts';
 import { ENEMIES, FIELD, OBSTACLES, SPIRITS } from './content.ts';
 import type { Encounter, Point, SpiritId } from './content.ts';
+import { ENEMY_SHOT_SPEED, PROJECTILE_SPEED } from './combat.ts';
 import type { Combat, CombatEvent } from './combat.ts';
 import { createEffects } from './presentation.js';
 import { shieldArt, trails } from '../fx/art.ts';
@@ -55,6 +56,20 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
   const floaters: Floater[] = [];
   const hurt = new Map<string, number>();
   const down = new Map<string, number>();
+  const enemyCasts = new Map<string, number>();
+  const positions = new Map<string, Point>();
+  let endingTicks = 0;
+  const fallTicks = 15;
+  function position(id: string, point: Point, delta: number) {
+    const previous = positions.get(id);
+    const weight = 1 - Math.exp(-delta / 35);
+    const close = previous && Math.hypot(previous.x - point.x, previous.y - point.y) < 28;
+    const result = !reduced && close
+      ? { x: previous.x + (point.x - previous.x) * weight, y: previous.y + (point.y - previous.y) * weight }
+      : point;
+    positions.set(id, result);
+    return result;
+  }
 
   return {
     events(events: CombatEvent[], state: View) {
@@ -66,6 +81,13 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
             point: event.point, start: event.tick, tone: event.crit ? '#ffd081' : '#fff3d6' });
         }
         if (event.type === 'defeat') down.set(event.target, event.tick);
+        if (event.type === 'tell') enemyCasts.set(event.enemy, event.tell.resolves);
+        if (event.type === 'wave') {
+          hurt.clear();
+          down.clear();
+          enemyCasts.clear();
+          positions.clear();
+        }
         if (event.type === 'reaction') {
           floaters.push({ text: event.name, point: event.point, start: event.tick, tone: '#c4edbd' });
         }
@@ -86,39 +108,52 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, FIELD.w, FIELD.h);
       const active = state.party[state.slot]!;
-      if (!paused) fx.tick(state.tick, delta / 1000, state);
+      if (!paused && state.outcome) endingTicks += delta * .03;
+      const tick = state.tick + endingTicks;
+      const player = position(active.id, state.position, delta);
+      const casting = state.cast && tick < state.cast.ends;
+      if (!paused) fx.tick(tick, delta / 1000, state);
       fx.draw(ctx, 'back');
       const actors = [
-        { id: active.id, point: state.position, draw: () => {
-          const cast = state.cast;
-          const mode = cast?.action === 'dash' ? 'run'
+        { id: active.id, point: player, draw: () => {
+          if (active.hp <= 0 && tick - (down.get(active.id) ?? -100) >= fallTicks) return;
+          const cast = casting ? state.cast : null;
+          const mode = active.hp <= 0 ? 'defeat' : cast?.action === 'dash' ? 'run'
             : cast?.action === 'ultimate' ? 'ultimate_01'
             : cast?.action === 'skill1' || cast?.action === 'skill2' ? 'skill_01'
             : cast?.action === 'heavy' || cast?.action === 'parry' ? 'attack_b'
             : cast?.action === 'attack' ? (cast.ability?.fx === 'melee/sword-slash' ? 'attack_a' : 'attack_b')
-            : state.tick - (hurt.get(active.id) ?? -100) < 7 ? 'hit'
-            : state.movement.x || state.movement.y ? 'walk' : state.outcome === 'won' ? 'victory' : 'idle';
-          drawSprite(ctx, sprites.get(active.id)!, mode, reduced ? 0 : cast ? state.tick - cast.started : state.tick,
-            state.position.x, state.position.y, cast?.dir ?? (mode === 'walk' ? state.movement : state.aim), 62,
-            cast ? cast.ends - cast.started : undefined);
-          if (active.shield) ctx.drawImage(shield, state.position.x - 24, state.position.y - 49, 48, 48);
-          healthBar(ctx, state.position.x, state.position.y - 52, active.hp / (active.maxHp ?? SPIRITS[active.id].maxHp), 32, '#a6db83');
+            : tick - (hurt.get(active.id) ?? -100) < 7 ? 'hit'
+            : !state.outcome && (state.movement.x || state.movement.y) ? 'walk' : 'idle';
+          const age = mode === 'defeat' ? tick - (down.get(active.id) ?? tick)
+            : mode === 'hit' ? tick - (hurt.get(active.id) ?? tick) : cast ? tick - cast.started : tick;
+          drawSprite(ctx, sprites.get(active.id)!, mode, reduced ? 0 : age,
+            player.x, player.y, cast?.dir ?? (mode === 'walk' ? state.movement : state.aim), 62,
+            mode === 'defeat' ? fallTicks : cast ? cast.ends - cast.started : undefined);
+          if (active.shield && active.shield.until > tick) ctx.drawImage(shield, player.x - 24, player.y - 49, 48, 48);
+          if (active.hp > 0) healthBar(ctx, player.x, player.y - 52, active.hp / (active.maxHp ?? SPIRITS[active.id].maxHp), 32, '#a6db83');
         } },
-        ...state.enemies.filter(enemy => enemy.hp > 0 || state.tick - (down.get(enemy.id) ?? -100) < 14).map(enemy => ({
-          id: enemy.id, point: enemy.position, draw: () => {
+        ...state.enemies.filter(enemy => enemy.hp > 0 || tick - (down.get(enemy.id) ?? -100) < fallTicks).map(enemy => {
+          const point = position(enemy.id, enemy.position, delta);
+          return { id: enemy.id, point, draw: () => {
             const boss = enemy.kind === 'boss';
-            const hitAge = state.tick - (hurt.get(enemy.id) ?? -100);
-            const mode = enemy.hp <= 0 ? 'defeat' : enemy.tell ? 'attack_a' : hitAge < 6 ? 'hit' : 'walk';
-            drawSprite(ctx, sprites.get(boss ? look.bossSprite : look.mobs[enemy.kind === 'mushroom' ? 0 : 1])!, mode, reduced ? 0 :
-              enemy.hp <= 0 ? state.tick - (down.get(enemy.id) ?? state.tick) : enemy.tell
-                ? Math.max(0, 14 + state.tick - enemy.tell.resolves) : state.tick,
-              enemy.position.x, enemy.position.y, enemy.direction, boss ? 96 : 53, enemy.tell ? 14 : undefined);
-            const guarded = state.tick < (enemy.guardUntil ?? 0);
-            if (guarded) ctx.drawImage(shield, enemy.position.x - 40, enemy.position.y - 78, 80, 80);
-            if (enemy.hp > 0) healthBar(ctx, enemy.position.x, enemy.position.y - (boss ? 72 : 44),
+            const hitAge = tick - (hurt.get(enemy.id) ?? -100);
+            const contact = enemyCasts.get(enemy.id) ?? -100;
+            const recovering = !enemy.tell && tick >= contact && tick < contact + 6;
+            const action = enemy.tell || recovering;
+            const mode = enemy.hp <= 0 ? 'defeat' : action ? 'attack_a' : hitAge < 6 ? 'hit'
+              : state.outcome ? 'idle' : 'walk';
+            const age = mode === 'defeat' ? tick - (down.get(enemy.id) ?? tick) : mode === 'attack_a'
+              ? Math.max(0, 14 + tick - contact) : mode === 'hit' ? hitAge : tick;
+            drawSprite(ctx, sprites.get(boss ? look.bossSprite : look.mobs[enemy.kind === 'mushroom' ? 0 : 1])!,
+              mode, reduced ? 0 : age, point.x, point.y, enemy.direction, boss ? 96 : 53,
+              mode === 'defeat' ? fallTicks : mode === 'attack_a' ? 20 : undefined);
+            const guarded = tick < (enemy.guardUntil ?? 0);
+            if (guarded) ctx.drawImage(shield, point.x - 40, point.y - 78, 80, 80);
+            if (enemy.hp > 0) healthBar(ctx, point.x, point.y - (boss ? 72 : 44),
               enemy.hp / (enemy.maxHp ?? ENEMIES[enemy.kind].hp), boss ? 54 : 28, guarded ? '#f9e7a6' : '#ec846a');
-          },
-        })),
+          } };
+        }),
       ];
       for (const { x, y, w, h } of OBSTACLES) {
         const height = w * obstacle.height / obstacle.width;
@@ -128,25 +163,30 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
       actors.sort((a, b) => a.point.y - b.point.y || a.id.localeCompare(b.id));
       actors.forEach(actor => actor.draw());
 
+      let missileInFlight = false;
       for (const projectile of state.projectiles) {
-        const { x, y } = projectile.position;
+        const hostile = 'enemyAttack' in projectile;
+        const travel = endingTicks * (hostile ? ENEMY_SHOT_SPEED : PROJECTILE_SPEED);
+        if (travel >= projectile.remaining) continue;
+        missileInFlight = true;
+        const x = projectile.position.x + projectile.direction.x * travel;
+        const y = projectile.position.y + projectile.direction.y * travel;
         ctx.save();
         ctx.translate(x, y - 12);
         const orientation = uprightDirection(projectile.direction);
         ctx.rotate(orientation.angle);
         if (orientation.flip) ctx.scale(-1, 1);
         const caster = SPIRITS[projectile.source as SpiritId];
-        const art = projectileArt.get('enemyAttack' in projectile ? look.shotElement : caster?.element ?? 'light');
+        const art = projectileArt.get(hostile ? look.shotElement : caster?.element ?? 'light');
         if (art) ctx.drawImage(art, -19, -7, 25, 14);
         ctx.restore();
       }
       fx.draw(ctx, 'front');
-      for (const enemy of state.enemies) if (enemy.kind === 'boss' && enemy.tell && enemy.hp > 0) {
+      for (const enemy of state.enemies) if (!state.outcome && enemy.kind === 'boss' && enemy.tell && enemy.hp > 0) {
         warnBoss(ctx, enemy.position, enemy.tell.parryable);
       }
+      while (floaters[0] && tick - floaters[0].start > 25) floaters.shift();
       for (const item of floaters) {
-        const age = state.tick - item.start;
-        if (age > 25) continue;
         ctx.font = 'bold 11px system-ui';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
@@ -155,6 +195,9 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
         ctx.fillStyle = item.tone;
         ctx.fillText(item.text, item.point.x, item.point.y - 32);
       }
+      return fx.pending || Boolean(casting) || missileInFlight || floaters.length > 0
+        || [...down.values()].some(at => tick - at < fallTicks)
+        || [...enemyCasts.values()].some(at => at <= state.tick && tick < at + 6);
     },
     dispose() { fx.dispose(); },
   };

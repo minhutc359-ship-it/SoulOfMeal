@@ -1,4 +1,5 @@
 import { drawElementEffect } from './elementEffects.js';
+import { uprightDirection } from '../../../client-v4/src/fx/orientation.js';
 import { ELEMENT_ART } from './spriteAssets.js';
 
 const TAU = Math.PI * 2;
@@ -103,26 +104,30 @@ export function drawCombatAccent(context, renderer, {
   context.restore();
 }
 
-export function drawCombatTrail(context, renderer, { element, from, to, progress, size, arc = 0 }) {
+export function drawCombatTrail(context, renderer, { element, from, to, progress, size, arc = 0, assetOnly = false }) {
   const t = unit(progress);
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const arcOffset = p => Math.sin(Math.PI * p) * arc;
-  const color = (ELEMENT_ART[element] ?? ELEMENT_ART.light).color;
-  context.save();
-  context.strokeStyle = color;
-  context.lineCap = 'round';
-  context.lineWidth = Math.max(1.5, size * .041);
-  context.globalAlpha = .32 + .28 * Math.sin(Math.PI * t);
-  context.beginPath();
-  for (let index = 0; index <= 4; index++) {
-    const point = Math.max(0, t - (4 - index) * .055);
-    context.lineTo(from.x + dx * point, from.y + dy * point - arcOffset(point));
+  if (!assetOnly) {
+    const color = (ELEMENT_ART[element] ?? ELEMENT_ART.light).color;
+    context.save();
+    context.strokeStyle = color;
+    context.lineCap = 'round';
+    context.lineWidth = Math.max(1.5, size * .041);
+    context.globalAlpha = .32 + .28 * Math.sin(Math.PI * t);
+    context.beginPath();
+    for (let index = 0; index <= 4; index++) {
+      const point = Math.max(0, t - (4 - index) * .055);
+      context.lineTo(from.x + dx * point, from.y + dy * point - arcOffset(point));
+    }
+    context.stroke();
+    context.restore();
   }
-  context.stroke();
-  context.restore();
+  const heading = { x: dx, y: dy - Math.PI * arc * Math.cos(Math.PI * t) };
+  const view = assetOnly ? uprightDirection(heading) : { angle: Math.atan2(heading.y, dx) };
   drawElementEffect(context, renderer, element, 'trail', {
     x: from.x + dx * t, y: from.y + dy * t - arcOffset(t),
-    angle: Math.atan2(dy - Math.PI * arc * Math.cos(Math.PI * t), dx), size, opacity: .92,
+    angle: view.angle, flipX: view.flip, size, opacity: .92,
   });
 }

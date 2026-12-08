@@ -1,3 +1,4 @@
+import { ResultPause } from '../../../client/src/render/resultPause.js';
 import { FixedClock } from '../core/clock.ts';
 import type { JsonObject } from '../core/contracts.ts';
 import type { SaveStore } from '../core/save.ts';
@@ -8,7 +9,8 @@ import type { ArcadeMode } from './rewards.ts';
 interface Game {
   hz: number;
   advance(ticks: number): void;
-  render(): void;
+  render(seconds: number): void;
+  pendingEffects?(): boolean;
   result(): { title: string; value: JsonObject } | null;
   clearInput?(): void;
 }
@@ -111,17 +113,25 @@ export function mountRun(host: HTMLElement, saves: SaveStore, mode: ArcadeMode, 
       get('arcade-play').hidden = false;
       get('arcade-cabinet').querySelector<HTMLElement>('canvas, .defense-tile')?.focus();
       get('arcade-status').textContent = practice ? 'Luyện tập' : 'Lượt có thưởng';
+      const ending = new ResultPause();
       let last = performance.now();
       const loop = (now: number) => {
         const elapsed = now - last;
         last = now;
-        if (!paused) clock.advance(elapsed, ticks => session.advance(ticks));
-        session.render();
+        if (!paused && !finished) clock.advance(elapsed, ticks => session.advance(ticks));
         const result = session.result();
-        if (!result) { frame = requestAnimationFrame(loop); return; }
-        finished = true;
-        session.clearInput?.();
-        pause.disabled = true;
+        if (result && !finished) {
+          finished = true;
+          session.clearInput?.();
+          back.disabled = pause.disabled = true;
+        }
+        const visualDelta = document.hidden || paused ? 0 : elapsed;
+        session.render(visualDelta / 1000);
+        if (!result || !ending.ready(visualDelta, session.pendingEffects?.() ?? false)) {
+          frame = requestAnimationFrame(loop);
+          return;
+        }
+        back.disabled = false;
         get('arcade-result').hidden = false;
         get('arcade-result-title').textContent = result.title;
         if (practice) get('arcade-receipt').textContent = 'Đã hoàn thành lượt luyện tập.';

@@ -70,12 +70,15 @@ test('assisted fishing catches and stores a fish using standard controls', async
   const reel = page.getByRole('button', { name: 'Giữ để kéo dây' });
   await reel.focus();
   await page.keyboard.down('Space');
-  await expect(page.getByText(/^Đã câu được/)).toBeVisible();
+  await page.waitForFunction(() => {
+    const activity = document.querySelector('.fishing-activity[data-phase="done"]');
+    const canvas = activity?.querySelector('.scene-fx');
+    return canvas?.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+      .data.some((value, i) => i % 4 === 3 && value > 85);
+  });
   await page.keyboard.up('Space');
-  const catchFx = page.locator('.fishing-activity .scene-fx');
-  await expect.poll(() => catchFx.evaluate(canvas => (
-    canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value, i) => i % 4 === 3 && value > 85)
-  )), { intervals: [25, 50, 100] }).toBe(true);
+  await expect(page.getByRole('button', { name: 'Cất cá vào túi' })).toBeHidden();
+  await expect(page.getByText(/^Đã câu được/)).toBeVisible();
   await page.screenshot({ path: info.outputPath('fishing.png'), fullPage: true });
   await page.getByRole('button', { name: 'Cất cá vào túi' }).click();
   await expect(page.getByText('Đã câu 1', { exact: true })).toBeVisible();
