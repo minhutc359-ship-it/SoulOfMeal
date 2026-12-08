@@ -136,7 +136,7 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
         ctx.rotate(orientation.angle);
         if (orientation.flip) ctx.scale(-1, 1);
         const caster = SPIRITS[projectile.source as SpiritId];
-        const art = projectileArt.get(caster?.element ?? 'light');
+        const art = projectileArt.get('enemyAttack' in projectile ? look.shotElement : caster?.element ?? 'light');
         if (art) ctx.drawImage(art, -19, -7, 25, 14);
         ctx.restore();
       }

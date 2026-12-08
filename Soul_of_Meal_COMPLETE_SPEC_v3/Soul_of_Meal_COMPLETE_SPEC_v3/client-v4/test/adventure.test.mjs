@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { Combat, covered, direction, moveInside, replayCombat, routedDirection } from '../src/adventure/combat.ts';
 import { ADVENTURE_RULES, SPIRITS } from '../src/adventure/content.ts';
 import { advanceForestTrail, advanceQuest, adventureRewards, cookMemory, forestTrailProgress, FOREST_REWARD, HERB, MEAL, stage, storyAdvance, storyStep, storyRewardId, storyProgress, solveStory } from '../src/adventure/progress.ts';
+import { CAMPAIGN_RULES } from '../src/adventure/formations.ts';
 import { CHAPTERS, STORY_REGIONS, STORY_RULES } from '../src/adventure/story-content.ts';
 import { SAVE_KEY, SaveStore } from '../src/core/save.ts';
 import { effects } from '../src/fx/catalog.generated.js';
@@ -202,12 +203,12 @@ test('Adventure advances from Chapter I to VII only through puzzle, battle and r
     assert.equal(await solveStory(saves, region, chapter.order), true);
     assert.equal(storyStep(read(), region), 'battle');
 
-    const begin = id => service.begin({ id, modeId: region, seed: 24, rulesVersion: STORY_RULES, rewardTableId: storyRewardId(region) });
+    const begin = id => service.begin({ id, modeId: region, seed: 24, rulesVersion: CAMPAIGN_RULES, rewardTableId: storyRewardId(region) });
     const lose = `${region}-loss`;
     await begin(lose);
-    assert.deepEqual((await service.finishAndGrant(lose, STORY_RULES, { result: 'lost' })).lines, []);
+    assert.deepEqual((await service.finishAndGrant(lose, CAMPAIGN_RULES, { result: 'lost' })).lines, []);
     assert.equal(storyStep(read(), region), 'battle');
-    const { match, events } = play(24, region, STORY_RULES);
+    const { match, events } = play(24, region, CAMPAIGN_RULES);
     const log = match.replay();
     assert.equal(match.snapshot().outcome, 'won', region);
     assert.deepEqual(events.filter(event => event.type === 'phase').map(event => event.phase), [2, 3], region);
@@ -216,13 +217,13 @@ test('Adventure advances from Chapter I to VII only through puzzle, battle and r
     await begin(region);
     if (index === 0) {
       rejectWrite = true;
-      await assert.rejects(() => service.finishAndGrant(region, STORY_RULES, result), /Storage full/);
+      await assert.rejects(() => service.finishAndGrant(region, CAMPAIGN_RULES, result), /Storage full/);
       assert.equal(storyStep(read(), region), 'battle');
       assert.equal(read().profile.gold, previousGold);
       rejectWrite = false;
     }
-    const first = await service.finishAndGrant(region, STORY_RULES, result);
-    assert.deepEqual(await service.finishAndGrant(region, STORY_RULES, result), first);
+    const first = await service.finishAndGrant(region, CAMPAIGN_RULES, result);
+    assert.deepEqual(await service.finishAndGrant(region, CAMPAIGN_RULES, result), first);
     assert.equal(storyStep(read(), region), 'report');
     assert.equal(read().profile.gold, previousGold + 60 + index * 10);
     previousGold = read().profile.gold;
@@ -232,6 +233,49 @@ test('Adventure advances from Chapter I to VII only through puzzle, battle and r
   assert.equal(read().quest.v4TwilightChoice, 'help');
   assert.equal(storyProgress(read()).completed, STORY_REGIONS.length);
   assert.throws(() => new Combat(24, 'ruins', party, {}, ADVENTURE_RULES), /Invalid encounter rules/);
+});
+
+test('all seven maps build from two packs to an escorted boss and keep old replay hashes', () => {
+  const regions = ['forest', ...STORY_REGIONS];
+  const totals = [10, 13, 13, 14, 16, 16, 18];
+  const legacyHashes = ['d85411c3', 'c7e3432d', 'cb5ee1f5', 'd9ba5f0c', 'c247399d', '0f7731c3', '93da8eb0'];
+  for (const [i, region] of regions.entries()) {
+    const legacy = play(24, region, i === 0 ? ADVENTURE_RULES : STORY_RULES).match;
+    assert.equal(legacy.replay().hash, legacyHashes[i], region);
+    const { match, events } = play(24, region, CAMPAIGN_RULES);
+    const current = match.snapshot();
+    assert.equal(current.outcome, 'won', region);
+    assert.equal(current.defeated, totals[i], region);
+    assert.deepEqual(events.filter(event => event.type === 'wave').map(event => event.wave), [1, 2, 3], region);
+    assert.equal(current.enemies.filter(enemy => enemy.kind === 'boss').length, 1, region);
+    assert.ok(current.enemies.length > 1 && current.damageTaken > legacy.snapshot().damageTaken, region);
+    assert.ok(events.some(event => event.type === 'projectile' && event.hostile), region);
+    assert.deepEqual(replayCombat(match.replay()).snapshot(), current);
+  }
+});
+
+test('an enemy bolt travels after the windup, and stepping aside lets it miss', () => {
+  function ready() {
+    const run = new Combat(24, 'forest', ['chr_bunbo_holinh']);
+    for (let i = 0; i < 300; i++) {
+      run.advance(1);
+      const fire = run.drainEvents().find(event => event.type === 'projectile' && event.hostile);
+      if (fire) return { run, fire };
+    }
+    assert.fail('No ranged enemy fired');
+  }
+
+  const stay = ready();
+  const first = stay.run.snapshot().projectiles.find(projectile => projectile.id === stay.fire.id);
+  assert.ok(first && first.remaining > 100);
+  stay.run.advance(35);
+  const hit = stay.run.drainEvents().find(event => event.type === 'hit' && event.id === stay.fire.id);
+  assert.ok(hit && hit.tick > stay.fire.tick);
+
+  const evade = ready();
+  evade.run.dispatch({ type: 'move', direction: { x: 0, y: -1 } });
+  evade.run.advance(35);
+  assert.ok(!evade.run.drainEvents().some(event => event.type === 'hit' && event.id === evade.fire.id));
 });
 
 test('each story clue gives the visible puzzle actions in the order the game accepts', () => {

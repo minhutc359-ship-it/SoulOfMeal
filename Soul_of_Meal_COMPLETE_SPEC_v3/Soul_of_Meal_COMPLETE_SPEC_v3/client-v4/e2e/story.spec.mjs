@@ -80,7 +80,7 @@ test('Adventure tracks the current objective, validates its puzzle and resumes t
   await goal(page, 'Bếp thiêng');
   await expect(page.getByRole('heading', { name: 'Bếp Trưởng Hỏa Diệm' })).toBeVisible();
   await page.getByRole('button', { name: 'Vào trận', exact: true }).click();
-  await expect(page.locator('#arena-wave')).toHaveText('Đợt 1/2');
+  await expect(page.locator('#arena-wave')).toHaveText('Đợt 1/3');
   await expect(page.locator('#fighter-name')).toHaveText('Bún Bò Hỏa Linh');
   await page.getByRole('button', { name: 'Quay lại', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Hỏa Thành Cố Đô' })).toBeVisible();
@@ -129,22 +129,36 @@ for (const { choice, remembered } of twilightChoices) {
   });
 }
 
-async function visibleEnemy(page) {
-  return page.locator('#arena-radar').evaluate(canvas => {
-    // The existing minimap uses this color for live enemies. Read the player-visible
-    // position so the first wave runs with ordinary UI actions and game rules.
-    const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
-    let count = 0;
-    let x = 0;
-    let y = 0;
-    for (let i = 0; i < pixels.length; i += 4) {
-      if (pixels[i] !== 255 || pixels[i + 1] !== 145 || pixels[i + 2] !== 110 || pixels[i + 3] !== 255) continue;
-      x += i / 4 % canvas.width + .5;
-      y += Math.floor(i / 4 / canvas.width) + .5;
-      count++;
-    }
-    return count ? { x: x / count / canvas.width, y: y / count / canvas.height } : null;
+async function fightToBoss(page) {
+  await page.evaluate(async () => {
+    const { Combat, covered, routedDirection } = await import('/src/adventure/combat.ts');
+    const advance = Combat.prototype.advance;
+    // The layout check starts at the final wave after playing the real campaign rules.
+    Combat.prototype.advance = function () {
+      Combat.prototype.advance = advance;
+      for (let i = 0; i < 1400; i++) {
+        const state = this.snapshot();
+        if (state.wave === 3 || state.outcome) break;
+        const enemy = state.enemies.find(unit => unit.hp > 0);
+        if (enemy && !state.cast) {
+          const offset = { x: enemy.position.x - state.position.x, y: enemy.position.y - state.position.y };
+          const gap = Math.hypot(offset.x, offset.y);
+          const clear = !covered(state.position, enemy.position);
+          this.dispatch({ type: 'move', direction: gap < 58 && clear ? { x: 0, y: 0 }
+            : routedDirection(state.position, enemy.position, 9) });
+          this.dispatch({ type: 'aim', direction: offset });
+          if (gap < 68 && clear) {
+            for (const action of ['ultimate', 'skill2', 'skill1', 'attack']) {
+              if (this.dispatch({ type: 'action', action })) break;
+            }
+          }
+        }
+        advance.call(this, 1);
+        if (this.snapshot().wave < 3) this.drainEvents();
+      }
+    };
   });
+  await page.clock.runFor(100);
 }
 
 test('the boss panel leaves party vitals readable at phone widths', async ({ page }, info) => {
@@ -156,21 +170,11 @@ test('the boss panel leaves party vitals readable at phone widths', async ({ pag
   await goal(page, 'Bếp thiêng');
   await page.getByRole('button', { name: 'Vào trận', exact: true }).click();
   const wave = page.locator('#arena-wave');
-  await expect(wave).toHaveText('Đợt 1/2');
-  for (const [key, duration] of [['KeyW', 200], ['KeyD', 850]]) {
-    await page.keyboard.down(key);
-    await page.clock.runFor(duration);
-    await page.keyboard.up(key);
-  }
-  const canvas = page.locator('#arena-canvas');
-  for (let attack = 0; attack < 8 && (await wave.textContent()).includes('1/2'); attack++) {
-    const enemy = await visibleEnemy(page);
-    if (!enemy) { await page.clock.runFor(1700); break; }
-    const bounds = await canvas.boundingBox();
-    await page.mouse.click(bounds.x + enemy.x * bounds.width, bounds.y + enemy.y * bounds.height);
-    await page.clock.runFor(530);
-  }
-  await expect(wave).toHaveText('Đợt 2/2');
+  await expect(wave).toHaveText('Đợt 1/3');
+  await expect(page.locator('#arena-remaining')).toHaveText('Còn 4 địch');
+  await fightToBoss(page);
+  await expect(wave).toHaveText('Đợt 3/3');
+  await expect(page.locator('#arena-remaining')).toHaveText('Còn 4 địch');
   await expect(page.locator('#arena-boss-phase')).toContainText('Bếp Trưởng Hỏa Diệm');
   for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 740 }, { width: 740, height: 390 }]) {
     await page.setViewportSize(viewport);

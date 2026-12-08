@@ -2,7 +2,7 @@ import { SpiritRig, portraitRigDefinition, portraitSoles } from '../../../client
 import { actorArt, ROSTER } from '../collection/data.ts';
 import { CHALLENGE_BOSSES } from './challenge-content.ts';
 import type { Challenge } from './challenge-content.ts';
-import type { Encounter, Point, SpiritId } from './content.ts';
+import type { Element, Encounter, Point, SpiritId } from './content.ts';
 import { CHAPTERS, isStoryRegion } from './story-content.ts';
 import bunboUrl from '../../../client/assets/original/atlases/chr_bunbo_holinh.webp';
 import bunbo from '../../../client/assets/original/atlases/chr_bunbo_holinh.json';
@@ -126,11 +126,12 @@ const encounterMobs = {
 export function arenaAppearance(encounter: Encounter, challenge?: Challenge) {
   if (isStoryRegion(encounter)) {
     const chapter = CHAPTERS[encounter];
-    return { art: storyArt(chapter.scene), tint: false, bossSprite: chapter.boss.art, mobs: encounterMobs[encounter] };
+    const shotElement: Element = encounter === 'snow' ? 'shadow' : encounter === 'ruins' ? 'wood' : 'fire';
+    return { art: storyArt(chapter.scene), tint: false, bossSprite: chapter.boss.art, mobs: encounterMobs[encounter], shotElement };
   }
   const kit = challenge ? CHALLENGE_BOSSES[challenge.boss] : undefined;
   return { art: encounter === 'forest' || kit?.arena === 'forest' ? forestUrl : arenaUrl,
-    tint: false, bossSprite: kit?.sprite ?? 'mushroom', mobs: ['mushroom', 'pepper'] as const };
+    tint: false, bossSprite: kit?.sprite ?? 'mushroom', mobs: ['mushroom', 'pepper'] as const, shotElement: 'fire' as const };
 }
 
 export const elementIcons = { fire: fireIcon, water: waterIcon, wood: woodIcon, light: lightIcon, shadow: shadowIcon };

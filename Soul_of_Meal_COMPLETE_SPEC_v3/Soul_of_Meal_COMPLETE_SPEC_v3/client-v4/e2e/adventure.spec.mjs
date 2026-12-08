@@ -28,7 +28,8 @@ test('village introduction unlocks the forest and a real fight', async ({ page }
   await page.getByRole('button', { name: 'Ghi nhớ' }).click();
   await interact(page, 'Bãi nấm');
   await page.getByRole('button', { name: 'Vào trận' }).click();
-  await expect(page.locator('#arena-wave')).toHaveText('Đợt 1/2');
+  await expect(page.locator('#arena-wave')).toHaveText('Đợt 1/3');
+  await expect(page.locator('#arena-remaining')).toHaveText('Còn 3 địch');
   await expect(page.locator('#fighter-name')).toHaveText('Bún Bò Hỏa Linh');
   if (info.project.name === 'mobile-chromium') await page.locator('[data-action="skill1"]').tap();
   else await page.keyboard.press('KeyQ');

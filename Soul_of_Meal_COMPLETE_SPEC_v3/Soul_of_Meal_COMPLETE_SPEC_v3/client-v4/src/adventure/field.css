@@ -142,6 +142,7 @@
   font-size: .78rem;
   white-space: nowrap;
 }
+#arena-remaining { display: block; margin-top: .15rem; color: #e4d3b8; font-size: .68rem; }
 #arena-wave { color: #ffdda3; margin-right: .6rem; }
 #arena-boss { min-width: 10rem; text-align: center; }
 #arena-boss .meter { margin-top: 5px; }

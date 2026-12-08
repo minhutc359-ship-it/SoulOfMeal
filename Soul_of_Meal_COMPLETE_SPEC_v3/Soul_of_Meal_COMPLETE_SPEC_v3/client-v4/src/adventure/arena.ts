@@ -16,7 +16,8 @@ import type { Action, Encounter, Point, SpiritId } from './content.ts';
 import { canvasPoint, movementControls, PAD } from './input.ts';
 import { adventureRewards, FOREST_REWARD, getSave, stage as questStage, storyRewardId, storyStep, TRIAL_REWARD } from './progress.ts';
 
-import { CHAPTERS, isStoryRegion, STORY_RULES } from './story-content.ts';
+import { CAMPAIGN_RULES, isCampaignRegion } from './formations.ts';
+import { CHAPTERS, isStoryRegion } from './story-content.ts';
 import { mountReplay } from './replay-view.ts';
 
 const KEY_ACTIONS: Record<string, Action> = {
@@ -61,7 +62,8 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
   const chapter = region ? CHAPTERS[region] : undefined;
   const rewards = isBossChallenge ? bossRewards(saves) : adventureRewards(saves);
   const rewardTableId = isBossChallenge ? BOSS_REWARD : region ? storyRewardId(region) : encounter === 'forest' ? FOREST_REWARD : TRIAL_REWARD;
-  const rulesVersion = isBossChallenge ? CHALLENGE_RULES : region ? STORY_RULES : ADVENTURE_RULES;
+  const campaign = isCampaignRegion(encounter);
+  const rulesVersion = isBossChallenge ? CHALLENGE_RULES : campaign ? CAMPAIGN_RULES : ADVENTURE_RULES;
   const heading = chapter?.boss.name ?? (isBossChallenge ? 'Thử thách Boss' : encounter === 'forest' ? 'Rừng Nguyên Liệu' : 'Võ đường Hỏa Linh');
   const reduced = save.settings.reducedMotion === true || matchMedia('(prefers-reduced-motion: reduce)').matches;
   let challenge: ReturnType<ReturnType<typeof challengeLobby>['read']> | undefined;
@@ -97,7 +99,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
           <canvas id="arena-radar" width="96" height="54" aria-hidden="true"></canvas>
         </div>
         <div class="arena-objective">
-          <div class="arena-round"><strong id="arena-wave"></strong><span id="arena-time"></span></div>
+          <div class="arena-round"><strong id="arena-wave"></strong><span id="arena-time"></span><small id="arena-remaining" aria-live="polite" ${campaign ? '' : 'hidden'}></small></div>
           <div id="arena-boss" hidden>
             <strong id="arena-boss-phase"></strong><span class="meter"><i></i></span>
             <span id="arena-boss-tip" hidden></span>
@@ -334,6 +336,12 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     const maxHp = fighter.maxHp ?? spirit.maxHp;
     get('arena-wave').textContent = challenge ? CHALLENGE_LEVELS[challenge.choice.difficulty].name
       : `Đợt ${state.wave}/${state.totalWaves}`;
+    if (campaign) {
+      const remaining = state.enemies.filter(enemy => enemy.hp > 0).length;
+      const label = remaining ? `Còn ${remaining} địch` : 'Đã dọn đợt';
+      const readout = get('arena-remaining');
+      if (readout.textContent !== label) readout.textContent = label;
+    }
     const seconds = Math.ceil(((battle?.timeLimit ?? 0) - state.tick) / 30);
     get('arena-time').textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
     if (lastSpirit !== fighter.id) {
@@ -533,6 +541,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
             const spirit = SPIRITS[snapshot.party[snapshot.slot]!.id];
             audio?.play(skillCue(spirit.element, snapshot.cast.action), snapshot.cast.action === 'attack' ? 1.16 : 1);
           }
+          if (event.type === 'projectile' && event.hostile) audio?.play(skillCue(look.shotElement, 'skill1'), .86);
           if (event.type === 'hit' && event.amount > 0) audio?.play('impact');
           if (event.type === 'defense' && event.action === 'parry') audio?.play('guard');
         }
