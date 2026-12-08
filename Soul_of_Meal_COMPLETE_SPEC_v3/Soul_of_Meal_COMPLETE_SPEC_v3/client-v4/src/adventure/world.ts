@@ -468,6 +468,19 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     return false;
   });
   const spots = get('world-spots');
+  function routeToLandmark(node: Landmark) {
+    if (node.actor) {
+      const side = position.x <= node.x ? -1 : 1;
+      for (const offset of [side * 14, -side * 14]) {
+        const spot = { x: node.x + offset, y: node.y + 7 };
+        if (!walk.walkable(spot)) continue;
+        const path = walk.route(position, spot);
+        const last = path.at(-1);
+        if (last && gap(last, spot) < 1) return path;
+      }
+    }
+    return walk.route(position, node);
+  }
   for (const node of scene.nodes) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -477,7 +490,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
     button.addEventListener('click', () => {
       if (!ready || busy) return;
       atlas.close();
-      route = walk.route(position, node);
+      route = routeToLandmark(node);
     }, { signal });
     spots.append(button);
   }
@@ -485,7 +498,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   go.addEventListener('click', () => {
     if (!ready || hasModal()) return;
     const destination = visibleNodes.find(node => node.id === target);
-    if (destination) { route = walk.route(position, destination); canvas.focus(); }
+    if (destination) { route = routeToLandmark(destination); canvas.focus(); }
   }, { signal });
   get('world-map').addEventListener('click', () => {
     clear();
@@ -656,7 +669,8 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
             paint.beginPath();
             mask.points.forEach(([x, y], index) => index ? paint.lineTo(x!, y!) : paint.moveTo(x!, y!));
             paint.closePath();
-            if (visibleActors.some(actor => actor.y < mask.depth && paint.isPointInPath(actor.x, actor.y - 20))) {
+            if (visibleActors.some(actor => actor.y < mask.depth &&
+              paint.isPointInPath(actor.x * resolution, (actor.y - 20) * resolution))) {
               paint.globalAlpha = .52;
             }
             paint.clip();
