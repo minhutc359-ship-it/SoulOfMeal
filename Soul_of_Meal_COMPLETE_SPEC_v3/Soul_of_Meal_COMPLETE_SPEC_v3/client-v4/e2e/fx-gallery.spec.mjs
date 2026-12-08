@@ -1,12 +1,21 @@
 import { expect, test } from '@playwright/test';
-import { leaveOpening } from './world-steps.mjs';
 
 test('the player can find and play a repo animation in the full catalog', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
-  await leaveOpening(page);
+  await page.evaluate(async () => {
+    const { browserSaveStore } = await import('/src/core/save.ts');
+    const store = browserSaveStore();
+    await store.open('new');
+    await store.transact(save => {
+      save.quest.v4OpeningSeen = true;
+      return { changed: true, value: null };
+    });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Tiếp tục', exact: true }).click();
+  await expect(page.locator('#world-go')).toBeEnabled();
   await page.getByRole('button', { name: 'Menu', exact: true }).click();
   await page.getByRole('button', { name: 'Thư viện hiệu ứng' }).click();
   const gallery = page.getByRole('dialog', { name: 'Thư viện hiệu ứng' });
