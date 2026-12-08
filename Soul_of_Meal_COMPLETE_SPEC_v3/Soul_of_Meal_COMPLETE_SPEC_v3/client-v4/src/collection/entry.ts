@@ -1,7 +1,8 @@
 import { getSave } from '../adventure/progress.ts';
 import { drawSprite, loadSprite, storyBossArt } from '../adventure/art.ts';
 import type { Save, SaveStore } from '../core/save.ts';
-import { animateOverlay, fxOverlay } from '../fx/scene.js';
+import { cardCues } from '../fx/card-cues.js';
+import { combatAudio } from '../adventure/audio.ts';
 import banquet from '../../../client/assets/original/scenes/gacha_banquet.webp';
 import cardBack from '../../../client/assets/splash/card-back.webp';
 import { actorArt, ELEMENT_NAME, ROSTER, rosterById, spiritSplash, spiritSplashHd } from './data.ts';
@@ -171,10 +172,10 @@ export function mountCollection(host: HTMLElement, saves: SaveStore, initial: Ta
     stage.append(art);
     body.append(caption, stage, next, all);
     const cueController = new AbortController();
-    modalCleanup = () => cueController.abort();
-    const layer = fxOverlay(stage, 260, 260);
-    const effects = animateOverlay(layer, ['pickups/loot-beam', 'holy/feather-burst', 'ui/achievement'],
-      { signal: cueController.signal, reduced: prefersReduced() });
+    const audio = combatAudio(getSave(saves).settings.sfx);
+    modalCleanup = () => { cueController.abort(); audio.dispose(); };
+    const reduced = prefersReduced();
+    const effects = cardCues(stage, { width: 260, height: 260, signal: cueController.signal, reduced });
     let index = 0;
     const revealAll = () => {
       stage.replaceChildren(...receipt.items.map(item => {
@@ -188,19 +189,39 @@ export function mountCollection(host: HTMLElement, saves: SaveStore, initial: Ta
       caption.textContent = `Đã nhận ${receipt.items.length} Vị Linh · ${receipt.items.filter(item => item.isNew).length} mới`;
       next.hidden = all.hidden = true;
     };
-    next.addEventListener('click', () => {
+    next.addEventListener('click', async () => {
       if (index >= receipt.items.length) { revealAll(); return; }
-      const item = receipt.items[index++]!;
-      const spirit = rosterById.get(item.id)!;
-      art.src = spiritSplash(item.id) ?? cardBack;
-      art.alt = spirit.name;
-      caption.textContent = `${index}/${receipt.count} · ${spirit.rarity} · ${spirit.name}`;
-      next.textContent = index === receipt.items.length ? 'Xem toàn bộ kết quả' : 'Lật lá tiếp theo';
-      effects?.play(spirit.rarity === 'SSR' ? 'ui/achievement' : spirit.rarity === 'SR' ? 'pickups/loot-beam' : 'holy/feather-burst',
-        { x: 130, y: 167 }, { durationScale: .55, seconds: .62 });
+      const spirit = rosterById.get(receipt.items[index]!.id)!;
+      next.disabled = true;
+      try {
+        effects?.('open');
+        audio.play('light_cast', 1.12);
+        if (typeof art.animate === 'function') {
+          const turn = art.animate([
+            { transform: 'perspective(540px) rotateY(0)' },
+            { transform: 'perspective(540px) rotateY(-88deg) scale(.93)' },
+          ], { duration: 210, easing: 'ease-in', fill: 'forwards' });
+          await turn.finished;
+          turn.cancel();
+        }
+        if (cueController.signal.aborted) return;
+        index++;
+        art.src = spiritSplash(spirit.id) ?? cardBack;
+        art.alt = spirit.name;
+        caption.textContent = `${index}/${receipt.count} · ${spirit.rarity} · ${spirit.name}`;
+        next.textContent = index === receipt.items.length ? 'Xem toàn bộ kết quả' : 'Lật lá tiếp theo';
+        effects?.(spirit.rarity === 'SSR' ? 'legendary' : spirit.rarity === 'SR' ? 'rare' : 'reveal');
+        audio.play(spirit.rarity === 'SSR' ? 'light_ultimate' : 'light_impact');
+        art.animate?.([
+          { transform: 'perspective(540px) rotateY(88deg) scale(.93)' },
+          { transform: 'perspective(540px) rotateY(0) scale(1)' },
+        ], { duration: 280, easing: 'ease-out' });
+      } finally {
+        next.disabled = false;
+      }
     });
     all.addEventListener('click', revealAll);
-    if (prefersReduced()) revealAll();
+    if (reduced) revealAll();
   }
 
   function renderRoster(save: Save) {

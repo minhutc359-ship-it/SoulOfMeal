@@ -60,6 +60,11 @@ const systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const compactBattle = window.matchMedia('(max-height: 620px) and (orientation: landscape)');
 const portraitBattle = window.matchMedia('(max-width: 760px) and (orientation: portrait)');
 let webStage;
+let strategyPreview;
+export function configureStrategyPreview(preview) {
+  strategyPreview = preview;
+}
+const responsePending = match => tcgResponsePending(match, Boolean(strategyPreview));
 let offlineDownload;
 let offlineHDDownload;
 const pinnedRelease = pinnedContentRelease(new URL(location.href));
@@ -120,7 +125,10 @@ function handleTcgPresentation(detail) {
         || app.querySelector(owner === 1 ? '.duel-top' : '.duel-bottom');
     const to = set ? trap : summon ? `[data-duel-id="${CSS.escape(targetId)}"]` : '.duel-mid';
     const kind = set ? card ? 'set' : 'hidden' : reveal ? 'reveal' : 'place';
-    tcgCardMotion.collect(app.querySelector('.duel-field'), { kind, card, art: card && matchCardArt(card), from, to });
+    const field = app.querySelector('.duel-field');
+    tcgCardMotion.collect(field, { kind, card, art: card && matchCardArt(card), from, to });
+    if (reveal) strategyPreview?.cue(payload.trigger === 'scout' ? 'reveal' : 'trap', from ?? field);
+    if (summon) strategyPreview?.cue('summon', app.querySelector(to) ?? from ?? field);
   }
   if (type === 'tcg_unit_changed') {
     const impact = { element, matchId, actionSeq, text: payload.label, style: 'support', contact: now, expires: now + 850 };
@@ -270,7 +278,18 @@ function saveNow() {
   runtime.save.modes.tcg = runtime.tcg;
   runtime.save.modes.chess = runtime.chess;
   let saved = true;
-  if (runtime.cloud) runtime.cloud.stage(runtime.save);
+  if (strategyPreview) {
+    const disk = loadSave();
+    if (['tcg', 'deck'].includes(runtime.page)) {
+      disk.modes.tcg = runtime.tcg;
+      for (const key of ['tcgDeck', 'tcgDecks', 'tcgActiveDeck', 'tcgChallengeBests']) {
+        if (Object.hasOwn(runtime.save, key)) disk[key] = runtime.save[key];
+      }
+    }
+    if (runtime.page === 'chess') disk.modes.chess = runtime.chess;
+    if (runtime.page === 'settings') disk.settings = runtime.save.settings;
+    saved = persistSave(disk);
+  } else if (runtime.cloud) runtime.cloud.stage(runtime.save);
   else saved = persistSave(runtime.save);
   runtime.localSaveFailed = !saved;
   syncGuestSaveWarning();
@@ -319,7 +338,7 @@ async function enterGame(report) {
   runtime.audio.unlock();
   if (!runtime.animations) await loadContent(report);
   if (runtime.save.meta.profile) saveNow();
-  navigate(profileScene());
+  navigate(strategyPreview?.mode ?? profileScene());
 }
 
 function replaceProfile(save) {
@@ -574,6 +593,7 @@ function showScene(page) {
   runtime.worldStick = null;
   setAdventureInput(runtime.adventure, 0, 0);
   if (runtime.page !== page) {
+    strategyPreview?.clear();
     boardSprites.clear();
     duelEffects.clear();
     runtime.tcgImpacts.clear();
@@ -651,7 +671,7 @@ function shell(content) {
         ${document.fullscreenEnabled ? '<button class="shell-icon" type="button" data-fullscreen>⛶</button>' : ''}
       </header>`}
       <main class="main">${content}</main>
-      ${lobby ? `<nav class="game-dock" aria-label="Chế độ chơi">
+      ${lobby && !strategyPreview ? `<nav class="game-dock" aria-label="Chế độ chơi">
         ${navButton('adventure', 'Phiêu lưu')}${navButton('tcg', runtime.tcg && !runtime.tcg.result ? 'TCG · Tiếp' : 'TCG')}${navButton('chess', runtime.chess?.phase === 'prepare' && runtime.chess.round > 1 ? 'Cờ · ' + chessRoundInfo(runtime.chess).label : 'Auto Chess')}${navButton('gacha', 'Gacha')}${navButton('roster', 'Vị Linh')}${navButton('store', 'Cửa hàng')}${navButton('settings', 'Cài đặt')}
       </nav>` : ''}
       <p class="shell-status" data-shell-status role="status"></p>
@@ -698,6 +718,14 @@ function pageHeader(kicker, title, description) {
 }
 
 function renderHome() {
+  if (strategyPreview) {
+    shell(`<section class="panel strategy-hall">
+      <h1>Đấu chiến thuật</h1>
+      <div class="action-row">${navButton('tcg', 'TCG')}${navButton('chess', 'Auto Chess')}
+      <a class="button light" href="../../">Về Adventure</a></div>
+    </section>`);
+    return;
+  }
   const { save } = runtime;
   const companion = save.roster.find(member => member.id === save.settings.homeCompanion)
     ?? save.roster.find(member => member.id === META.mascot) ?? save.roster[0];
@@ -1981,6 +2009,7 @@ function sceneMenu(controls = '') {
     <button type="button" data-scene-settings>Cài đặt</button>
     ${document.fullscreenEnabled ? '<button type="button" data-fullscreen>Toàn màn hình</button>' : ''}
     <button type="button" data-page="home">Về sảnh</button>
+    ${strategyPreview ? '<a class="button light" href="../../">Về Adventure</a>' : ''}
     </div></details>`;
 }
 
@@ -2023,7 +2052,9 @@ function tcgCardRule(card) {
       : card.on_play?.kind === 'draw' ? `Vào sân và rút tối đa ${card.on_play.value} lá.` : '';
     return [`ATK ${card.atk} · DEF ${card.max_def}.`, onPlay, ...keywords].filter(Boolean).join(' ');
   }
-  if (card.type === 'trap') return tcgTrapRule(card, runtime.page === 'deck' || usesTcgTable(runtime.tcg)) + ' Bẫy sẵn sàng khi đổi lượt và dùng một lần khi bạn kích hoạt.';
+  if (card.type === 'trap') return tcgTrapRule(card, runtime.page === 'deck' || usesTcgTable(runtime.tcg)) +
+    (strategyPreview ? ' Bẫy sẵn sàng khi đổi lượt và tự lật khi đủ điều kiện.'
+      : ' Bẫy sẵn sàng khi đổi lượt và dùng một lần khi bạn kích hoạt.');
   const effect = tcgEffectText(card);
   const requirement = card.requires_character ? ` Cần ${characterNames[card.requires_character]} trên bàn đến khi phép xử lý.` : '';
   if (card.type === 'fast_spell') return effect + requirement + ' Có thể đưa vào hàng chờ khi phản ứng.';
@@ -2113,7 +2144,7 @@ function renderTcg(resultReady = false) {
   const phaseLabel = match.result ? match.winner === 0 ? 'Chiến thắng' : match.winner === null ? 'Hòa trận' : 'Thất bại' : TCG_PHASES[match.phase];
   const showCombat = !table && match.phase === 'combat' && match.activePlayer === 0 && !match.result;
   const defending = match.phase === 'block_assign' && match.priority === 0;
-  const trapChoice = match.phase === 'trap_choice' && match.priority === 0;
+  const trapChoice = !strategyPreview && match.phase === 'trap_choice' && match.priority === 0;
   const incoming = declaredTcgAttackers(match);
   const declared = new Set(incoming.map(unit => unit.instance_id));
   const blocked = new Set(match.pendingAttack?.blocks?.map(block => block.blockerId));
@@ -2135,7 +2166,8 @@ function renderTcg(resultReady = false) {
   </div>` : '';
   const graveChoices = targets.filter(target => target.fallen);
   const action = match.result ? ''
-    : tcgResponsePending(match) ? '<small role="status">Đang xử lý lượt đối thủ…</small>'
+    : responsePending(match) ? `<small role="status">${match.phase === 'trap_choice' && strategyPreview
+      ? 'Bẫy đang tự kích hoạt…' : 'Đang xử lý lượt đối thủ…'}</small>`
     : opening ? `<button class="button" data-tcg-mulligan>${runtime.mulligan.size ? 'Đổi ' + runtime.mulligan.size + ' lá' : 'Giữ bài và vào trận'}</button>`
     : spell ? spellControls
     : attacker ? strikeControls
@@ -2183,7 +2215,10 @@ function renderTcg(resultReady = false) {
     <strong>${phaseLabel}</strong><p>${escapeHtml(match.log.find(entry => entry.type === 'match_finished')?.text ?? phaseLabel)}
     ${challenge && match.winner === 0 ? ` Kỷ lục thử thách: vòng ${runtime.save.tcgChallengeBests[challenge.id]}.` : ''}</p>
     <div class="action-row"><button class="button" data-tcg-new>Ván mới</button></div></div>`);
-  tcgCardMotion.render(app, user.hand, app.dataset.motion === 'reduced');
+  tcgCardMotion.render(app, user.hand, app.dataset.motion === 'reduced', first => {
+    strategyPreview?.cue('open', first);
+    if (strategyPreview) setTimeout(() => strategyPreview.cue('reveal', first), 250);
+  });
   runtime.tcgResultPending = match.result && resultReady !== true ? match : null;
   scheduleTcgResponse();
   app.querySelector('[data-tcg-log]').addEventListener('click', () => openInfoDialog('Nhật ký trận', renderTextLog(match.log)));
@@ -2464,7 +2499,7 @@ let tcgResponseTimer;
 
 function scheduleTcgResponse() {
   clearTimeout(tcgResponseTimer);
-  if (runtime.page !== 'tcg' || !tcgResponsePending(runtime.tcg)) return;
+  if (runtime.page !== 'tcg' || !responsePending(runtime.tcg)) return;
   const match = runtime.tcg;
   tcgResponseTimer = setTimeout(() => {
     if (runtime.page !== 'tcg' || runtime.tcg !== match) return;
@@ -2472,8 +2507,8 @@ function scheduleTcgResponse() {
       scheduleTcgResponse();
       return;
     }
-    actTcg(() => stepTcgResponse(match));
-  }, match.priority === 0 ? 350 : 800);
+    actTcg(() => stepTcgResponse(match, Boolean(strategyPreview)));
+  }, match.phase === 'trap_choice' && strategyPreview ? 230 : match.priority === 0 ? 350 : 800);
 }
 
 function actTcg(action) {
@@ -2559,7 +2594,8 @@ function showTcgRules() {
       : '<li>Chọn quân đánh. Khi phòng thủ, chạm quân địch rồi chạm đồng minh để chặn. Quân bị trói không thể đánh hoặc chặn.</li>'}
     <li>Phép trong hàng chờ xử lý từ lá mới nhất. Tốc chú và Tức chú có thể phản ứng. Tức chú xử lý ngay.</li>
     ${runtime.tcg.frontline ? '<li>Vị Linh chủ chiến đỡ đòn thường và là quân duy nhất có thể tấn công. Đổi chủ chiến tốn 1 mana, một lần mỗi lượt.</li>' : ''}
-    <li>Bẫy sẵn sàng sau khi đổi lượt. Khi đúng điều kiện, chọn kích hoạt hoặc giữ lại. Đối thủ có thể phản ứng với bẫy đã lật.</li>
+    <li>Bẫy sẵn sàng sau khi đổi lượt. ${strategyPreview ? 'Bẫy tự lật khi đủ điều kiện. Nếu nhiều lá cùng hợp lệ, game chọn bẫy phù hợp nhất với tình huống.'
+      : 'Khi đúng điều kiện, chọn kích hoạt hoặc giữ lại.'} Đối thủ có thể phản ứng với bẫy đã lật.</li>
     ${usesTcgTable(runtime.tcg) ? '<li>Triệu hồi Vị Linh rồi dùng phép tương ứng ngay sau đó để kích hoạt combo. Mỗi combo dùng một lần trong lượt.</li>' : ''}
     ${runtime.tcg?.elementalComboVersion === 1 ? '<li>Hương Vị Bùng Nổ: trong lượt của mình, thi triển thành công phép của cả Hỏa, Thủy và Mộc trong khi có Vị Linh còn sống thuộc đủ ba hệ trên sân. Mỗi lượt tối đa một lần: gây 350 sát thương lên từng quân địch và 200 HP chủ soái. Phép bị hóa giải hoặc mất mục tiêu không được tính. Cân bằng thử nghiệm.</li>' : ''}
     <li>Tuyệt kỹ yêu cầu Vị Linh tương ứng còn trên bàn khi xử lý.</li></ul>`);
@@ -3236,7 +3272,10 @@ function drawChessReplay(delta) {
   if (!canvas || !runtime.chessReplay) return;
   if (runtime.chessReplayPaused) return;
   const replay = runtime.chessReplay;
-  const ended = replay.advance(delta * runtime.chessReplaySpeed * COMBAT_PLAYBACK_RATE, event => runtime.audio.handle(event));
+  const ended = replay.advance(delta * runtime.chessReplaySpeed * COMBAT_PLAYBACK_RATE, (event, point) => {
+    runtime.audio.handle(event);
+    if (point) strategyPreview?.cue(point.kind, canvas, point);
+  });
   replay.draw(canvas, runtime.save.settings.effectsLimited);
   app.querySelector('[data-chess-replay-progress]').value = Math.min(1, replay.elapsed / replay.duration);
   if (ended) {
@@ -3905,6 +3944,13 @@ function animate(now) {
     boardSprites.paint(app, delta, now, reducedMotion);
   }
   if (runtime.page === 'tcg') duelEffects.paint(app.querySelector('.duel-effects'), runtime.tcg?.battleId, now, reducedMotion, event => {
+    if (strategyPreview) {
+      const field = app.querySelector('.duel-field');
+      const target = event.target_id && field?.querySelector(`[data-duel-id="${CSS.escape(event.target_id)}"]`);
+      const kind = event.type === 'tcg_support_resolved' ? (event.payload.kind === 'heal' ? 'heal' : 'guard')
+        : event.payload.defeated ? 'defeat' : event.payload.hp_damage === 0 && event.payload.absorbed ? 'guard' : 'hit';
+      strategyPreview.cue(kind, target || field);
+    }
     if (event.type !== 'tcg_support_resolved') runtime.audio.handle(event);
     else if (event.payload.kind === 'boost') runtime.audio.handle({ ...event, type: 'cast_started' });
     else runtime.audio.handle({ ...event, type: event.payload.kind === 'shield' ? 'shield_applied' : 'heal_resolved' });

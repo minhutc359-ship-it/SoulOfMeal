@@ -37,6 +37,10 @@ test('RPG hall restores original splash art, sprite motion and the main ten-card
   await page.getByRole('button', { name: /Triệu hồi ×10/ }).click();
   await dialog.getByRole('button', { name: 'Xác nhận' }).click();
   await dialog.getByRole('button', { name: 'Mở gói 10 lá' }).click();
+  await expect(dialog.getByRole('status')).toContainText('1/10');
+  await expect(dialog.locator('canvas[data-card-effects]')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Lật lá tiếp theo' }).click();
+  await expect(dialog.getByRole('status')).toContainText('2/10');
   await dialog.getByRole('button', { name: 'Hiện tất cả' }).click();
   await expect(dialog.locator('.summon-grid .hall-card')).toHaveCount(10);
   await page.screenshot({ path: info.outputPath('summon-ten-card.png') });

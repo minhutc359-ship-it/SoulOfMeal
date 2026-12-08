@@ -6,8 +6,8 @@
       "feature/soul-of-meal-v4-remake": true
     }
   },
-  "installCommand": "npm --prefix Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4 ci --include=dev",
-  "buildCommand": "npm --prefix Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4 run build",
+  "installCommand": "npm --prefix Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4 ci --include=dev && npm --prefix Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client ci --include=dev",
+  "buildCommand": "npm --prefix Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4 run build:preview",
   "outputDirectory": "Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4/dist",
   "trailingSlash": false
 }

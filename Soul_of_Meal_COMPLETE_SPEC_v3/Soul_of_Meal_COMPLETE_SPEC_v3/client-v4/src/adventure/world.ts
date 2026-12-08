@@ -103,6 +103,9 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
           <button id="world-music" type="button">Tắt nhạc</button>
           ${displayButton(true)}
           <button id="world-library" type="button">Thư viện hiệu ứng</button>
+          ${import.meta.env.VITE_STRATEGY_PREVIEW === '1' ? `
+            <a class="secondary strategy-door" href="./strategy/client/index.html?mode=tcg">TCG</a>
+            <a class="secondary strategy-door" href="./strategy/client/index.html?mode=chess">Auto Chess</a>` : ''}
           <button id="world-back" type="button">Về màn hình chính</button>
         </div>
         ${offlineControls()}

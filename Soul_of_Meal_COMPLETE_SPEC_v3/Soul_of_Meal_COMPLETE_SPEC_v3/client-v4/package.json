@@ -15,7 +15,8 @@
     "test:e2e": "playwright test",
     "benchmark": "node benchmark/run.mjs",
     "fx:catalog": "node tools/fx-catalog.mjs",
-    "fx:contact-sheets": "node tools/fx-contact-sheets.mjs"
+    "fx:contact-sheets": "node tools/fx-contact-sheets.mjs",
+    "build:preview": "node build/preview.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",

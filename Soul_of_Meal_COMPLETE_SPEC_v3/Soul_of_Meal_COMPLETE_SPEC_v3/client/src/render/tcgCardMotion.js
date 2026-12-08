@@ -18,7 +18,7 @@ export class TcgCardMotion {
     this.#queue.push({ kind, card, art, origin, to });
   }
 
-  render(app, hand, reduced) {
+  render(app, hand, reduced, onDeal) {
     const handIds = new Set(hand.map(card => card.instance_id));
     if (!reduced) {
       let order = 0;
@@ -31,6 +31,7 @@ export class TcgCardMotion {
         back.setAttribute('aria-hidden', 'true');
         back.textContent = '◆';
         button.append(back);
+        if (order === 1) onDeal?.(button);
       }
     }
     this.#hand = handIds;

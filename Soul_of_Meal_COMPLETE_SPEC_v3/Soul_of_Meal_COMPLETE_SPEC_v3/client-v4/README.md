@@ -37,4 +37,14 @@ The V4 build contains the title, profile, Adventure, festival games and village 
 
 ## Vercel Preview
 
+The combined Preview opens TCG and Auto Chess from the title and Adventure menu. The strategy screens reuse the V3.2 guest runtime and its deck and match saves on the same browser origin. Cards and units reuse the original catalogs. Strategy results are stored with the guest matches.
+
+To test the deployed layout and flows locally:
+
+```sh
+npm --prefix ../client ci --include=dev
+npm run build:preview
+npm run test:e2e -- --config=playwright.preview.config.mjs
+```
+
 The remake branch uses the repository root Vercel configuration to build this client at the preview root. See [the V4 handoff](../../../docs/v4/10_HANDOFF.md) for remaining acceptance gates. The preview is a development build. The production project uses main.

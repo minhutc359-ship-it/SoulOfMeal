@@ -63,7 +63,9 @@ export class ChessReplay {
         this.impacts.push({ targetId: target.actorId, text: damage > absorbed ? '−' + (damage - absorbed) : 'Chặn',
           element: source.element, kind: hp <= 0 ? 'defeat' : damage <= absorbed ? 'guard' : event.payload.skill ? 'cast' : 'hit',
           start: this.elapsed, end: this.elapsed + .58 });
-        onCue({ type: 'hit_resolved', payload: { element: source.element, absorbed, hp_damage: damage - absorbed } });
+        const cue = hp <= 0 ? 'defeat' : damage <= absorbed ? 'guard' : event.payload.skill ? 'critical' : 'hit';
+        onCue({ type: 'hit_resolved', payload: { element: source.element, absorbed, hp_damage: damage - absorbed } },
+          this.cueAt(target, cue));
       } else if (event.type === 'ability') {
         const target = this.actors.get(event.target_id);
         const { amount, hp, shield, sourceMana } = event.payload;
@@ -73,7 +75,8 @@ export class ChessReplay {
         source.player.play('skill_01', { force: true });
         this.impacts.push({ targetId: target.actorId, text: amount ? '+' + amount : '', element: source.element,
           kind: source.job === 'guardian' ? 'shield' : 'heal', start: this.elapsed, end: this.elapsed + .62 });
-        onCue({ type: 'cast_started', payload: { element: source.element } });
+        onCue({ type: 'cast_started', payload: { element: source.element } },
+          this.cueAt(target, source.job === 'guardian' ? 'guard' : 'heal'));
       }
     }
     this.trackApproachingAttacks(onCue);
@@ -89,6 +92,11 @@ export class ChessReplay {
     return this.elapsed >= this.duration && this.eventIndex === this.combat.events.length
       && !this.impacts.length && !this.approaching.length
       && ![...this.actors.values()].some(actor => actor.fallUntil > this.elapsed || actionAnimating(actor.player.snapshot()));
+  }
+
+  cueAt(actor, kind) {
+    const { x, y } = boardPoint(actor.viewX, actor.viewY, this.hex);
+    return { kind, x: x / REPLAY_WIDTH, y: (y - 21) / REPLAY_HEIGHT };
   }
 
   draw(canvas, effectsLimited = false) {

@@ -137,3 +137,7 @@ function toggleMusic() {
   if (!quiet) resumeMusic(true);
 }
 musicToggle.addEventListener('click', toggleMusic);
+
+if (import.meta.env.VITE_STRATEGY_PREVIEW === '1') {
+  document.querySelectorAll<HTMLAnchorElement>('[data-strategy-door]').forEach(link => { link.hidden = false; });
+}

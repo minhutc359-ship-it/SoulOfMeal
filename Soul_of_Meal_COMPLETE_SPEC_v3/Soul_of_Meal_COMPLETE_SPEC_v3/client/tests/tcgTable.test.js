@@ -72,7 +72,13 @@ test('table clicks can resolve an uncontested spell while retaining real respons
   enemy.players[0].traps = [{ card: trap, setRound: 1, setTurn: 1, token: 1, faceDown: true }];
   const pending = advanceTcgResponses(playTcgCard(enemy, 1, spell.instance_id, 'commander'));
   assert.equal(pending.phase, 'trap_choice');
-  const revealed = advanceTcgResponses(decideTcgTrap(pending, 0, trap.instance_id));
+  assert.equal(tcgResponsePending(pending), false);
+  assert.equal(tcgResponsePending(pending, true), true);
+  const automatic = stepTcgResponse(pending, true);
+  assert.equal(pending.players[0].traps.length, 1);
+  assert.equal(automatic.players[0].traps.length, 0);
+  assert.deepEqual(automatic, decideTcgTrap(pending, 0, trap.instance_id));
+  const revealed = advanceTcgResponses(automatic);
   assert.equal(revealed.players[0].hp, 3400);
   assert.ok(revealed.log.some(entry => entry.type === 'stack_item_countered'));
 });

@@ -9,7 +9,8 @@ materializeSplashAssets();
 
 const client = fileURLToPath(new URL('.', import.meta.url));
 const project = resolve(client, '..');
-const output = resolve(client, 'dist');
+const strategy = process.env.SOM_STRATEGY_PREVIEW === '1';
+const output = strategy ? resolve(project, 'client-v4/dist/strategy') : resolve(client, 'dist');
 const apiTarget = process.env.SOM_API_TARGET;
 const proxy = apiTarget ? { '/api/v1': { target: apiTarget } } : undefined;
 
@@ -19,7 +20,7 @@ export default defineConfig({
   base: './',
   publicDir: false,
   define: {
-    'import.meta.env.SOM_ACCOUNTS': JSON.stringify(Boolean(apiTarget) || process.env.SOM_ACCOUNTS === '1'),
+    'import.meta.env.SOM_ACCOUNTS': JSON.stringify(!strategy && (Boolean(apiTarget) || process.env.SOM_ACCOUNTS === '1')),
   },
   server: { proxy },
   preview: { proxy },
@@ -29,6 +30,14 @@ export default defineConfig({
     rollupOptions: { input: resolve(client, 'index.html') },
   },
   plugins: [{
+    name: 'strategy-preview-entry',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        return strategy ? html.replace('./src/main.js', '../client-v4/src/strategy/entry.js') : html;
+      },
+    },
+  }, {
     name: 'soul-of-meal-runtime-data',
     transformIndexHtml: {
       order: 'post',

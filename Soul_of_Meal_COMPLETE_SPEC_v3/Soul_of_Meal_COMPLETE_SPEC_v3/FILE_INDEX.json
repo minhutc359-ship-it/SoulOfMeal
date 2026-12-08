@@ -794,8 +794,8 @@
     },
     {
       "path": "client/src/main.js",
-      "bytes": 242916,
-      "sha256": "37b88e4dbc1c88b630100cb95f5b101d5cb6e4c337766fe326eac61e4fdb601a"
+      "bytes": 245480,
+      "sha256": "fd2e804faf09dbf6518d484903aaa1ed76439ec0c1340253aea9b14d97c040a5"
     },
     {
       "path": "client/src/modes/adventure.js",
@@ -809,8 +809,8 @@
     },
     {
       "path": "client/src/modes/tcg.js",
-      "bytes": 62252,
-      "sha256": "94fdb322ffe9b25f515eadba77eb4775ee4da65c4a22d72260ea2ba08672deab"
+      "bytes": 62491,
+      "sha256": "2c9daacaaa3c5692d281572c25a0e26b670172cd33ac660c678dbd59c2c15a90"
     },
     {
       "path": "client/styles.css",
@@ -1489,8 +1489,8 @@
     },
     {
       "path": "client/src/render/chessReplay.js",
-      "bytes": 11973,
-      "sha256": "234fc8be2d9b74b5c3f34f36c2ab757fbb248b70b89493d53bdea2d6e120ad78"
+      "bytes": 12366,
+      "sha256": "62734391b6b6b01eab8c53b443e43587f91959697d1a662a23970c9d37674bb4"
     },
     {
       "path": "scripts/build_battle_poses.py",
@@ -2244,8 +2244,8 @@
     },
     {
       "path": "client/vite.config.js",
-      "bytes": 1793,
-      "sha256": "f527fc16d130d30eff423ba234549c17b1061b571ebb715bab84b868490aa0ee"
+      "bytes": 2153,
+      "sha256": "dda56b5926162696210af6fca0c4f6fba9e433b392e71769d9e0174923fe401c"
     },
     {
       "path": "client/src/core/accountApi.js",
@@ -2999,13 +2999,13 @@
     },
     {
       "path": "client/src/render/tcgCardMotion.js",
-      "bytes": 3062,
-      "sha256": "aed7594d5754204c807709201e783ab100c4948c5913bc3d9b02743ae5fbe689"
+      "bytes": 3113,
+      "sha256": "67a7b4689e6e975bcfd917f47d8d3ba5af8403f3d929bb830119960ba23065d0"
     },
     {
       "path": "client/tests/tcgTable.test.js",
-      "bytes": 16766,
-      "sha256": "7f810bddd57e43e07cdb44df3f1a56374b7ff834297a1efe9ad98e08e4073f72"
+      "bytes": 17075,
+      "sha256": "776df00845128f9c6616033682fc32d24500fe4b27a8db41bac01b257805403c"
     },
     {
       "path": "client/assets/audio/sound_track/ORIGINAL_FILENAMES.md",

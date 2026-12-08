@@ -535,16 +535,20 @@ export function runBotPriority(match) {
   return runSteps(match, stepBotPriority);
 }
 
-export function tcgResponsePending(match) {
+export function tcgResponsePending(match, autoTraps = false) {
   if (!match || match.result) return false;
+  if (autoTraps && match.phase === 'trap_choice') return true;
   if (match.priority === 1 && ['action', 'reaction', 'block_assign', 'trap_choice'].includes(match.phase)) return true;
   if (match.priority === 0 && usesTcgTable(match)
       && (match.phase === 'reaction' || match.phase === 'action' && match.activePlayer === 1)) return !playerCanRespond(match);
   return match.activePlayer === 1 && ['combat', 'round_end'].includes(match.phase);
 }
 
-export function stepTcgResponse(match) {
-  if (!tcgResponsePending(match)) return match;
+export function stepTcgResponse(match, autoTraps = false) {
+  if (!tcgResponsePending(match, autoTraps)) return match;
+  if (autoTraps && match.phase === 'trap_choice') {
+    return decideTcgTrap(match, match.priority, chooseTcgTrap(match));
+  }
   if (match.priority === 0 && match.phase === 'reaction') return passTcgPriority(match, 0);
   if (match.priority === 1 && ['trap_choice', 'block_assign'].includes(match.phase)) return stepBotPriority(match);
   if (match.activePlayer === 1) return stepBotTurn(match, true);
