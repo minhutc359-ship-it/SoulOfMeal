@@ -1,0 +1,98 @@
+{
+  "gear": {
+    "path": "client-v4/src/tower/art/landmarks/gear.webp",
+    "bytes": 27828,
+    "sha256": "815ce9fb859651c0a7c971ad1ad09ffe3f57b8d69ac90b1bd2538c5e339d9a2f",
+    "source": "Original generated Soul of Meal map-prop atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      160,
+      118
+    ],
+    "sourceSha256": "01c9d52721c17c77841f535733463425c8708fbd2013b5605ff6d412c4be1e44",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "herbs": {
+    "path": "client-v4/src/tower/art/landmarks/herbs.webp",
+    "bytes": 25412,
+    "sha256": "48f553e7292b4f770990668668d102b3efe2ee8314c8eccbc82c3c7729b1589a",
+    "source": "Original generated Soul of Meal map-prop atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      135,
+      160
+    ],
+    "sourceSha256": "01c9d52721c17c77841f535733463425c8708fbd2013b5605ff6d412c4be1e44",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "memory": {
+    "path": "client-v4/src/tower/art/landmarks/memory.webp",
+    "bytes": 33126,
+    "sha256": "f3292dcce79174e08aa8c029cc549ebc5720fba587985aecb50887f67e33dcac",
+    "source": "Original generated Soul of Meal map-prop atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      147,
+      160
+    ],
+    "sourceSha256": "01c9d52721c17c77841f535733463425c8708fbd2013b5605ff6d412c4be1e44",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "relic": {
+    "path": "client-v4/src/tower/art/landmarks/relic.webp",
+    "bytes": 35226,
+    "sha256": "63ba555fbc342d076d3c6d273c24f3345630c74fbaf05f5a31ce59126c70f3f3",
+    "source": "Original generated Soul of Meal map-prop atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      160,
+      129
+    ],
+    "sourceSha256": "01c9d52721c17c77841f535733463425c8708fbd2013b5605ff6d412c4be1e44",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "supplies": {
+    "path": "client-v4/src/tower/art/landmarks/supplies.webp",
+    "bytes": 30050,
+    "sha256": "792d509be7fac944bd5b5c0b351c1fea668c68dfbbb5f4cb392f5f4f7e7e95f1",
+    "source": "Original generated Soul of Meal map-prop atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      160,
+      118
+    ],
+    "sourceSha256": "01c9d52721c17c77841f535733463425c8708fbd2013b5605ff6d412c4be1e44",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "well": {
+    "path": "client-v4/src/tower/art/landmarks/well.webp",
+    "bytes": 36176,
+    "sha256": "5b9aefadc1385a906b0ba4782c2196313d608e79987d50a7872aa84f4fdf0964",
+    "source": "Original generated Soul of Meal map-prop atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      160,
+      155
+    ],
+    "sourceSha256": "01c9d52721c17c77841f535733463425c8708fbd2013b5605ff6d412c4be1e44",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  }
+}

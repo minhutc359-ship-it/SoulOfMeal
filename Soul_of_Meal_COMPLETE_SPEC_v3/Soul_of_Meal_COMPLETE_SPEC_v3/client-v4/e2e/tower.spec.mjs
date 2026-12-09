@@ -6,9 +6,9 @@ async function tower(page) {
   await expect(page.getByRole('heading',{name:'Tháp Linh Hồn Vô Tận'})).toBeVisible();
 }
 const profile = page => page.evaluate(() => JSON.parse(localStorage.getItem('soul-of-meal.save.v3')).save);
-async function stage(page, floor, nearFinal) {
+async function stage(page, floor, nearFinal, nearChest=false) {
   await page.goto('/');
-  await page.evaluate(async ({floor,nearFinal}) => {
+  await page.evaluate(async ({floor,nearFinal,nearChest}) => {
     const {browserSaveStore}=await import('/src/core/save.ts');
     const {openRun,saveRun,battleFor}=await import('/src/tower/save.ts');
     const store=browserSaveStore();
@@ -29,8 +29,13 @@ async function stage(page, floor, nearFinal) {
       enemy.ready=900;
       Object.assign(battle.hero,{x:enemy.x-33,y:enemy.y,grounded:enemy.home,safe:enemy.home});
     }
+    if (nearChest) {
+      const chest=battle.map.landmarks.find(node=>node.type==='chest');
+      Object.assign(battle.hero,{x:chest.x-13,y:chest.y,grounded:chest.surface,safe:chest.surface});
+      battle.state.choices.push(2);
+    }
     await saveRun(store,{...run,state:battle.state});
-  },{floor,nearFinal});
+  },{floor,nearFinal,nearChest});
   await page.reload();
   await page.getByRole('button',{name:'Tháp Linh Hồn',exact:true}).click();
   await page.getByRole('button',{name:`Tiếp tục · Tầng ${floor}`,exact:true}).click();
@@ -48,14 +53,19 @@ test('Tower opens from the title and saves seeded movement using desktop and tou
   await expect(page.locator('#tower-field')).toHaveAttribute('aria-busy','false',{timeout:12000});
   await expect(page.locator('#tower-skills button')).toHaveCount(0);
   if (info.project.use.hasTouch) {
-    const pos=await page.getByRole('button',{name:'Phải',exact:true}).boundingBox();
+    const pos=await page.getByRole('group',{name:'Kéo ngang để di chuyển'}).boundingBox();
     const session=await page.context().newCDPSession(page);
     const jump=await page.getByRole('button',{name:'Nhảy',exact:true}).boundingBox();
-    const right={x:pos.x+pos.width/2,y:pos.y+pos.height/2,id:1};
+    const begin={x:pos.x+pos.width*.35,y:pos.y+9,id:1};
+    const right={...begin,x:begin.x+30};
+    const attack=await page.getByRole('button',{name:'Đánh',exact:true}).boundingBox();
+    const strike={x:attack.x+attack.width/2,y:attack.y+attack.height/2,id:3};
     const up={x:jump.x+jump.width/2,y:jump.y+jump.height/2,id:2};
-    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[right]});
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[begin]});
+    await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[right]});
+    await expect(page.locator('.tower-stick')).toHaveAttribute('data-direction','1');
     await page.waitForTimeout(180);
-    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[right,up]});
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[right,up,strike]});
     await page.waitForTimeout(115);
     await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await session.detach();
@@ -63,6 +73,7 @@ test('Tower opens from the title and saves seeded movement using desktop and tou
     await page.keyboard.down('KeyD');
     await page.waitForTimeout(180);
     await page.keyboard.press('Space');
+    await page.keyboard.press('KeyJ');
     await page.waitForTimeout(115);
     await page.keyboard.up('KeyD');
   }
@@ -73,6 +84,7 @@ test('Tower opens from the title and saves seeded movement using desktop and tou
   expect(run.seed).toBe(4660);
   expect(run.state.hero.x).toBeGreaterThan(75);
   expect(run.state.hero.y).toBeLessThan(222);
+  expect(run.state.hero.cooldowns.basic).toBeGreaterThan(0);
   await page.reload();
   await page.getByRole('button',{name:'Tháp Linh Hồn',exact:true}).click();
   await page.getByRole('button',{name:'Tiếp tục · Tầng 1',exact:true}).click();
@@ -91,7 +103,7 @@ test('Tower preserves the final attack, then unlocks and persists the next floor
   await page.waitForTimeout(730);
   await expect(page.locator('#tower-goal')).not.toHaveText('Cổng đã mở');
   await expect(page.locator('#tower-goal')).toHaveText('Cổng đã mở',{timeout:6000});
-  await page.getByRole('button',{name:'Tương tác',exact:true}).click();
+  await page.getByRole('button',{name:'Lên tầng',exact:true}).click();
   await expect(page.locator('#tower-floor')).toHaveText('Tầng 2 · Rừng Lục Bảo');
   await expect(page.locator('#tower-field')).toHaveAttribute('aria-busy','false',{timeout:12000});
   const save=(await profile(page)).modes.infiniteTower;
@@ -102,8 +114,8 @@ test('Tower preserves the final attack, then unlocks and persists the next floor
 
 test('Tower learns an elemental move and equips it on the battle HUD', async ({page}) => {
   await stage(page,5,false);
-  await page.getByRole('button',{name:'Tạm dừng',exact:true}).click();
-  await page.getByRole('button',{name:'Bảng Linh Ấn',exact:true}).click();
+  await page.getByRole('button',{name:'Cây Linh Ấn',exact:true}).click();
+  await expect(page.getByRole('heading',{name:/Khai mạch/})).toBeVisible();
   const rune=page.locator('article').filter({hasText:'Cầu lửa'}).filter({has:page.locator('[data-rune="fire.skill.0"]')});
   await rune.getByRole('button',{name:'Học',exact:true}).click();
   await expect(rune).toHaveAttribute('data-learned','true');
@@ -112,4 +124,28 @@ test('Tower learns an elemental move and equips it on the battle HUD', async ({p
   await page.locator('[data-spell="fireball"]').click();
   await expect(page.locator('[data-spell="fireball"]')).toHaveAttribute('aria-disabled','true');
   await expect.poll(async()=> (await profile(page)).modes.infiniteTower.runs.adventure.build.skills).toEqual(['fireball']);
+});
+
+test('Tower explains each chest reward and exposes the stat sheet and upgrade from the HUD', async ({page}, info) => {
+  if (info.project.use.isMobile) await page.setViewportSize({width:740,height:360});
+  await stage(page,1,false,true);
+  await page.getByRole('button',{name:'Mở rương',exact:true}).click();
+  const loot=page.getByRole('complementary',{name:'Chiến lợi phẩm'});
+  await expect(loot).toContainText('Rương trang bị');
+  await expect(loot).toContainText('20 vàng');
+  await expect(loot).toContainText('2 nguyên liệu');
+  await loot.getByRole('button',{name:'Túi đồ',exact:true}).click();
+  await expect(page.getByRole('dialog',{name:'Túi trang bị'})).toContainText('Rương trang bị · Tầng 1');
+  await page.getByRole('button',{name:'Quay lại',exact:true}).click();
+  await page.getByRole('button',{name:'Tiếp tục',exact:true}).click();
+  await page.getByRole('button',{name:'Chỉ số nhân vật',exact:true}).click();
+  const stat=page.getByRole('dialog',{name:'Chỉ số nhân vật'});
+  await expect(stat).toContainText('Tấn công');
+  await stat.getByRole('button',{name:'Cộng thuộc tính (1)',exact:true}).click();
+  await page.locator('[data-attribute]').first().click();
+  await expect(stat).toBeVisible();
+  await expect.poll(async()=> (await profile(page)).modes.infiniteTower.runs.adventure.build.lastFind?.gold).toBe(20);
+  const saved=(await profile(page)).modes.infiniteTower.runs.adventure;
+  expect(saved.state.opened.filter(id=>id==='chest')).toHaveLength(1);
+  expect(saved.build.inventory).toContain(saved.build.lastFind.item);
 });

@@ -236,3 +236,45 @@ test('all twelve tower biomes resolve distinct boss art and all new action cues 
   assert.equal(names.size,BIOMES.length);
   assert.ok(ENEMY_FX.every(effect=>Object.hasOwn(effects,effect)));
 });
+
+test('landmarks award descriptive one-time loot, support revisits, and keep pending upgrades across floors', () => {
+  const map=generateFloor(4660,1);
+  const b=new TowerBattle(map,newBuild(),false);
+  const chest=map.landmarks.find(node=>node.type==='chest');
+  const herbs=map.landmarks.find(node=>node.type==='herbs');
+  assert.equal(chest.chest,'gear');
+  Object.assign(b.hero,chest);
+  assert.equal(b.landmark(),chest);
+  const receipt=b.interact();
+  assert.equal(receipt.kind,'gear');
+  assert.ok(ITEMS[receipt.item]);
+  assert.ok(b.build.inventory.includes(receipt.item));
+  assert.equal(receipt.gold,20);
+  assert.equal(b.interact(),undefined);
+  assert.equal(b.build.gold,20);
+  Object.assign(b.hero,herbs);
+  assert.equal(b.interact().ingredients,3);
+  b.state.choices.push(2,3);
+  b.state.ready=true;b.state.end='cleared';
+  Object.assign(b.hero,map.portal);
+  const record={seed:4660,floor:1,mode:'adventure',hero:'chr_bunbo_holinh',reached:0};
+  const next=nextFloor(record,b);
+  assert.deepEqual(battleFor(next).state.choices,[2,3]);
+  const ruin=generateFloor(4660,7);
+  assert.equal(ruin.landmarks.find(node=>node.type==='chest').chest,'relic');
+});
+
+test('basic attacks keep horizontal speed and use the cast direction even when the hero turns', () => {
+  const battle=new TowerBattle(generateFloor(4660,1),newBuild(),false);
+  const hero=battle.hero;
+  battle.inputState({motion:1,jump:false,dash:false,attack:'basic'});
+  battle.advance(1);
+  const started=hero.x;
+  battle.advance(4);
+  assert.ok(hero.x>started+11);
+  battle.inputState({motion:-1,jump:false,dash:false});
+  battle.advance(7);
+  assert.equal(hero.facing,-1);
+  assert.ok(hero.x<started-7);
+  assert.equal(battle.drain().find(event=>event.type==='effect' && event.skill==='basic').direction,1);
+});

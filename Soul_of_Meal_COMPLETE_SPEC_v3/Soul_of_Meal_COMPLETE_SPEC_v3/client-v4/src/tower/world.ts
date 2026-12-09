@@ -30,8 +30,21 @@ export const AFFIXES = ['burning', 'frozen', 'electrified', 'toxic', 'vampiric',
   'berserker', 'teleporter', 'summoner', 'explosive', 'regenerator', 'corrupted'] as const;
 export type Affix = typeof AFFIXES[number];
 export type Encounter = Point & { id: string; type: Archetype; home: string; wave: number; gate: boolean; affixes: Affix[] };
-type Landmark = Point & { id: string; type: 'portal' | 'chest' | 'key' | 'merchant' | 'shrine' | 'rest'; surface: string };
-type Decor = Point & { id: string; surface: string };
+export type ChestKind = 'supplies' | 'gear' | 'relic';
+export type Landmark = Point & { id: string; type: 'portal' | 'chest' | 'key' | 'merchant' | 'shrine' | 'rest' | 'herbs' | 'well' | 'memory';
+  surface: string; chest?: ChestKind };
+export type Decor = Point & { id: string; surface: string; variant: number };
+
+export const chestNames: Record<ChestKind,string> = {supplies:'Rương tiếp tế',gear:'Rương trang bị',relic:'Rương linh vật'};
+export const objectNames: Record<Landmark['type'],string> = {portal:'Cổng',chest:'Rương',key:'Ấn chìa khóa',
+  merchant:'Quầy Lilia',shrine:'Đàn ban phúc',rest:'Lửa trại',herbs:'Khóm thảo mộc',well:'Giếng linh lực',memory:'Bia ký ức'};
+export function landmarkName(object: Landmark) {
+  return object.type==='chest' ? chestNames[object.chest ?? 'gear'] : objectNames[object.type];
+}
+export function landmarkAction(object: Landmark) {
+  return { portal:'Lên tầng', chest:'Mở rương',key:'Lấy ấn',merchant:'Mua đồ',shrine:'Nhận phúc',
+    rest:'Nghỉ chân',herbs:'Hái thuốc',well:'Uống nước',memory:'Đọc bia' }[object.type];
+}
 export type Floor = { floor: number; seed: number; biome: Biome; name: string; type: FloorType; variant: number;
   width: number; surfaces: Surface[]; route: Surface[]; decor: Decor[]; spawn: Point; portal: Landmark;
   landmarks: Landmark[]; encounters: Encounter[]; fallback: boolean; threat: number };
@@ -176,7 +189,11 @@ function build(run: number, floor: number, trial: number, hardcore: boolean): Fl
     route.push(surface);
     surfaces.push(surface);
     if (chunk.branch) surfaces.push({ id: `branch${i}`, x: x + Math.round((width - 84) / 2), y: y - 62, width: 84, ledge: true });
-    if (i > 0 && i < count - 1) decor.push({ id: 'tree' + i, x: x + width - 26, y, surface: surface.id });
+    if (i < count - 1) {
+      const stamp = floorSeed(seed,i+31);
+      decor.push({ id:'tree'+i,x:Math.round(x+width*.84),y,surface:surface.id,variant:stamp%6 });
+      if (i>0 && width>156 && stamp%2===0) decor.push({id:'detail'+i,x:Math.round(x+width*.16),y,surface:surface.id,variant:(stamp+3)%6});
+    }
     x += width;
   }
   const last = route.at(-1)!;
@@ -187,7 +204,23 @@ function build(run: number, floor: number, trial: number, hardcore: boolean): Fl
   const bonus = surfaces.find(surface => surface.ledge) ?? middle;
   const landmarks: Landmark[] = [];
   if (type === 'explore') landmarks.push(anchor(bonus, 'key', .6));
-  if (type === 'treasure' || (!quiet && type !== 'boss' && seed % 4 === 0)) landmarks.push(anchor(type === 'explore' ? middle : bonus, 'chest', .36));
+  if (floor===1 || type === 'treasure' || (!quiet && type !== 'boss' && seed % 4 === 0)) {
+    const chest = floor>=7 && (type==='treasure' || seed%4===0) ? 'relic' : floor===1 || seed%3!==0 ? 'gear' : 'supplies';
+    const pedestal = floor===1 ? route[0]! : type==='explore' ? middle : bonus;
+    landmarks.push({...anchor(pedestal,'chest',floor===1?.63:.36),chest});
+  }
+  if (!quiet && type!=='boss') {
+    const extras = floor===1 ? ['herbs'] as const :
+      type==='treasure' ? ['well'] as const : ['well','herbs','memory'] as const;
+    const available = floor===1 || type==='treasure' || seed%5!==0;
+    // Extra landmarks use independent seed bits so existing floors keep their route and enemies.
+    if (available) {
+      const kind=extras[(seed>>>9)%extras.length]!;
+      const platform=floor===1 ? route[0]! : type==='treasure' ? route[0]! : route.at(-2)!;
+      const candidate=anchor(platform,kind,floor===1?.33:.79);
+      if (!landmarks.some(node=>node.surface===candidate.surface && Math.abs(node.x-candidate.x)<66)) landmarks.push(candidate);
+    }
+  }
   if (quiet) landmarks.push(anchor(middle, type === 'merchant' ? 'merchant' : type === 'shrine' ? 'shrine' : 'rest'));
   const placements: Encounter[] = [];
   const base = scaling(floor).budget;

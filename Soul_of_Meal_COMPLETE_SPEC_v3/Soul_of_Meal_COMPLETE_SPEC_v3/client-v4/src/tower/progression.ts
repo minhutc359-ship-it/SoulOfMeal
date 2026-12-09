@@ -1,5 +1,6 @@
 import { createSeededRng } from '../core/clock.ts';
 import { floorSeed } from './world.ts';
+import type { ChestKind, Landmark } from './world.ts';
 
 export const ELEMENTS = ['fire', 'ice', 'storm', 'wood', 'shadow'] as const;
 export type Element = typeof ELEMENTS[number];
@@ -134,9 +135,11 @@ export const RECIPES = [
   { name:'Súp Lôi Đỉnh', element:'storm', ingredients:2, hp:12 }, { name:'Gỏi vườn Diệp Nhi', element:'wood', ingredients:2, hp:40 },
   { name:'Cà phê Dạ Vũ', element:'shadow', ingredients:2, hp:14 }, { name:'Mâm Vạn Vị', element:'all', ingredients:4, hp:65 },
 ] as const;
+export type Find = { kind: ChestKind | Landmark['type']; floor: number; item: string | null; traded: boolean;
+  gold: number; ingredients: number; hp: number; mana: number; points: number };
 export type Build = { level: number; exp: number; points: number; gold: number; ingredients: number; primary: Element | null;
   secondary: Element | null; attributes: Record<Attribute, number>; learned: string[]; skills: string[]; ultimate: string | null;
-  inventory: string[]; gear: Partial<Record<Slot, string>>; meal: number | null; ascension: number; awakened: boolean; mastery: number };
+  inventory: string[]; gear: Partial<Record<Slot, string>>; meal: number | null; ascension: number; awakened: boolean; mastery: number; lastFind?: Find; pendingAttributes?: number[] };
 export function newBuild(): Build {
   return {level:1,exp:0,points:0,gold:0,ingredients:0,primary:null,secondary:null,
     attributes:{vitality:0,force:0,guard:0,focus:0,agility:0,keen:0}, learned:[],skills:[], ultimate:null,

@@ -47,7 +47,7 @@ import { adventureParty, BANNERS, changeParty, drawSpirits, finishOnboarding, ME
 import { ADVENTURE_OFFERS, CRAFTED_GEAR_SLOTS, GEAR_SLOTS, adventureGearFor, changeAdventureInventory } from './modes/adventureStore.js';
 import { gachaHistory, gachaOdds, gachaPanel, inventoryRows, renderOnboarding, renderStarterReveal, revealGacha, spiritImage, storeDetail } from './shell/metaPanels.js';
 import { playGachaCinematic, shouldPlayGachaCinematic } from './shell/gachaCinematicDialog.js';
-import { bindArtworkFallbacks } from './render/artworkImages.js';
+import { artworkImage, bindArtworkFallbacks } from './render/artworkImages.js';
 import { openStoryDialog } from './shell/storyDialog.js';
 import { bindSceneNavigation } from './shell/sceneNavigation.js';
 import { cardIllustration, spiritIllustration, cardBackIllustration, tcgCardFace, openArtCollection, openFullArtwork } from './render/cardArtwork.js';
@@ -66,7 +66,6 @@ export function configureStrategyPreview(preview) {
   strategyPreview = preview;
   if (runtime.page === 'title') render();
 }
-const tcgChibiKey = (matchId, id) => `tcg:${matchId}:${id}`;
 const responsePending = match => tcgResponsePending(match, Boolean(strategyPreview));
 let offlineDownload;
 let offlineHDDownload;
@@ -198,19 +197,11 @@ function handleTcgPresentation(detail) {
   const damage = (sameAction ? prior.damage ?? 0 : 0) + (payload.hp_damage ?? payload.damage ?? 0);
   const style = support ? payload.kind : damage === 0 && payload.absorbed ? 'guard' : 'damage';
   const target = defeated && runtime.tcg.players[target_player]?.units.find(unit => unit.instance_id === targetId);
-  const fallen = target && matchCardArt(target);
-  if (strategyPreview) {
-    if (detail.source_id && (clip || payload.effect_kind !== 'trap')) {
-      boardSprites.cue(tcgChibiKey(matchId, detail.source_id), clip ?? 'skill_01', now, actionSeq, contact);
-    }
-    if (targetId && !support) {
-      boardSprites.cue(tcgChibiKey(matchId, targetId), defeated ? 'defeat' : 'hit', contact, actionSeq);
-    }
-  }
+  const fallen = target && tcgUnitArtwork(target);
   const impact = {
     element, matchId, actionSeq, damage, style, contact, expires: contact + 670,
     text: support ? `+${payload.amount} ${payload.label}` : style === 'guard' ? 'Chặn' : null,
-    fallen, fallenUnit: target || null,
+    fallen,
   };
   runtime.tcgImpacts.set(targetId, impact);
   if (Number.isInteger(target_lane)) runtime.tcgImpacts.set(tcgLaneId(target_player, target_lane), impact);
@@ -2718,6 +2709,13 @@ function tcgRow(units, player, targets, ...options) {
   </div>`;
 }
 
+function tcgUnitArtwork(unit) {
+  const fallback=matchCardArt(unit);
+  return strategyPreview
+    ? artworkImage(spiritIllustration(unit.character_id), { fallback, className:'tcg-splash', characterId:unit.character_id })
+    : `<img src="${escapeAttr(fallback)}" alt="" draggable="false">`;
+}
+
 function tcgLanes(units, friendly, declared, blocked, targetIds, defending, canStrike, strikes) {
   const player = friendly ? 0 : 1;
   return Array.from({ length: tcgBoardLimit(runtime.tcg) }, (_, lane) => {
@@ -2726,13 +2724,8 @@ function tcgLanes(units, friendly, declared, blocked, targetIds, defending, canS
     if (!unit) {
       const impact = runtime.tcgImpacts.get(laneId);
       const fallen = impact?.matchId === runtime.tcg.battleId && impact.expires > performance.now() ? impact.fallen : null;
-      const fallback = fallen ? `<img src="${escapeAttr(fallen)}" alt="">` : '';
-      const spirit = strategyPreview && impact?.fallenUnit;
-      const body = spirit && fallen
-        ? boardChibi(spirit.character_id, tcgChibiKey(runtime.tcg.battleId, spirit.instance_id), friendly ? 'E' : 'W', fallback)
-        : fallback;
       return `<div class="empty-slot" data-duel-id="${laneId}" aria-label="Vị trí ${lane + 1} trống">
-        ${body ? `<span class="tcg-unit-avatar tcg-fallen" style="--contact-delay:${Math.round(impact.contact - performance.now())}ms">${body}</span>` : ''}
+        ${fallen ? `<span class="tcg-unit-avatar tcg-fallen" style="--contact-delay:${Math.round(impact.contact - performance.now())}ms">${fallen}</span>` : ''}
         ${tcgImpact(laneId)}</div>`;
     }
     const selectable = friendly && (canStrike || runtime.tcgAttackers) && tcgCanStrike(runtime.tcg, player, unit);
@@ -2744,10 +2737,7 @@ function tcgLanes(units, friendly, declared, blocked, targetIds, defending, canS
     const frontline = runtime.tcg.frontline && tcgActiveUnit(runtime.tcg, player)?.instance_id === unit.instance_id;
     const mark = badge === 'Tấn công' ? '⚔' : badge === 'Chặn' ? '◆' : badge;
     const css = `tcg-unit element-${unit.element} ${friendly ? 'friendly' : ''} ${selected || attacking ? 'tcg-attacking' : ''} ${blocking ? 'tcg-blocking' : ''}`;
-    const fallback = `<img src="${escapeAttr(matchCardArt(unit))}" alt="" draggable="false">`;
-    const portrait = strategyPreview
-      ? boardChibi(unit.character_id, tcgChibiKey(runtime.tcg.battleId, unit.instance_id), friendly ? 'E' : 'W', fallback)
-      : fallback;
+    const portrait = tcgUnitArtwork(unit);
     const impact = runtime.tcgImpacts.get(unit.instance_id);
     const timing = impact?.style === 'damage' ? `style="--splash-hit-delay:${Math.round(impact.contact - performance.now())}ms"` : '';
     const identity = `data-duel-id="${escapeAttr(unit.instance_id)}" data-ready="${tcgCanAttack(unit)}" data-rooted="${Boolean(unit.rootedUntil)}" ${guard ? 'data-guard' : ''} ${frontline ? 'data-frontline' : ''} ${timing}`;
@@ -4069,7 +4059,7 @@ function animate(now) {
   }
   const reducedMotion = app.dataset.motion === 'reduced';
   if (runtime.page === 'guide' && runtime.guidePage === 'effects') paintEffectPreview(now, reducedMotion);
-  if (['home', 'roster'].includes(runtime.page) || (runtime.page === 'chess' && !runtime.chessReplay) || (strategyPreview && runtime.page === 'tcg')) {
+  if (['home', 'roster'].includes(runtime.page) || (runtime.page === 'chess' && !runtime.chessReplay)) {
     boardSprites.paint(app, delta, now, reducedMotion);
   }
   if (runtime.page === 'tcg') duelEffects.paint(app.querySelector('.duel-effects'), runtime.tcg?.battleId, now, reducedMotion, (event, point) => {
@@ -4089,7 +4079,7 @@ function animate(now) {
   }, runtime.save.settings.effectsLimited, Boolean(strategyPreview));
   if (runtime.page === 'tcg' && runtime.tcgResultPending === runtime.tcg && runtime.tcg?.result && !modalOpen
       && runtime.tcgResultPause.ready(delta * 1000, strategyPreview?.pending()
-        || (strategyPreview && boardSprites.pending(tcgChibiKey(runtime.tcg.battleId, ''), now)) || tcgPresentationPending(runtime.tcg.battleId, now, {
+        || tcgPresentationPending(runtime.tcg.battleId, now, {
         effects: duelEffects, cards: tcgCardMotion, impacts: runtime.tcgImpacts,
         cues: [runtime.tcgCutIn, runtime.tcgReveal, runtime.tcgRecipeFlash],
       }))) {

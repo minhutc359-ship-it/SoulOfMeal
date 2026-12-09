@@ -1,8 +1,8 @@
 import { createSeededRng } from '../core/clock.ts';
 import { BASIC, ITEMS, REACTIONS, RECIPES, RUNES, SKILLS, gainExperience, loot, powerOf } from './progression.ts';
-import type { Build, Element, Skill } from './progression.ts';
+import type { Build, Element, Find, Skill } from './progression.ts';
 import { HEIGHT, PHYSICS, RECOVERY_Y, WIDTH, floorSeed, move, scaling } from './world.ts';
-import type { Affix, Body, Encounter, Floor, Point, Surface } from './world.ts';
+import type { Affix, Body, Encounter, Floor, Landmark, Point, Surface } from './world.ts';
 
 const FALL_TICKS = 25;
 const GEL = 30;
@@ -115,7 +115,7 @@ export class TowerBattle {
       shield:0,shieldUntil:0,dashEnd:0,dashReady:0,immune:0,hurt:0,dead:null,cast:null,combo:0,comboEnd:0,statuses:status(),
       cooldowns:{},revived:false},
       enemies:map.encounters.map(actor => spawnEnemy(actor,map,hardcore)), shots:[], zones:[], opened:[], wave:0,end:null,ready:false,
-      lastClear:0,choices:[],selected:build.level,nextId:1,visited:[ground] };
+      lastClear:0,choices:[...(build.pendingAttributes ?? [])],selected:build.level,nextId:1,visited:[ground] };
   }
 
   get stats() { return this.power; }
@@ -152,32 +152,55 @@ export class TowerBattle {
   safeArea() {
     return !this.activeEnemies.some(unit => unit.hp > 0 && Math.abs(unit.x-this.hero.x) < 150);
   }
-  interact() {
-    if (!this.hero.hp || this.state.end) return '';
-    const object = this.map.landmarks.find(item => !this.state.opened.includes(item.id) && this.near(item));
-    if (!object) return '';
+  landmark() {
+    return this.map.landmarks.reduce<Landmark | undefined>((closest,node) => {
+      const active = ['merchant','rest','chest'].includes(node.type) || !this.state.opened.includes(node.id);
+      if (active && this.near(node) && (!closest || distance(node,this.hero)<distance(closest,this.hero))) return node;
+      return closest;
+    },undefined);
+  }
+  interact(object = this.landmark()): Find | undefined {
+    if (!object || !this.hero.hp || this.state.end && !this.state.ready || !this.near(object)
+      || !this.map.landmarks.includes(object) || this.state.opened.includes(object.id)) return;
     this.state.opened.push(object.id);
-    if (object.type === 'chest') {
-      this.give(loot(this.map.seed,this.map.floor,11,this.map.floor >= 7 && this.map.seed % 2 === 0));
-      this.build.gold += 16 + Math.floor(Math.sqrt(this.map.floor) * 4);
-      this.build.ingredients += 2;
+    const { gold,ingredients,points } = this.build;
+    const { hp,mana } = this.hero;
+    let item: string | null = null, traded = false;
+    if (object.type==='chest') {
+      const kind = object.chest ?? 'gear';
+      this.build.gold += (kind==='supplies'?26:16) + Math.floor(Math.sqrt(this.map.floor)*4);
+      this.build.ingredients += kind==='supplies'?4:2;
+      if (kind!=='supplies') {
+        item = loot(this.map.seed,this.map.floor,11,kind==='relic');
+        traded = !this.give(item);
+      }
     }
-    if (object.type === 'rest') {
-      this.hero.hp = this.power.hp;
-      this.hero.mana = this.power.mana;
+    if (object.type==='rest' || object.type==='well') {
+      this.hero.hp = object.type==='rest' ? this.power.hp : bounded(hp+Math.ceil(this.power.hp*.35),this.power.hp);
+      this.hero.mana = object.type==='rest' ? this.power.mana : bounded(mana+Math.ceil(this.power.mana*.6),this.power.mana);
     }
-    if (object.type === 'shrine') { this.build.points++; this.hero.hp = bounded(this.hero.hp+20,this.power.hp); }
-    this.emit('reward',object,{ fx:object.type === 'key' ? 'pickups/key-glint' : object.type === 'rest' ? 'holy/heal' : 'pickups/chest-open',
-      label:object.type === 'key' ? 'Đã lấy ấn' : object.type === 'chest' ? 'Nhận chiến lợi phẩm' : undefined });
-    return object.type;
+    if (object.type==='shrine') {
+      this.build.points++;
+      this.hero.hp = bounded(hp+20,this.power.hp);
+    }
+    if (object.type==='herbs') this.build.ingredients+=3;
+    if (object.type==='memory') this.build.points++;
+    const receipt: Find = {kind:object.chest ?? object.type,floor:this.map.floor,item,traded,gold:this.build.gold-gold,
+      ingredients:this.build.ingredients-ingredients,hp:Math.ceil(this.hero.hp-hp),mana:Math.ceil(this.hero.mana-mana),points:this.build.points-points};
+    if (object.type!=='merchant' && object.type!=='key') this.build.lastFind=receipt;
+    this.emit('reward',object,{fx:object.type==='chest'?'pickups/chest-open':object.type==='key'?'pickups/key-glint':
+      ['rest','well','shrine'].includes(object.type)?'holy/heal':object.type==='memory'?'arcane/rune-circle':'pickups/collect-burst'});
+    return receipt;
   }
   give(id: string) {
-    if (!Object.hasOwn(ITEMS,id)) return;
+    const item=ITEMS[id];
+    if (!item) return false;
     if (this.build.inventory.includes(id) || this.build.inventory.length >= 48) {
-      this.build.gold += 8 + ITEMS[id]!.tier * 3;
-      return;
+      this.build.gold += 8 + item.tier * 3;
+      return false;
     }
     this.build.inventory.push(id);
+    return true;
   }
   advance(ticks: number) {
     for (let i = 0; i < ticks; i++) {
@@ -266,7 +289,7 @@ export class TowerBattle {
     const canJump = canMove && this.jumpUntil >= this.tick;
     const groundJump = canJump && (was !== null || this.groundUntil >= this.tick);
     const airJump = canJump && !groundJump && this.map.floor >= 15 && h.jumps < 2;
-    if (motion && !casting) h.facing = motion;
+    if (motion && h.dashEnd <= this.tick) h.facing = motion;
     if (canMove && dash && this.tick >= h.dashReady && (!casting || this.tick >= h.cast!.hit + 5)
       && (was || this.map.floor >= 15)) {
       h.cast = null;
@@ -283,7 +306,7 @@ export class TowerBattle {
     }
     const stride = motion * PHYSICS.speed * this.power.move * (h.statuses.slow > this.tick ? .62 : 1);
     const velocity = h.dashEnd > this.tick ? h.facing * 6.4 : !canMove ? 0
-      : casting && was && !groundJump ? stride * .22 : stride;
+      : casting && h.cast!.skill!=='basic' && was && !groundJump ? stride * .72 : stride;
     move(h,this.map.surfaces,velocity,groundJump);
     h.x = bounded(h.x,this.map.width-8,8);
     if (h.grounded) {

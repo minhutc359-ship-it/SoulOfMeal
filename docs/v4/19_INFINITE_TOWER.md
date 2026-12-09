@@ -37,3 +37,11 @@ Lệnh `node --test client-v4/test/tower.test.mjs` kiểm tra 10.000 seed tại 
 ### Phạm vi nghiệm thu còn mở
 
 Cân bằng chiến đấu kéo dài ở tầng cao và đo FPS, bộ nhớ, thời gian chuyển tầng trên máy thật chưa có số liệu nghiệm thu. Các thông số gameplay và phối âm hiện hành là PROPOSED. Bảng xếp hạng liên thiết bị nằm ngoài phạm vi theo yêu cầu mới.
+
+### Điều khiển, vật thể và bộ bài Remake
+
+- Vùng điều hướng nhận chạm ở cả hai mũi tên và khoảng phía trên. Vuốt ngang để điều hướng, giữ ngón hiện tại rồi chạm nút hành động bằng ngón khác. Đánh thường giữ tốc độ chạy và ghi hướng đòn khi ra lệnh. Giữ nút đánh để lặp theo hồi chiêu.
+- Bấm ảnh Vị Linh để mở Chỉ số và cộng thuộc tính khi rảnh. Điểm thuộc tính chưa dùng đi theo lượt qua tầng mới và mốc lưu. Bảng Linh Ấn có nút riêng trên HUD, các cụm theo mốc và tên kỹ năng cần học trước.
+- Tầng đầu có rương trang bị và khóm thảo mộc. Các tầng khác thêm rương tiếp tế, rương linh vật, giếng và bia ký ức theo seed. Rương ghi món, chỉ số và phần thưởng thực nhận. Túi đồ hiển thị phần thưởng gần nhất. Cấu trúc đường đi, seed quái và khóa tương tác cũ được giữ để tải lại lượt.
+- Sáu sprite vật thể mới được tạo từ atlas alpha cho game nhập vai nhìn ngang, gồm ba rương, khóm gia vị, giếng đá và bia đá. Khung được tách, cắt biên alpha, đóng WebP và ghi nguồn trong `landmarks.manifest.json`. Quy mô phần thưởng là PROPOSED.
+- TCG Remake lấy splash art Vị Linh từ danh mục hiện có và dùng minh họa thẻ tương ứng làm dự phòng. PixelFX đánh dấu triệu hồi, bẫy, đường phép, va chạm, đỡ đòn và hạ quân. Nhịp kết quả vẫn đợi các hiệu ứng cuối và một giây đệm.

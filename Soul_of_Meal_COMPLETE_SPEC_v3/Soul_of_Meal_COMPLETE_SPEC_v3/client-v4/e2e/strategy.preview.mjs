@@ -117,7 +117,11 @@ test('TCG tries landscape when entering and leaves the final blow visible before
     await expect.poll(() => page.evaluate(() => window.orientationAttempts)).toEqual(['landscape']);
     await page.setViewportSize({ width: 780, height: 390 });
   }
-  await expect(page.locator('.friendly-row .board-chibi')).toHaveCount(1);
+  const art=page.locator('.friendly-row img.tcg-splash');
+  await expect(art).toHaveCount(1);
+  await expect(art).toHaveAttribute('data-art-character','chr_bunbo_holinh');
+  await expect.poll(()=>art.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await expect(page.locator('.duel-field .board-chibi')).toHaveCount(0);
   await page.screenshot({ path: info.outputPath('tcg-field.png') });
   await page.locator('[data-tcg-attacker]').click();
   await page.locator('[data-tcg-strike-target="commander"]').click();

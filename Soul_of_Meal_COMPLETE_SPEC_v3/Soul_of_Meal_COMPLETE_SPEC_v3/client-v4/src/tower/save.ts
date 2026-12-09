@@ -6,7 +6,7 @@ import { TowerBattle } from './combat.ts';
 import type { State } from './combat.ts';
 import { ELEMENTS, ITEMS, RUNES, SKILLS, newBuild, powerOf } from './progression.ts';
 import type { Build } from './progression.ts';
-import { BIOMES, GENERATOR, floorSeed, generateFloor } from './world.ts';
+import { BIOMES, GENERATOR, chestNames, floorSeed, generateFloor, objectNames } from './world.ts';
 import type { Biome } from './world.ts';
 
 export type Mode = 'adventure' | 'hardcore' | 'daily';
@@ -25,7 +25,7 @@ export function dailyKey(now = Date.now()) { return Math.floor((now+7*60*60*1000
 export const dailySeed = (day: number) => floorSeed(0x2501_cafe,day);
 function validBuild(value: unknown): value is Build {
   if (!isRecord(value)) return false;
-  const {skills,learned,inventory,gear,primary,secondary,attributes,ultimate,meal,awakened} = value;
+  const {skills,learned,inventory,gear,primary,secondary,attributes,ultimate,meal,awakened,lastFind,pendingAttributes} = value;
   return positive(value.level) && ['exp','points','gold','ingredients','ascension','mastery'].every(key => isCount(value[key])) &&
     (primary===null || ELEMENTS.some(element => element === primary)) && (secondary===null || ELEMENTS.some(element=>element===secondary && element!==primary)) &&
     Array.isArray(skills) && skills.length<=4 && skills.every(id=>typeof id==='string'&&Object.hasOwn(SKILLS,id)) &&
@@ -34,7 +34,12 @@ function validBuild(value: unknown): value is Build {
     Array.isArray(inventory) && inventory.length<=48 && inventory.every(id=>typeof id==='string'&&Object.hasOwn(ITEMS,id)) &&
     isRecord(gear) && Object.values(gear).every(id=>typeof id==='string'&&Object.hasOwn(ITEMS,id)) &&
     isRecord(attributes) && ['vitality','force','guard','focus','agility','keen'].every(key=>isCount(attributes[key])) &&
-    (meal===null || isCount(meal) && meal<6) && typeof awakened==='boolean';
+    (meal===null || isCount(meal) && meal<6) && typeof awakened==='boolean' &&
+    (pendingAttributes===undefined || Array.isArray(pendingAttributes) && pendingAttributes.every(positive)) &&
+    (lastFind===undefined || isRecord(lastFind) && typeof lastFind.kind==='string' &&
+      (Object.hasOwn(chestNames,lastFind.kind) || Object.hasOwn(objectNames,lastFind.kind)) &&
+      ['floor','gold','ingredients','hp','mana','points'].every(field=>isCount(lastFind[field])) &&
+      (lastFind.item===null || typeof lastFind.item==='string' && Object.hasOwn(ITEMS,lastFind.item)) && typeof lastFind.traded==='boolean');
 }
 function validState(value: unknown): value is State {
   if (!isRecord(value)) return false;
@@ -45,7 +50,7 @@ function validState(value: unknown): value is State {
       isRecord(enemy) && finite(enemy.x) && finite(enemy.y) && finite(enemy.hp) && Array.isArray(enemy.affixes) &&
       isRecord(enemy.statuses) && typeof enemy.home==='string') &&
     Array.isArray(shots) && shots.length<=32 && Array.isArray(zones) && zones.length<=7 &&
-    Array.isArray(opened) && opened.length<=5 && Array.isArray(upgrades) && upgrades.length<=80 && Array.isArray(visited) &&
+    Array.isArray(opened) && opened.length<=10 && opened.every(key=>typeof key==='string') && Array.isArray(upgrades) && upgrades.every(positive) && Array.isArray(visited) &&
     ['cleared','lost',null].includes(end as never) && typeof ready==='boolean';
 }
 function validRun(value: unknown, mode: Mode): value is Run {
@@ -142,6 +147,7 @@ export function reachFloor(run: Run, battle: TowerBattle): Run {
 export function nextFloor(run: Run, battle: TowerBattle): Run {
   if (!battle.state.ready || battle.state.end!=='cleared' || !battle.near(battle.map.portal)) throw new Error('Portal is not ready');
   const floor = run.floor+1, build = structuredClone(battle.build);
+  build.pendingAttributes=[...battle.state.choices];
   if (floor===2) build.points+=2;
   if (floor>30 && floor%2===0) build.points++;
   if (floor%50===0) build.ascension++;

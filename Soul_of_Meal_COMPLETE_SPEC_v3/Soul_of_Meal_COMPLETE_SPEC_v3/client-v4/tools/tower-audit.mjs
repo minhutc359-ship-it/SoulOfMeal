@@ -117,16 +117,21 @@ for (const biome of Object.values(biomes)) {
   if (!Object.hasOwn(backgrounds, biome.background)) throw new Error('Biome art unavailable');
   biome.available = Boolean(tilesets[biome.tileset ?? 'tower']);
 }
+const landmarks = Object.fromEntries(entries(towerArt + 'landmarks', /\.webp$/).map(path => [idOf(path), {
+  ...image(path), source:'Original generated Soul of Meal map-prop atlas',
+  sourceSha256:'01c9d52721c17c77841f535733463425c8708fbd2013b5605ff6d412c4be1e44',
+  license:'Project asset, art acceptance pending', groundAnchor:[.5,1],
+}]));
 function save(name, value) {
   writeFileSync(join(output, name + '.json'), JSON.stringify(value, null, 2) + '\n');
 }
-for (const [name, value] of Object.entries({ units, animations, effects: fx, tilesets, backgrounds, audio, biomes })) {
+for (const [name, value] of Object.entries({ units, animations, effects: fx, tilesets, backgrounds, audio, biomes, landmarks })) {
   save(name + '.manifest', value);
 }
 const report = { scope: 'Playable client media and pinned effect catalog. Concept reference art and archives are excluded.',
   counts: { units: Object.keys(units).length, authoredCombat: Object.values(units).filter(unit => unit.authoredCombat).length,
     frameAtlases: atlas.length + Object.keys(towerPages).length, newActors:Object.keys(towerAssets).length, effects: effects.length, backgrounds: Object.keys(backgrounds).length, audio: Object.keys(audio).length,
-    sideTilesets: Object.values(tilesets).filter(tile=>tile.availableInTower).length },
+    landmarks: Object.keys(landmarks).length, sideTilesets: Object.values(tilesets).filter(tile=>tile.availableInTower).length },
   remaining: ['Physical-device art and performance acceptance', 'Verify original project music rights for production',
     'Patch Pixel font excluded', 'Some creature portraits have no combat atlas'] };
 save('asset-audit-report', report);

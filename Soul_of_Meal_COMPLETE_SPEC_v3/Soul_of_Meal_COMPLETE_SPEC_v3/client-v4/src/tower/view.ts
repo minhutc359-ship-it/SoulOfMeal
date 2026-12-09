@@ -6,7 +6,7 @@ import { spriteActor } from '../fx/bridge.js';
 import { SKILLS, COLORS, REACTIONS } from './progression.ts';
 import { actorSprite, bossName, ENEMY_FX } from './combat.ts';
 import type { Event, TowerBattle } from './combat.ts';
-import { HEIGHT, WIDTH } from './world.ts';
+import { HEIGHT, WIDTH, landmarkName } from './world.ts';
 import type { Biome, Point } from './world.ts';
 import terrain from './art/terrain.webp';
 import depths from './art/terrain-depths.webp';
@@ -27,7 +27,6 @@ import shadow from '../../../client/assets/original/scenes/sanctum.webp';
 import frost from '../adventure/scenes/snow.webp';
 import volcano from '../../../client/assets/original/scenes/caldera.webp';
 import portal from '../../../client/assets/original/props/portal.webp';
-import chest from '../../../client/assets/original/props/chest_closed.webp';
 import chestOpen from '../../../client/assets/original/props/chest_open.webp';
 import tree from '../../../client/assets/original/props/tree.webp';
 import lamp from '../../../client/assets/original/props/boss_stove.webp';
@@ -35,6 +34,16 @@ import stall from '../../../client/assets/original/props/house_merchant.webp';
 import hollowPot from '../../../client/assets/original/props/hollow_cauldron.webp';
 import conch from '../../../client/assets/original/props/tidal_conch.webp';
 import seal from '../../../client/assets/original/items/flavor_seal.webp';
+
+import supplies from './art/landmarks/supplies.webp';
+import gear from './art/landmarks/gear.webp';
+import relic from './art/landmarks/relic.webp';
+import herbs from './art/landmarks/herbs.webp';
+import well from './art/landmarks/well.webp';
+import memory from './art/landmarks/memory.webp';
+import guild from '../../../client/assets/original/props/house_guild.webp';
+import kitchen from '../../../client/assets/original/props/house_kitchen.webp';
+import pine from '../../../client/assets/sprites/maps/tree_02.png';
 
 const ENVIRONMENTS: Record<Biome, { bg: string; band: number; ground?: string; ambient: string[]; tint: string }> = {
   forest:{bg:forest,band:0,ambient:['weather/fireflies','weather/falling-leaves','critters/butterfly','critters/bird'],tint:'#0a2d1784'},
@@ -51,7 +60,7 @@ const ENVIRONMENTS: Record<Biome, { bg: string; band: number; ground?: string; a
   corruption:{bg:corruption,ground:depths,band:3,ambient:['weather/storm','weather/fog','critters/eyeball','critters/flying-skull'],tint:'#31152f47'},
 };
 const UTILITY = ['melee/sword-slash','holy/heal','impacts/crit-hit','impacts/parry','ui/exclamation','spawn/soul-rise','spawn/poof',
-  'spawn/respawn-beam','spawn/summon-rise','arcane/magic-circle-cast','ui/level-up','pickups/key-glint','pickups/chest-open','fire/fire-ring',
+  'spawn/respawn-beam','spawn/summon-rise','pickups/collect-burst','arcane/rune-circle','arcane/magic-circle-cast','ui/level-up','pickups/key-glint','pickups/chest-open','fire/fire-ring',
   'arcane/blink-in','arcane/blink-out','arcane/portal','ui/achievement','nature/healing-bloom','transitions/diamond-wipe'];
 export function warmTowerArt(biome: Biome) {
   return imageAsset(ENVIRONMENTS[biome].bg);
@@ -73,7 +82,11 @@ async function loadTowerSprites(battle: TowerBattle, heroId: string) {
   return sprites;
 }
 const SKILL_IDS = new Set([...UTILITY,...ENEMY_FX,...Object.values(SKILLS).map(skill=>skill.fx),...REACTIONS.flatMap(item=>item.fx)]);
-const landscapeProps = { portal, chest, chestOpen, tree, lamp, stall, seal, hollowPot, conch };
+const landscapeProps = { portal, chestOpen, tree, lamp, stall, seal, hollowPot, conch, supplies, gear, relic, herbs, well, memory, guild, kitchen, pine };
+const groveDecor = ['tree','pine','herbs','pine','conch','tree'] as const;
+const stoneDecor = ['memory','guild','conch','pine','hollowPot','lamp'] as const;
+const coldDecor = ['conch','pine','memory','conch','hollowPot','pine'] as const;
+const warmDecor = ['lamp','hollowPot','memory','kitchen','conch','lamp'] as const;
 const shotArt = { fire:trails.fire,ice:trails.water,storm:trails.light,wood:trails.wood,shadow:trails.shadow,neutral:trails.light };
 const zoneFx = new Set(['fire/fire-ring','fire/meteor','fire/flame-pillar','ice/ice-spikes','ice/frost-nova','ice/ice-shatter',
   'nature/earth-spike','lightning/lightning-strike','lightning/thunderclap','shadow/dark-explosion','holy/heal','spawn/poof','ui/level-up']);
@@ -212,10 +225,12 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       for (const decoration of battle.map.decor) {
         if (decoration.x<sx-100 || decoration.x>sx+WIDTH+100) continue;
         const biome=battle.map.biome;
-        const prop=['forest','garden','swamp'].includes(biome)?'tree'
-          : ['crystal','frost','astral'].includes(biome)?'conch'
-            : ['city','ruins','corruption'].includes(biome)?'hollowPot':'lamp';
-        drawProp(prop,decoration.x-sx,decoration.y-sy,prop==='tree'?52:34,.72);
+        const choices=['forest','garden','swamp'].includes(biome)?groveDecor
+          : ['crystal','frost','astral'].includes(biome)?coldDecor
+            : ['city','ruins','corruption'].includes(biome)?stoneDecor:warmDecor;
+        const prop=choices[decoration.variant]!;
+        const broad=['tree','pine','guild','kitchen'].includes(prop);
+        drawProp(prop,decoration.x-sx,decoration.y-sy,broad?51+decoration.variant*3:25+decoration.variant*2,.6);
       }
       for (const surface of battle.map.surfaces) {
         const left = Math.floor(surface.x-sx), right = Math.ceil(surface.x+surface.width-sx);
@@ -228,22 +243,24 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         context.drawImage(tile,Math.round((visibleX-left)/surface.width*384),env.band*96,
           Math.max(1,Math.round(drawn/surface.width*384)),h,visibleX,top,drawn,tall);
       }
+      const nearby=battle.landmark();
       for (const node of [...battle.map.landmarks,battle.map.portal]) {
         const x=node.x-sx,y=node.y-sy;
         if (x<-60||x>WIDTH+60) continue;
         const opened = battle.state.opened.includes(node.id);
+        if (opened && (node.type==='herbs' || node.type==='key')) continue;
         if (node.type==='merchant') {
           drawProp('stall',x,y,115,.94);
           drawSprite(context,sprites.get('npc_lilia')!,'idle',time*30,x-14,y,1,59);
         } else {
-          const art = node.type==='portal' ? 'portal' : node.type==='chest' ? opened?'chestOpen':'chest'
-            : node.type==='rest' ? 'lamp' : 'seal';
-          drawProp(art,x,y,node.type==='portal'?58:node.type==='rest'?51:31,node.type==='portal'&&!battle.state.ready?.54:1);
+          const art = node.type==='chest' ? opened?'chestOpen':node.chest ?? 'gear'
+            : node.type==='key'?'seal':node.type==='rest'?'lamp':node.type==='shrine'?'memory':node.type;
+          const width = { portal:58,chest:36,key:26,shrine:43,rest:48,herbs:23,well:45,memory:34 }[node.type];
+          drawProp(art,x,y,width,node.type==='portal'&&!battle.state.ready?.54:opened?.67:1);
         }
-        if (battle.near(node) && (node.type==='portal'||!opened)) {
-          const text = {portal:battle.state.ready?'Lên tầng':'Cổng đang khóa',chest:'Rương',key:'Ấn chìa khóa',
-            merchant:'Đổi vật phẩm',shrine:'Đàn ban phúc',rest:'Lửa trại'}[node.type];
-          frameText(text,x,y-47,9);
+        if (node===nearby || node.type==='portal' && battle.near(node)) {
+          const name = node.type==='portal' ? battle.state.ready?'Lên tầng':'Cổng đang khóa' : landmarkName(node);
+          frameText(name,x,y-(node.type==='merchant'?74:node.type==='well'?47:42),9);
         }
       }
       for (const enemy of battle.activeEnemies) {
@@ -281,7 +298,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       const pose = dead?'defeat':cast?cast.skill==='basic'?'attack_a':SKILLS[cast.skill]?.ultimate?'ultimate_01':'skill_01'
         : h.dashEnd>battle.tick || !h.grounded?'run':hurt?'hit':Math.abs(h.vx)>.1?'run':'idle';
       const age = dead?battle.tick-h.dead!:cast?retimedAge(cast,battle.tick):hurt?battle.tick-h.hurt:time*47;
-      drawSprite(context,sprites.get(heroId)!,pose,reduced?0:age,hx,hy,h.facing,79,dead?25:cast?cast.end-cast.from:undefined);
+      drawSprite(context,sprites.get(heroId)!,pose,reduced?0:age,hx,hy,cast?.direction??h.facing,79,dead?25:cast?cast.end-cast.from:undefined);
       if (h.shield>0) context.drawImage(shield,hx-24,hy-55,48,48);
       if (h.combo>=3 && h.comboEnd>battle.tick) frameText(`${h.combo} liên kích`,hx,hy-62,9,'#ffd783');
       for (const shot of battle.state.shots) {
