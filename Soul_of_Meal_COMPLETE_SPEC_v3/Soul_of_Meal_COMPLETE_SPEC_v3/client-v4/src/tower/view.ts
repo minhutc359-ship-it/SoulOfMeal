@@ -32,6 +32,8 @@ import chestOpen from '../../../client/assets/original/props/chest_open.webp';
 import tree from '../../../client/assets/original/props/tree.webp';
 import lamp from '../../../client/assets/original/props/boss_stove.webp';
 import stall from '../../../client/assets/original/props/house_merchant.webp';
+import hollowPot from '../../../client/assets/original/props/hollow_cauldron.webp';
+import conch from '../../../client/assets/original/props/tidal_conch.webp';
 import seal from '../../../client/assets/original/items/flavor_seal.webp';
 
 const ENVIRONMENTS: Record<Biome, { bg: string; band: number; ground?: string; ambient: string[]; tint: string }> = {
@@ -71,7 +73,7 @@ async function loadTowerSprites(battle: TowerBattle, heroId: string) {
   return sprites;
 }
 const SKILL_IDS = new Set([...UTILITY,...ENEMY_FX,...Object.values(SKILLS).map(skill=>skill.fx),...REACTIONS.flatMap(item=>item.fx)]);
-const landscapeProps = { portal, chest, chestOpen, tree, lamp, stall, seal };
+const landscapeProps = { portal, chest, chestOpen, tree, lamp, stall, seal, hollowPot, conch };
 const shotArt = { fire:trails.fire,ice:trails.water,storm:trails.light,wood:trails.wood,shadow:trails.shadow,neutral:trails.light };
 const zoneFx = new Set(['fire/fire-ring','fire/meteor','fire/flame-pillar','ice/ice-spikes','ice/frost-nova','ice/ice-shatter',
   'nature/earth-spike','lightning/lightning-strike','lightning/thunderclap','shadow/dark-explosion','holy/heal','spawn/poof','ui/level-up']);
@@ -187,13 +189,19 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         nextAmbient = time+3.8;
         const phase = Math.round(time/3.8) % env.ambient.length;
         const effect = env.ambient[phase]!;
-        const position = {x:WIDTH*(.28 + .36*Math.abs(Math.sin(time*.37))),y:HEIGHT*(phase<2?.66:.46)};
+        const fog = effect==='weather/fog';
+        const position = {x:WIDTH*(.28 + .36*Math.abs(Math.sin(time*.37))),y:HEIGHT*(fog?.52:phase<2?.66:.46)};
         const hasFloor = effect==='weather/fireflies'||effect==='weather/falling-leaves';
         weatherBottom = hasFloor ? position.y-30 : HEIGHT;
         ambiance.play(effect,position,{seconds:phase<2?2.9:1.6,durationScale:phase<2?.84:.75,ambient:true,
-          layer: 'front', seed:(battle.map.seed+Math.floor(time))>>>0,flashReduction:true});
+          layer:fog?'back':'front', seed:(battle.map.seed+Math.floor(time))>>>0,flashReduction:true});
       }
       ambiance?.tick(dt);
+      if (ambiance?.count) {
+        context.globalAlpha = .32;
+        ambiance.draw(context,'back');
+        context.globalAlpha = 1;
+      }
       if (battle.state.ready&&battle.state.end==='cleared'&&!portalCue) {
         portalCue=true;
         combat?.play('arcane/portal',()=>({x:battle.map.portal.x-camera.x,y:battle.map.portal.y-camera.y-26}),
@@ -203,7 +211,11 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       combat?.draw(context,'back');
       for (const decoration of battle.map.decor) {
         if (decoration.x<sx-100 || decoration.x>sx+WIDTH+100) continue;
-        drawProp(['forest','garden','swamp'].includes(battle.map.biome)?'tree':'lamp',decoration.x-sx,decoration.y-sy,60,.76);
+        const biome=battle.map.biome;
+        const prop=['forest','garden','swamp'].includes(biome)?'tree'
+          : ['crystal','frost','astral'].includes(biome)?'conch'
+            : ['city','ruins','corruption'].includes(biome)?'hollowPot':'lamp';
+        drawProp(prop,decoration.x-sx,decoration.y-sy,prop==='tree'?52:34,.72);
       }
       for (const surface of battle.map.surfaces) {
         const left = Math.floor(surface.x-sx), right = Math.ceil(surface.x+surface.width-sx);
@@ -254,7 +266,8 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           const warnY=y-size*.70;
           bar(x,warnY,enemy.hp/enemy.maxHp,enemy.type==='boss'?57:23,'#ef996c');
           if (cast && battle.tick<cast.hit) {
-            frameText(cast.phase>0?'Né khỏi vị trí!':'!',x,warnY-7,10,'#ffb982');
+            if (cast.phase>0) frameText('Né khỏi vị trí!',x,warnY-7,10,'#ffb982');
+            else if (!combat) frameText('!',x,warnY-7,10,'#ffb982');
             if (cast.phase>0 && cast.skill==='melee') frameText('Né!',cast.target-sx,y-9,10,'#ffd583');
           } else if (enemy.type==='boss' && !battle.state.end) frameText(`${bossName(battle.map)} · ${enemy.phase+1}`,x,warnY-6);
           else if (enemy.affixes.length) frameText(enemy.affixes.map(affix=>AFFIX_LABELS[affix]).join(' · '),x,warnY-6,8,'#ffd477');
