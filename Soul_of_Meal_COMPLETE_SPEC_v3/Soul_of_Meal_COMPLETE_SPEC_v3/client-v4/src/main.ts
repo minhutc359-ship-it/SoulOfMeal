@@ -6,6 +6,7 @@ import { initDisplay } from './core/display.ts';
 import './style.css';
 
 const landscapeForTouch = initDisplay();
+const adventureQA = import.meta.env.DEV && new URL(location.href).searchParams.get('qa') === 'adventure';
 initOffline();
 
 function element<T extends HTMLElement>(id: string) {
@@ -61,13 +62,14 @@ function showTitle(moveFocus = false) {
   setMusicSettings(current && 'save' in current ? current.save.settings.music : 70, quiet);
   updateMusicButton();
   const kind = current?.kind;
-  open.hidden = !kind || kind === 'damaged';
+  open.hidden = !adventureQA || !kind || kind === 'damaged';
   open.disabled = false;
   openTower.disabled = !kind || kind === 'damaged';
   open.textContent = kind === 'empty' ? 'Bắt đầu' : kind === 'legacy' ? 'Nhập hồ sơ V3.2' : 'Tiếp tục';
   retry.hidden = Boolean(kind);
   exportButton.hidden = !kind || kind === 'empty';
   reset.hidden = kind !== 'damaged';
+  openTower.textContent = !adventureQA && kind === 'legacy' ? 'Nhập hồ sơ và vào Tháp' : 'Tháp Linh Hồn';
   detail.textContent = kind === 'damaged'
     ? 'Hồ sơ trên thiết bị bị lỗi. Bạn có thể tải bản sao trước khi tạo lại.'
     : kind === 'backup' ? 'Có thể khôi phục hồ sơ V4 từ bản sao gần nhất.'
@@ -76,7 +78,7 @@ function showTitle(moveFocus = false) {
   if (moveFocus) title.focus();
 }
 
-async function openSave(action: 'continue' | 'new' | 'reset', next: 'adventure' | 'tower' = 'adventure') {
+async function openSave(action: 'continue' | 'new' | 'reset', next: 'adventure' | 'tower' = 'tower') {
   if (!store || !current || busy) return;
   const kind = current.kind;
   busy = true;
@@ -88,7 +90,7 @@ async function openSave(action: 'continue' | 'new' | 'reset', next: 'adventure' 
       : action === 'continue' && kind === 'backup' ? 'Đã khôi phục từ bản sao lưu.' : '';
     setMusicSettings(save.settings.music, quiet);
     const displayMusic = { muted: () => quiet, toggle: toggleMusic };
-    if (next === 'tower') {
+    if (!adventureQA || next === 'tower') {
       const { mountTower } = await import('./tower/entry.ts');
       game.hidden = true;
       tower.hidden = false;
@@ -109,7 +111,7 @@ async function openSave(action: 'continue' | 'new' | 'reset', next: 'adventure' 
   }
 }
 
-open.addEventListener('click', () => void openSave(current?.kind === 'empty' ? 'new' : 'continue'));
+open.addEventListener('click', () => void openSave(current?.kind === 'empty' ? 'new' : 'continue', 'adventure'));
 openTower.addEventListener('click', () => {
   landscapeForTouch();
   void openSave(current?.kind === 'empty' ? 'new' : 'continue', 'tower');
@@ -118,7 +120,7 @@ reset.addEventListener('click', () => {
   dialog.returnValue = '';
   dialog.showModal();
 });
-dialog.addEventListener('close', () => { if (dialog.returnValue === 'reset') void openSave('reset'); });
+dialog.addEventListener('close', () => { if (dialog.returnValue === 'reset') void openSave('reset', adventureQA ? 'adventure' : 'tower'); });
 retry.addEventListener('click', () => showTitle());
 exportButton.addEventListener('click', () => {
   if (!store) return;

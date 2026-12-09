@@ -1,0 +1,122 @@
+[
+  {
+    "character_id": "mob_tower_bat",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "mob_tower_pot",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "boss_tower_crystal",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "boss_tower_cauldron",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "boss_tower_crane",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "boss_tower_astral",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "boss_tower_lotus",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "boss_tower_mortar",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "mob_tower_chili",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "mob_tower_tea",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "mob_tower_rice",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  },
+  {
+    "character_id": "boss_tower_sparrow",
+    "checked_frames": 4,
+    "errors": [],
+    "warnings": [
+      "License status not approved; do not ship to production",
+      "Identity not yet human-approved"
+    ],
+    "pass": true
+  }
+]

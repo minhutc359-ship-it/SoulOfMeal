@@ -2,6 +2,7 @@ import { configureStrategyPreview } from '../../../client/src/main.js';
 import { cardCues } from '../fx/card-cues.js';
 import './strategy.css';
 import { strategyDisplay } from './display.js';
+import { towerRewards } from './tower-rewards.js';
 
 let controller;
 let paint;
@@ -35,10 +36,10 @@ document.documentElement.classList.add('strategy-preview');
 const display = strategyDisplay();
 if (matchMedia('(display-mode: standalone)').matches) void display.enter();
 configureStrategyPreview({
-  mode: mode === 'chess' ? 'chess' : 'tcg', cue, clear, display,
+  mode: mode === 'gacha' ? 'gacha' : 'tcg', cue, clear, display, towerRewards,
   pending: () => Boolean(paint?.pending()),
 });
 document.addEventListener('click', event => {
-  const button = event.target.closest?.('[data-strategy-landscape], [data-strategy-start], [data-page="tcg"], [data-page="chess"], [data-enter]');
+  const button = event.target.closest?.('[data-strategy-landscape], [data-strategy-start], [data-page="tcg"], [data-enter]');
   if (button) void display.enter(button.hasAttribute('data-strategy-landscape'));
 }, { capture: true });

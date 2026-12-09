@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "character_id": "boss_tower_crane",
+  "skin_id": "default",
+  "frame_size_px": [
+    256,
+    256
+  ],
+  "anchor_normalized": [
+    0.5,
+    0.9
+  ],
+  "identity_review": "pending",
+  "rights_status": "pending_review",
+  "status": "preview",
+  "identity": "ivory feather silhouette · jade crest · golden belt",
+  "source_sha256": "635b6c4eaab8b6ac5166224f3ef9e93e3e6c61d7854b6f379b9fe8621fe9d936",
+  "source": "Original generated Soul of Meal sprite art",
+  "source_facing": "E",
+  "preview_mirror": "Lateral mirror around ground anchor. Directional VFX separate.",
+  "hitbox_world": {
+    "w": 30,
+    "h": 47,
+    "offset_x": 0,
+    "offset_y": 23.5
+  },
+  "sockets": {
+    "root": {
+      "x": 0.5,
+      "y": 0.9
+    },
+    "attack": {
+      "x": 0.7,
+      "y": 0.58
+    }
+  },
+  "animations": {
+    "idle": {
+      "fps": 8,
+      "loop": true,
+      "directions": {
+        "E": {
+          "frames": [
+            "client-v4/src/tower/art/sprites/frames/boss_tower_crane/default/animations/idle/E/boss_tower_crane_default_idle_e_f000.png"
+          ],
+          "events": []
+        }
+      }
+    },
+    "walk": {
+      "fps": 9,
+      "loop": true,
+      "directions": {
+        "E": {
+          "frames": [
+            "client-v4/src/tower/art/sprites/frames/boss_tower_crane/default/animations/walk/E/boss_tower_crane_default_walk_e_f000.png"
+          ],
+          "events": []
+        }
+      }
+    },
+    "attack_a": {
+      "fps": 12,
+      "loop": false,
+      "directions": {
+        "E": {
+          "frames": [
+            "client-v4/src/tower/art/sprites/frames/boss_tower_crane/default/animations/attack_a/E/boss_tower_crane_default_attack_a_e_f000.png"
+          ],
+          "events": []
+        }
+      }
+    },
+    "defeat": {
+      "fps": 12,
+      "loop": false,
+      "directions": {
+        "E": {
+          "frames": [
+            "client-v4/src/tower/art/sprites/frames/boss_tower_crane/default/animations/defeat/E/boss_tower_crane_default_defeat_e_f000.png"
+          ],
+          "events": []
+        }
+      }
+    }
+  }
+}

@@ -636,5 +636,185 @@
       "run"
     ],
     "presentation": "frame-atlas"
+  },
+  "mob_tower_bat": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/grove.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "mob_tower_pot": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/grove.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "boss_tower_crystal": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/grove.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "boss_tower_cauldron": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/grove.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "boss_tower_crane": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/guardians.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "boss_tower_astral": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/guardians.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "boss_tower_lotus": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/guardians.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "boss_tower_mortar": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/guardians.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "mob_tower_chili": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/spirits.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "mob_tower_tea": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/spirits.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "mob_tower_rice": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/spirits.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
+  },
+  "boss_tower_sparrow": {
+    "artwork": null,
+    "atlas": "client-v4/src/tower/art/sprites/spirits.webp",
+    "authoredCombat": true,
+    "animations": [
+      "idle",
+      "walk",
+      "run",
+      "attack_a",
+      "skill_01",
+      "hit",
+      "defeat"
+    ],
+    "presentation": "frame-atlas"
   }
 }

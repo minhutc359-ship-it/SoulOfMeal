@@ -108,6 +108,12 @@
 }
 .tower-stick,.tower-actions,#tower-skills {display:flex;gap:5px;align-items:end;}
 .tower-actions {flex-wrap:wrap;justify-content:end;}
+.tower-stick {pointer-events:auto;touch-action:none;gap:0;border-radius:22px;overflow:hidden;}
+.tower-stick .tower-control {border-radius:0;min-width:clamp(46px,9vw,75px);}
+.tower-stick .tower-control:first-child {border-radius:22px 0 0 22px;}
+.tower-stick .tower-control:last-child {border-radius:0 22px 22px 0;}
+.tower-jump {color:#fff4d7;border-color:#e7c98c;width:clamp(49px,10vw,77px);min-height:clamp(49px,9vw,72px);}
+.tower-jump span {font-size:1.6em;line-height:.88;margin-bottom:3px;}
 .tower-control {
   pointer-events:auto;touch-action:none;user-select:none;
   color:#fff0cd;background:radial-gradient(circle at 39% 26%,#496b55ed,#142c23df 77%);

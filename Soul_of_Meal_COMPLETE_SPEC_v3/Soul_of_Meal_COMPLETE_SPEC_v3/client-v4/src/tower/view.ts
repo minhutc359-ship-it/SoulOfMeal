@@ -1,19 +1,31 @@
 import { drawSprite, imageAsset, loadSprites } from '../adventure/art.ts';
+import type { Sprite } from '../adventure/art.ts';
 import { shieldArt, trails } from '../fx/art.ts';
 import { sceneEffects } from '../fx/scene.js';
 import { spriteActor } from '../fx/bridge.js';
 import { SKILLS, COLORS, REACTIONS } from './progression.ts';
-import { actorSprite, bossName, ENEMY_FX, FIGHTER, SPRITES } from './combat.ts';
+import { actorSprite, bossName, ENEMY_FX } from './combat.ts';
 import type { Event, TowerBattle } from './combat.ts';
 import { HEIGHT, WIDTH } from './world.ts';
 import type { Biome, Point } from './world.ts';
 import terrain from './art/terrain.webp';
-import forest from '../../../client/assets/original/scenes/forest.webp';
-import ruins from '../../../client/assets/original/scenes/sanctum.webp';
+import depths from './art/terrain-depths.webp';
+import grove from './art/sprites/grove.webp';
+import guardians from './art/sprites/guardians.webp';
+import spirits from './art/sprites/spirits.webp';
+import atlas from './art/sprites/atlas.json';
+import forest from './art/emerald.webp';
+import swamp from './art/swamp.webp';
+import crystal from './art/crystal.webp';
+import city from './art/city.webp';
+import corruption from './art/corruption.webp';
+import storm from './art/storm-peaks.webp';
+import orchard from './art/celestial.webp';
+import astral from './art/astral.webp';
+import ruins from '../../../client/assets/original/scenes/gacha_banquet.webp';
+import shadow from '../../../client/assets/original/scenes/sanctum.webp';
 import frost from '../adventure/scenes/snow.webp';
 import volcano from '../../../client/assets/original/scenes/caldera.webp';
-import storm from '../../../client/assets/original/scenes/chess_court.webp';
-import orchard from '../../../client/assets/original/scenes/orchard.webp';
 import portal from '../../../client/assets/original/props/portal.webp';
 import chest from '../../../client/assets/original/props/chest_closed.webp';
 import chestOpen from '../../../client/assets/original/props/chest_open.webp';
@@ -22,20 +34,41 @@ import lamp from '../../../client/assets/original/props/boss_stove.webp';
 import stall from '../../../client/assets/original/props/house_merchant.webp';
 import seal from '../../../client/assets/original/items/flavor_seal.webp';
 
-const ENVIRONMENTS: Record<Biome, { bg: string; band: number; ambient: string[]; tint: string }> = {
+const ENVIRONMENTS: Record<Biome, { bg: string; band: number; ground?: string; ambient: string[]; tint: string }> = {
   forest:{bg:forest,band:0,ambient:['weather/fireflies','weather/falling-leaves','critters/butterfly','critters/bird'],tint:'#0a2d1784'},
   ruins:{bg:ruins,band:1,ambient:['weather/fog','critters/wisp','critters/bat','fire/torch'],tint:'#30213985'},
   frost:{bg:frost,band:2,ambient:['weather/snow','weather/aurora','critters/wisp','critters/bird'],tint:'#16243a7d'},
   inferno:{bg:volcano,band:3,ambient:['weather/fog','fire/brazier','critters/bat','fire/campfire'],tint:'#4a1c1b8c'},
   storm:{bg:storm,band:1,ambient:['weather/rain','weather/clouds','critters/wisp','critters/bat'],tint:'#11233d85'},
   garden:{bg:orchard,band:0,ambient:['weather/cherry-blossoms','weather/god-rays','critters/butterfly','critters/bird'],tint:'#15432a82'},
-  shadow:{bg:ruins,band:1,ambient:['weather/fog','critters/flying-skull','critters/eyeball','critters/bat'],tint:'#2e16458f'},
+  shadow:{bg:shadow,band:1,ambient:['weather/fog','critters/flying-skull','critters/eyeball','critters/bat'],tint:'#2e16458f'},
+  swamp:{bg:swamp,ground:depths,band:0,ambient:['weather/fog','weather/fireflies','critters/frog','critters/fish-school'],tint:'#14352443'},
+  crystal:{bg:crystal,ground:depths,band:1,ambient:['weather/aurora','pickups/crystal-shard','critters/wisp','critters/bat'],tint:'#28134247'},
+  city:{bg:city,ground:depths,band:2,ambient:['weather/fog','fire/candle','critters/ghost','critters/bird'],tint:'#291b2945'},
+  astral:{bg:astral,ground:depths,band:1,ambient:['weather/shooting-stars','pickups/xp-orb','critters/wisp','critters/jellyfish'],tint:'#0d205147'},
+  corruption:{bg:corruption,ground:depths,band:3,ambient:['weather/storm','weather/fog','critters/eyeball','critters/flying-skull'],tint:'#31152f47'},
 };
 const UTILITY = ['melee/sword-slash','holy/heal','impacts/crit-hit','impacts/parry','ui/exclamation','spawn/soul-rise','spawn/poof',
   'spawn/respawn-beam','spawn/summon-rise','arcane/magic-circle-cast','ui/level-up','pickups/key-glint','pickups/chest-open','fire/fire-ring',
   'arcane/blink-in','arcane/blink-out','arcane/portal','ui/achievement','nature/healing-bloom','transitions/diamond-wipe'];
 export function warmTowerArt(biome: Biome) {
   return imageAsset(ENVIRONMENTS[biome].bg);
+}
+const spritePages = { grove, guardians, spirits };
+type TowerSprite = (typeof atlas)[keyof typeof atlas];
+const towerSprites: Readonly<Partial<Record<string, TowerSprite>>> = atlas;
+
+async function loadTowerSprites(battle: TowerBattle, heroId: string) {
+  const ids = [...new Set([heroId,'npc_lilia',actorSprite({type:'grunt'},battle.map),
+    ...battle.enemies.map(enemy=>actorSprite(enemy,battle.map))])];
+  const sprites = await loadSprites(ids.filter(id=>!towerSprites[id]));
+  for (const id of ids) {
+    const entry = towerSprites[id];
+    if (!entry) continue;
+    const sprite: Sprite = { image:await imageAsset(spritePages[entry.page as keyof typeof spritePages]),atlas:entry };
+    sprites.set(id,sprite);
+  }
+  return sprites;
 }
 const SKILL_IDS = new Set([...UTILITY,...ENEMY_FX,...Object.values(SKILLS).map(skill=>skill.fx),...REACTIONS.flatMap(item=>item.fx)]);
 const landscapeProps = { portal, chest, chestOpen, tree, lamp, stall, seal };
@@ -51,7 +84,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   const context = canvas.getContext('2d', { alpha: false })!;
   const env = ENVIRONMENTS[battle.map.biome];
   const [sky, tile, shield, sprites, props, bolts] = await Promise.all([
-    imageAsset(env.bg),imageAsset(terrain),imageAsset(shieldArt),loadSprites([...new Set([...SPRITES,heroId])]),
+    imageAsset(env.bg),imageAsset(env.ground ?? terrain),imageAsset(shieldArt),loadTowerSprites(battle,heroId),
     Promise.all(Object.entries(landscapeProps).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
     Promise.all(Object.entries(shotArt).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
   ]);
@@ -112,7 +145,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
     events(events: Event[]) {
       for (const event of events) {
         if (event.fx) {
-          const id = event.source===FIGHTER ? heroId : event.source ?? heroId;
+          const id = event.source ?? heroId;
           const foot = event.type === 'jump' || event.type === 'defeat' || event.type === 'reward' || zoneFx.has(event.fx);
           const offset = foot ? 0 : 21;
           const anchor = () => ({x:event.x-camera.x,y:event.y-camera.y-offset});
@@ -170,7 +203,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       combat?.draw(context,'back');
       for (const decoration of battle.map.decor) {
         if (decoration.x<sx-100 || decoration.x>sx+WIDTH+100) continue;
-        drawProp(['forest','garden'].includes(battle.map.biome)?'tree':'lamp',decoration.x-sx,decoration.y-sy,60,.76);
+        drawProp(['forest','garden','swamp'].includes(battle.map.biome)?'tree':'lamp',decoration.x-sx,decoration.y-sy,60,.76);
       }
       for (const surface of battle.map.surfaces) {
         const left = Math.floor(surface.x-sx), right = Math.ceil(surface.x+surface.width-sx);
@@ -206,14 +239,15 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         if (x < -100 || x > WIDTH+100) continue;
         const age = enemy.dead===null?0:battle.tick-enemy.dead;
         if (enemy.dead!==null && age>=25) continue;
-        const size = enemy.type==='boss'?108:enemy.affixes.length?77:62;
+        const id = actorSprite(enemy,battle.map);
+        const size = enemy.type==='boss'?125:enemy.affixes.length?77:id==='mob_tower_bat'?70:66;
         const cast = enemy.cast;
         const hit = enemy.hurt>0 && battle.tick-enemy.hurt<10;
         const clip = !enemy.hp?'defeat':cast?cast.skill==='ranged'?'skill_01':'attack_a':hit?'hit':
           enemy.vx && !battle.state.end?'walk':'idle';
         const drawAge = cast ? retimedAge(cast,battle.tick) : !enemy.hp?age : hit?battle.tick-enemy.hurt:time*49;
         context.globalAlpha = !enemy.hp?Math.min(1,(25-age)/12):1;
-        drawSprite(context,sprites.get(actorSprite(enemy,battle.map))!,clip,reduced?0:drawAge,x,y,enemy.face,size,
+        drawSprite(context,sprites.get(id)!,clip,reduced?0:drawAge,x,y,enemy.face,size,
           cast?cast.end-cast.from:!enemy.hp?25:undefined);
         context.globalAlpha = 1;
         if (enemy.hp) {

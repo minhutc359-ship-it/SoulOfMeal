@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('the player can find and play a repo animation in the full catalog', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.evaluate(async () => {
     const { browserSaveStore } = await import('/src/core/save.ts');
     const store = browserSaveStore();

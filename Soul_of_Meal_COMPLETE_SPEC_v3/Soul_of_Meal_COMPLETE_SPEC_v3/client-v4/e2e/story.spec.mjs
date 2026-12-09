@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 async function resumeStory(page, progress, lead) {
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.evaluate(async ({ progress, lead }) => {
     const { browserSaveStore } = await import('/src/core/save.ts');
     const store = browserSaveStore();

@@ -4,7 +4,7 @@ import { interact, leaveOpening } from './world-steps.mjs';
 test('festival practice supports defense placement and pinball on desktop and mobile', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await leaveOpening(page);
   await interact(page, 'Sân lễ hội');

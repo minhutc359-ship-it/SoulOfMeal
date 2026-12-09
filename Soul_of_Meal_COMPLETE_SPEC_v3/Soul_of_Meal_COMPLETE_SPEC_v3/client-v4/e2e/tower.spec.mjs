@@ -50,16 +50,20 @@ test('Tower opens from the title and saves seeded movement using desktop and tou
   if (info.project.use.hasTouch) {
     const pos=await page.getByRole('button',{name:'Phải',exact:true}).boundingBox();
     const session=await page.context().newCDPSession(page);
-    const point={x:pos.x+pos.width/2,y:pos.y+pos.height/2};
-    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
-    await page.waitForTimeout(420);
+    const jump=await page.getByRole('button',{name:'Nhảy',exact:true}).boundingBox();
+    const right={x:pos.x+pos.width/2,y:pos.y+pos.height/2,id:1};
+    const up={x:jump.x+jump.width/2,y:jump.y+jump.height/2,id:2};
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[right]});
+    await page.waitForTimeout(180);
+    await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[right,up]});
+    await page.waitForTimeout(115);
     await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await session.detach();
-    await page.getByRole('button',{name:'Nhảy',exact:true}).tap();
   } else {
     await page.keyboard.down('KeyD');
-    await page.waitForTimeout(420);
+    await page.waitForTimeout(180);
     await page.keyboard.press('Space');
+    await page.waitForTimeout(115);
     await page.keyboard.up('KeyD');
   }
   await page.getByRole('button',{name:'Tạm dừng',exact:true}).click();
@@ -67,7 +71,8 @@ test('Tower opens from the title and saves seeded movement using desktop and tou
   await expect(page.getByRole('button',{name:'Tiếp tục · Tầng 1',exact:true})).toBeVisible();
   const run=(await profile(page)).modes.infiniteTower.runs.adventure;
   expect(run.seed).toBe(4660);
-  expect(run.state.hero.x).toBeGreaterThan(65);
+  expect(run.state.hero.x).toBeGreaterThan(75);
+  expect(run.state.hero.y).toBeLessThan(222);
   await page.reload();
   await page.getByRole('button',{name:'Tháp Linh Hồn',exact:true}).click();
   await page.getByRole('button',{name:'Tiếp tục · Tầng 1',exact:true}).click();

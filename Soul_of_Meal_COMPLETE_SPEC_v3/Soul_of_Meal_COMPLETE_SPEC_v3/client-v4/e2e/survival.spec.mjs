@@ -14,7 +14,7 @@ test('survival uses the field controls and freezes the timer for an XP upgrade',
     };
   });
   await page.clock.install();
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await leaveOpening(page);
   await mode(page);

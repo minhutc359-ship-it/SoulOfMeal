@@ -10,7 +10,7 @@ test('grow and harvest crops, cook a meal and reload the shared bag', async ({ p
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.clock.install({ time: new Date(2026, 11, 7, 10) });
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await leaveOpening(page);
   await openGarden(page);
@@ -58,7 +58,7 @@ test('grow and harvest crops, cook a meal and reload the shared bag', async ({ p
 });
 
 test('assisted fishing catches and stores a fish using standard controls', async ({ page }, info) => {
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await leaveOpening(page);
   await interact(page, 'Bến cá');
@@ -86,7 +86,7 @@ test('assisted fishing catches and stores a fish using standard controls', async
 
 test('restaurant serves stocked food and updates coins after a reload', async ({ page }) => {
   await page.clock.install({ time: new Date(2026, 11, 7, 10) });
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.evaluate(async () => {
     const { browserSaveStore } = await import('/src/core/save.ts');
     const store = browserSaveStore();

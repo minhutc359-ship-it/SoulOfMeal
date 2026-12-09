@@ -5,7 +5,7 @@ import { interact, leaveOpening } from './world-steps.mjs';
 test('village introduction unlocks the forest and a real fight', async ({ page }, info) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Đêm Thất Vị' })).toBeVisible();
   await leaveOpening(page);

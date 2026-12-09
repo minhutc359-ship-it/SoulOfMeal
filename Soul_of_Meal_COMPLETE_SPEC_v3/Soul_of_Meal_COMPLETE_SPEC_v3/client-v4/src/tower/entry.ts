@@ -12,10 +12,12 @@ import type { TowerBattle } from './combat.ts';
 import { mixerSettings, towerSound } from './audio.ts';
 import { ATTRIBUTES, ELEMENTS, ITEMS, KEYSTONE_TEXT, LABELS, RARITIES, RELIC_TEXT, RECIPES, RUNES, SKILLS, SLOTS, experience, learn, loot, newBuild, offers, runeIssue } from './progression.ts';
 import type { Attribute, Element as Affinity, Slot } from './progression.ts';
-import { HEROES, battleFor, dailyKey, nextFloor, openRun, reachFloor, restoreCheckpoint, saveRun, towerStatus } from './save.ts';
+import { battleFor, dailyKey, nextFloor, openRun, reachFloor, restoreCheckpoint, saveRun, towerStatus } from './save.ts';
 import type { Mode, Run } from './save.ts';
+import { HEROES, towerSummons } from './heroes.ts';
 import { HEIGHT, HZ, TYPES, WIDTH, generateFloor } from './world.ts';
 import { AUDIO_GROUP } from './progression.ts';
+import { chapterEntry, towerJournal } from './story.ts';
 import { towerView, warmTowerArt } from './view.ts';
 import cover from '../../../client/assets/original/scenes/sanctum.webp';
 import blade from '../../../client/assets/original/items/basic_sword.webp';
@@ -30,7 +32,7 @@ const defaults = { left:'ArrowLeft', right:'ArrowRight', jump:'Space', attack:'K
 const names: Record<keyof typeof defaults,string> = {left:'Trái',right:'Phải',jump:'Nhảy',attack:'Đánh',dash:'Né',
   interact:'Tương tác',slot0:'Kỹ năng 1',slot1:'Kỹ năng 2',slot2:'Kỹ năng 3',slot3:'Kỹ năng 4',ultimate:'Tuyệt kỹ' };
 type Move = 'left'|'right';
-type Panel = 'lobby'|'pause'|'tree'|'gear'|'merchant'|'camp'|'options'|'upgrade'|'defeat';
+type Panel = 'lobby'|'pause'|'tree'|'gear'|'merchant'|'camp'|'options'|'journal'|'upgrade'|'defeat';
 const number = new Intl.NumberFormat('vi-VN');
 
 export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void,
@@ -66,7 +68,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
         </div>
         <div class="tower-notice" id="tower-notice" role="status"></div>
         <div class="tower-controls">
-          <div class="tower-stick">
+          <div class="tower-stick" role="group" aria-label="Di chuyển">
             <button type="button" class="tower-control" data-move="left" aria-label="Trái">‹</button>
             <button type="button" class="tower-control" data-move="right" aria-label="Phải">›</button>
           </div>
@@ -74,7 +76,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
             <div id="tower-skills"></div>
             <button type="button" class="tower-control tower-interact" data-tower="interact" aria-label="Tương tác">Tương tác</button>
             <button type="button" class="tower-control" data-tower="dash" aria-label="Né">Né</button>
-            <button type="button" class="tower-control" data-tower="jump" aria-label="Nhảy">Nhảy</button>
+            <button type="button" class="tower-control tower-jump" data-tower="jump" aria-label="Nhảy"><span aria-hidden="true">↑</span>Nhảy</button>
             <button type="button" class="tower-control tower-attack" data-tower="attack" aria-label="Đánh"><img src="${blade}" alt="">Đánh</button>
           </div>
         </div>
@@ -119,6 +121,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     field.hidden=true;
     lobby.hidden=false;
     const recent=record.runs[mode];
+    const recruits=towerSummons();
     const available=recent&&(mode!=='daily'||recent.day===dailyKey())?recent:undefined;
     lobby.innerHTML = `
       <div class="tower-lobby-inner">
@@ -137,7 +140,10 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
         <small>${mode==='adventure'?'Lưu mốc sau mỗi boss. Có thể thử lại khi gục.':mode==='hardcore'
           ?'Một mạng. Có thể tạm dừng và tiếp tục trên thiết bị này.':'Mọi người chơi cùng seed theo ngày. Kỷ lục lưu trên thiết bị.'}</small>
         <div class="tower-setup">
-          ${mode!=='daily'?`<label>Vị Linh<select id="tower-hero-select">${HEROES.map(actor=>`<option value="${actor.id}" ${actor.floor>record.best?'disabled':''}>${actor.name}${actor.floor>record.best?' · Tầng '+actor.floor:''}</option>`).join('')}</select></label>
+          ${mode!=='daily'?`<label>Vị Linh<select id="tower-hero-select">${HEROES.map(actor=>{
+            const locked=actor.floor>record.best&&!recruits.includes(actor.id);
+            return `<option value="${actor.id}" ${locked?'disabled':''}>${actor.name}${locked?' · Tầng '+actor.floor+' hoặc Gacha':''}</option>`;
+          }).join('')}</select></label>
           <label>Seed chia sẻ <input id="tower-seed" maxlength="8" placeholder="Ngẫu nhiên" spellcheck="false" aria-label="Seed chia sẻ"></label>`:''}
         </div>
         <div class="tower-lobby-actions">
@@ -151,21 +157,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       </div>`;
     lobby.querySelector('h1')?.focus();
     changeMusic('forest');
-  }
-  function story(floor: number) {
-    return [1,11,21,31,41,51,61,71,81,91,101].includes(floor) ? [
-      'Lilia để lại một mảnh sổ bếp. Những món đã mất đang gọi tên người từng nấu chúng.',
-      'Bia đá ghi rằng ký ức từng được trao gửi tự nguyện, trước khi Thất Vị xuất hiện.',
-      'Các linh hồn bị lãng quên dạt về tầng sương. Tên của họ vẫn còn trong sổ.',
-      'Băng Linh giữ một lời hứa chưa nói với người hái thuốc của làng.',
-      'Bếp Trưởng đã giữ lửa qua nhiều đêm. Giờ đến lượt bạn gìn giữ bếp.',
-      'Tiếng sấm mang theo những tiếng gọi bị ngắt giữa chừng.',
-      'Một mảnh ký ức nữa đã sáng lên. Chiếc tháp nhớ các món ăn theo cách của riêng nó.',
-      'Có người gieo hạt cho những vị khách sẽ không kịp trở lại.',
-      'Vạc Vô Vị giữ ký ức cuối cùng của người mở cổng đầu tiên.',
-      'Các mảnh sổ đã nối lại. Vẫn còn nhiều bữa cơm chưa được kể.',
-      'Từ đây, Tháp đan những ký ức cũ thành những con đường mới.',
-    ][Math.min(10,Math.floor((floor-1)/10))] : undefined;
+    audio?.scene('forest');
   }
   function refreshSkills() {
     const b=battle!;
@@ -250,6 +242,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     refreshSkills();hud();
     say('Đang chuẩn bị tầng…');
     changeMusic(battle.map.type==='boss'?'epic_boss_battle':battle.map.type==='rest'?'village':'forest');
+    sound().scene(battle.map.biome);
     ending=new ResultPause();
     try {
       const local=scene;
@@ -265,7 +258,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       field.inert=false;
       field.setAttribute('aria-busy','false');
       view.render(0,false);
-      const message=story(record.floor)??(record.floor===1?'A/D hoặc ← → để đi · Space nhảy · J đánh · K né · E tương tác':'');
+      const message=record.floor===1 ? (matchMedia('(pointer: coarse)').matches ? 'Giữ mũi tên để chạy, chạm ↑ cùng lúc để vượt khe.' : 'Giữ A/D hoặc ← → và bấm Space để vượt khe. J đánh · K né · E tương tác') : chapterEntry(record.floor,battle.map.biome);
       say(message||(record.floor===3?'Vào Bảng Linh Ấn trong Menu để chọn hệ chính.':record.floor===5?'Đã mở kỹ năng nguyên tố đầu tiên trong Bảng Linh Ấn.':''));
       previous=performance.now();clock.reset();lastHud=-1;lastAutosave=previous;
       canvas.focus({preventScroll:true});
@@ -309,7 +302,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
         if (practice) openPanel('defeat');
       }
     }
-    if (!paused&&!b.state.end&&!b.hero.cast&&b.state.choices.length&&b.tick-b.hero.hurt>12) openPanel('upgrade');
+    if (!paused&&!b.state.end&&b.hero.grounded&&!b.hero.cast&&b.state.choices.length&&b.tick-b.hero.hurt>12) openPanel('upgrade');
     if (b.tick-lastHud>=4) {lastHud=b.tick;hud();}
     if (note.textContent&&now>tipTime) note.textContent='';
     if (!paused&&!loading&&now-lastAutosave>=3800) {lastAutosave=now; void persist();}
@@ -338,12 +331,12 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   function panelContents(next: Panel): string {
     const b=battle!, build=b.build;
     const title={lobby:'Lượt leo',pause:'Tạm dừng',tree:'Bảng Linh Ấn',gear:'Túi trang bị',merchant:'Quầy Lilia',camp:'Lửa trại',
-      options:'Điều khiển và âm thanh',upgrade:'Linh hồn thức tỉnh',defeat:b.state.end==='lost'?'Vị Linh đã gục':'Đã xong lượt luyện'}[next];
+      options:'Điều khiển và âm thanh',journal:'Sổ bếp của Lilia',upgrade:'Linh hồn thức tỉnh',defeat:b.state.end==='lost'?'Vị Linh đã gục':'Đã xong lượt luyện'}[next];
     const close = next!=='defeat'&&next!=='upgrade'?`<button type="button" class="secondary tower-close" data-tower="${next==='pause'?'continue':'plan'}">${next==='pause'?'Tiếp tục':'Quay lại'}</button>`:'';
     let body='';
     const button=(action:string,text:string,disabled=false)=>`<button type="button" data-tower="${action}" ${disabled?'disabled':''}>${text}</button>`;
     if (next==='pause') body=`<p>Mã tháp <b>${hexSeed(run!.seed)}</b> · Tầng ${run!.floor} · ${MODES[run!.mode]}</p>
-      <div class="tower-dialog-actions">${button('tree','Bảng Linh Ấn')}${button('gear','Trang bị')}${button('options','Cài đặt')}
+      <div class="tower-dialog-actions">${button('tree','Bảng Linh Ấn')}${button('gear','Trang bị')}${button('journal','Sổ bếp')}${button('options','Cài đặt')}
         ${button('save','Lưu lượt',practice)}${button('leave','Về sảnh Tháp')}</div>`;
     if (next==='upgrade') {
       const lv=b.state.choices[0]!;
@@ -390,6 +383,10 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
         }).join('')}</div>`:''}
       <div class="tower-market">${RECIPES.map((meal,index)=>`<button type="button" class="secondary" data-recipe="${index}" ${build.ingredients<meal.ingredients?'disabled':''}>
         ${meal.name} · ${meal.ingredients} nguyên liệu</button>`).join('')}</div>`;
+    const record=next==='journal'?towerStatus(store):null;
+    if (record) body=`<div class="tower-runes">${towerJournal(Math.max(record.best,run!.reached),record.bosses)
+      .filter(chapter=>chapter.intro).map(chapter=>`<article><small>${chapter.region}</small><strong>${chapter.title}</strong>
+        <p>${chapter.intro}</p>${chapter.ending?`<p>${chapter.ending}</p>`:''}</article>`).join('')}</div>`;
     if (next==='options') body=`<div class="tower-mix">${Object.entries({music:'Nhạc nền',ambience:'Môi trường',sfx:'Chiến đấu',ui:'Giao diện'})
       .map(([id,label])=>`<label>${label}<input type="range" min="0" max="100" step="5" value="${levels[id as keyof typeof levels]}" data-volume="${id}"></label>`).join('')}</div>
       <div class="tower-market">${Object.entries(keys).map(([id,key])=>`<button type="button" class="secondary" data-binding="${id}">${names[id as keyof typeof keys]} · ${key}</button>`).join('')}</div>
@@ -533,6 +530,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if (dialog.open) return;
     if (event.code==='Escape'&&!event.repeat) {event.preventDefault();openPanel('pause');return;}
     if (movePriority(event)) return;
+    if (event.target===host.querySelector('[data-tower="jump"]') && event.code==='Space') return;
     const code=event.code;
     if (code===keys.interact&&!event.repeat) {event.preventDefault();interact();}
     else if (code===keys.jump||code==='KeyW'||code==='ArrowUp') {event.preventDefault();if (!event.repeat) action.jump=true;}
@@ -550,23 +548,40 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     audio?.visibility(!document.hidden);
   },{signal});
   window.addEventListener('pagehide',()=>void persist(),{signal});
-  for (const button of host.querySelectorAll<HTMLButtonElement>('[data-move]')) {
+  const pad = host.querySelector<HTMLElement>('.tower-stick')!;
+  function steer(event: PointerEvent) {
+    const {left,width} = pad.getBoundingClientRect();
+    touches.set(event.pointerId,event.clientX < left+width*.5 ? 'left' : 'right');
+  }
+  pad.addEventListener('pointerdown',event=>{
+    if (event.button!==0 || dialog.open || loading) return;
+    event.preventDefault();
+    pad.setPointerCapture(event.pointerId);
+    steer(event);
+  },{signal});
+  pad.addEventListener('pointermove',event=>{
+    if (touches.has(event.pointerId)) steer(event);
+  },{signal});
+  for (const name of ['pointerup','pointercancel','lostpointercapture'] as const) {
+    pad.addEventListener(name,event=>touches.delete(event.pointerId),{signal});
+  }
+  for (const button of pad.querySelectorAll<HTMLButtonElement>('[data-move]')) {
     const movement=button.dataset.move as Move;
-    button.addEventListener('pointerdown',event=>{
-      if (event.button!==0||dialog.open) return;
-      event.preventDefault();button.setPointerCapture(event.pointerId);touches.set(event.pointerId,movement);
-    },{signal});
-    for (const name of ['pointerup','pointercancel','lostpointercapture'] as const) {
-      button.addEventListener(name,event=>touches.delete(event.pointerId),{signal});
-    }
     button.addEventListener('keydown',event=>{
-      if (event.code==='Space'||event.code==='Enter') {event.preventDefault();held.add(keys[movement]);}
+      if (event.code==='Space'||event.code==='Enter') {
+        event.preventDefault();event.stopPropagation();held.add(keys[movement]);
+      }
     },{signal});
     button.addEventListener('keyup',event=>{
       if (event.code==='Space'||event.code==='Enter') held.delete(keys[movement]);
     },{signal});
     button.addEventListener('blur',()=>held.delete(keys[movement]),{signal});
   }
+  const jumpButton = host.querySelector<HTMLButtonElement>('[data-tower="jump"]')!;
+  jumpButton.addEventListener('pointerdown',event=>{
+    if (event.button!==0 || dialog.open || loading || !battle) return;
+    action.jump=true;
+  },{signal});
   dialog.addEventListener('close',()=>demo?.abort(),{signal});
   dialog.addEventListener('cancel',event=>{
     event.preventDefault();
@@ -601,10 +616,10 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     const b=battle, build=b.build;
     if (command==='continue') {dialog.close();canvas.focus({preventScroll:true});return;}
     if (command==='plan') openPanel('pause');
-    if (command&&['tree','gear','options'].includes(command)) openPanel(command as Panel);
+    if (command&&['tree','gear','journal','options'].includes(command)) openPanel(command as Panel);
     if (command==='leave') void lobbyAfterSave();
     if (command==='checkpoint') void transition(true);
-    if (command==='jump') action.jump=true;
+    if (command==='jump' && event.detail===0) action.jump=true;
     if (command==='dash') action.dash=true;
     if (command==='attack') requestAttack('basic');
     if (command==='interact') interact();

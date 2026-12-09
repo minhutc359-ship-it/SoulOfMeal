@@ -1,11 +1,11 @@
 {
   "forest": {
-    "background": "forest",
+    "background": "emerald",
     "terrainBand": 0,
     "available": true
   },
   "ruins": {
-    "background": "sanctum",
+    "background": "gacha_banquet",
     "terrainBand": 1,
     "available": true
   },
@@ -20,18 +20,48 @@
     "available": true
   },
   "storm": {
-    "background": "chess_court",
+    "background": "storm-peaks",
     "terrainBand": 1,
     "available": true
   },
   "garden": {
-    "background": "orchard",
+    "background": "celestial",
     "terrainBand": 0,
     "available": true
   },
   "shadow": {
     "background": "sanctum",
     "terrainBand": 1,
+    "available": true
+  },
+  "swamp": {
+    "background": "swamp",
+    "tileset": "towerDepths",
+    "terrainBand": 0,
+    "available": true
+  },
+  "crystal": {
+    "background": "crystal",
+    "tileset": "towerDepths",
+    "terrainBand": 1,
+    "available": true
+  },
+  "city": {
+    "background": "city",
+    "tileset": "towerDepths",
+    "terrainBand": 2,
+    "available": true
+  },
+  "astral": {
+    "background": "astral",
+    "tileset": "towerDepths",
+    "terrainBand": 1,
+    "available": true
+  },
+  "corruption": {
+    "background": "corruption",
+    "tileset": "towerDepths",
+    "terrainBand": 3,
     "available": true
   }
 }

@@ -9,7 +9,7 @@ test('boss practice supports settings, defeat and in-game replay without writing
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.clock.install();
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await leaveOpening(page);
   await openBoss(page);
@@ -49,7 +49,7 @@ test('boss practice supports settings, defeat and in-game replay without writing
 });
 
 test('chapter completion unlocks a ranked boss attempt and leaving abandons the attempt', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.evaluate(async () => {
     const { browserSaveStore } = await import('/src/core/save.ts');
     const store = browserSaveStore();

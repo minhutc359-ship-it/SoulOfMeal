@@ -1,0 +1,87 @@
+{
+  "schema_version": "1.0",
+  "character_id": "mob_tower_tea",
+  "skin_id": "default",
+  "frame_size_px": [
+    256,
+    256
+  ],
+  "anchor_normalized": [
+    0.5,
+    0.9
+  ],
+  "identity_review": "pending",
+  "rights_status": "pending_review",
+  "status": "preview",
+  "identity": "white porcelain mask · jasmine flowers · lilac vapor",
+  "source_sha256": "25cc91ea5aeda1351e1d731c580705718da1a6643c543bf247b133ac93fe1931",
+  "source": "Original generated Soul of Meal sprite art",
+  "source_facing": "E",
+  "preview_mirror": "Lateral mirror around ground anchor. Directional VFX separate.",
+  "hitbox_world": {
+    "w": 30,
+    "h": 47,
+    "offset_x": 0,
+    "offset_y": 23.5
+  },
+  "sockets": {
+    "root": {
+      "x": 0.5,
+      "y": 0.9
+    },
+    "attack": {
+      "x": 0.7,
+      "y": 0.58
+    }
+  },
+  "animations": {
+    "idle": {
+      "fps": 8,
+      "loop": true,
+      "directions": {
+        "E": {
+          "frames": [
+            "client-v4/src/tower/art/sprites/frames/mob_tower_tea/default/animations/idle/E/mob_tower_tea_default_idle_e_f000.png"
+          ],
+          "events": []
+        }
+      }
+    },
+    "walk": {
+      "fps": 9,
+      "loop": true,
+      "directions": {
+        "E": {
+          "frames": [
+            "client-v4/src/tower/art/sprites/frames/mob_tower_tea/default/animations/walk/E/mob_tower_tea_default_walk_e_f000.png"
+          ],
+          "events": []
+        }
+      }
+    },
+    "attack_a": {
+      "fps": 12,
+      "loop": false,
+      "directions": {
+        "E": {
+          "frames": [
+            "client-v4/src/tower/art/sprites/frames/mob_tower_tea/default/animations/attack_a/E/mob_tower_tea_default_attack_a_e_f000.png"
+          ],
+          "events": []
+        }
+      }
+    },
+    "defeat": {
+      "fps": 12,
+      "loop": false,
+      "directions": {
+        "E": {
+          "frames": [
+            "client-v4/src/tower/art/sprites/frames/mob_tower_tea/default/animations/defeat/E/mob_tower_tea_default_defeat_e_f000.png"
+          ],
+          "events": []
+        }
+      }
+    }
+  }
+}

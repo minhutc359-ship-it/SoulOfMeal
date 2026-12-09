@@ -64,6 +64,7 @@ let webStage;
 let strategyPreview;
 export function configureStrategyPreview(preview) {
   strategyPreview = preview;
+  if (runtime.page === 'title') render();
 }
 const tcgChibiKey = (matchId, id) => `tcg:${matchId}:${id}`;
 const responsePending = match => tcgResponsePending(match, Boolean(strategyPreview));
@@ -249,24 +250,27 @@ async function loadContent(report) {
   const signal = AbortSignal.timeout(15000);
   const message = 'Đang tải dữ liệu hành trình…';
   report(0, message);
+  const files = strategyPreview ? contentFiles.slice(0, 2) : contentFiles;
   const [cards, deck, unitsData, shopConfig, ...maps] = await Promise.all(
-    contentFiles.map(async (file) => {
+    files.map(async (file) => {
       const response = await fetch('../examples/' + file, { signal });
       const data = await checkResponse(response).json();
       loaded += 1;
-      report(Math.round(loaded / contentFiles.length * 70), message);
+      report(Math.round(loaded / files.length * 70), message);
       return data;
     })
   );
   report(75, 'Đang chuẩn bị Vị Linh và bản đồ…');
   runtime.cards = cards;
   runtime.deck = deck;
-  runtime.units = unitsData.units;
-  runtime.shopConfig = shopConfig;
-  runtime.maps = createAdventureMapRegistry(maps);
-  const position = safeAdventurePosition(runtime.adventure.map, runtime.adventure, runtime.maps);
-  runtime.adventure.x = position.x;
-  runtime.adventure.y = position.y;
+  if (!strategyPreview) {
+    runtime.units = unitsData.units;
+    runtime.shopConfig = shopConfig;
+    runtime.maps = createAdventureMapRegistry(maps);
+    const position = safeAdventurePosition(runtime.adventure.map, runtime.adventure, runtime.maps);
+    runtime.adventure.x = position.x;
+    runtime.adventure.y = position.y;
+  }
   const [manifests, rigs] = await Promise.all([
     preloadGameAssets(spriteRenderer), loadSpiritRigs(spriteRenderer, signal),
   ]);
@@ -293,16 +297,28 @@ function saveNow() {
   runtime.save.modes.chess = runtime.chess;
   let saved = true;
   if (strategyPreview) {
-    const disk = loadSave();
-    if (['tcg', 'deck'].includes(runtime.page)) {
-      disk.modes.tcg = runtime.tcg;
-      for (const key of ['tcgDeck', 'tcgDecks', 'tcgActiveDeck', 'tcgChallengeBests']) {
-        if (Object.hasOwn(runtime.save, key)) disk[key] = runtime.save[key];
+    const { page, tcg, save } = runtime;
+    const tcgData = ['tcg','deck'].includes(page) ? structuredClone({match:tcg, fields:Object.fromEntries(
+      ['tcgDeck','tcgDecks','tcgActiveDeck','tcgChallengeBests'].filter(key=>Object.hasOwn(save,key)).map(key=>[key,save[key]]))
+    }) : null;
+    const settings = page==='gacha' ? {reducedSummonMotion:save.settings.reducedSummonMotion}
+      : page==='settings' ? {...save.settings} : null;
+    const persist = () => {
+      if (!tcgData && !settings) return true;
+      const disk = loadSave();
+      if (tcgData) {
+        disk.modes.tcg = tcgData.match;
+        Object.assign(disk,tcgData.fields);
       }
+      if (settings) Object.assign(disk.settings,settings);
+      return persistSave(disk);
+    };
+    if (navigator.locks) {
+      const report = result => { runtime.localSaveFailed = !result; syncGuestSaveWarning(); };
+      void navigator.locks.request(SAVE_KEY,persist).then(report,()=>report(false));
+      return true;
     }
-    if (runtime.page === 'chess') disk.modes.chess = runtime.chess;
-    if (runtime.page === 'settings') disk.settings = runtime.save.settings;
-    saved = persistSave(disk);
+    saved = persist();
   } else if (runtime.cloud) runtime.cloud.stage(runtime.save);
   else saved = persistSave(runtime.save);
   runtime.localSaveFailed = !saved;
@@ -351,7 +367,26 @@ function syncMotion() {
 async function enterGame(report) {
   runtime.audio.unlock();
   if (!runtime.animations) await loadContent(report);
-  if (runtime.save.meta.profile) saveNow();
+  if (strategyPreview) {
+    const applyTowerRewards = () => {
+      const disk = loadSave();
+      const { milestone, unlocked } = strategyPreview.towerRewards();
+      const claimed = Number.isSafeInteger(disk.towerSummonBosses) && disk.towerSummonBosses >= 0 ? disk.towerSummonBosses : 0;
+      const bonus = Math.max(0, milestone - claimed);
+      let changed = false;
+      for (const id of unlocked) if (Object.hasOwn(SPIRITS, id)) changed = recruitSpirit(disk, id) || changed;
+      if (bonus && Number.isSafeInteger(disk.meta.wallet.ticket + bonus)) {
+        disk.meta.wallet.ticket += bonus;
+        disk.towerSummonBosses = milestone;
+        changed = true;
+      }
+      if (changed && !persistSave(disk)) throw new Error('Chưa ghi được thưởng Tháp vào hồ sơ thiết bị.');
+      runtime.save = disk;
+      runtime.tcg = disk.modes.tcg;
+    };
+    if (navigator.locks) await navigator.locks.request(SAVE_KEY, applyTowerRewards);
+    else applyTowerRewards();
+  } else if (runtime.save.meta.profile) saveNow();
   navigate(strategyPreview?.mode ?? profileScene());
 }
 
@@ -593,6 +628,7 @@ const sceneNavigation = bindSceneNavigation({
 });
 
 function navigate(page, options) {
+  if (strategyPreview && !['home','tcg','deck','gacha','roster','settings'].includes(page)) return;
   const show = () => sceneNavigation.go(page, options);
   if (!confirmSceneExit(page, show)) show();
 }
@@ -735,9 +771,8 @@ function pageHeader(kicker, title, description) {
 function renderHome() {
   if (strategyPreview) {
     shell(`<section class="panel strategy-hall">
-      <h1>Đấu chiến thuật</h1>
-      <div class="action-row">${navButton('tcg', 'TCG')}${navButton('chess', 'Auto Chess')}
-      <a class="button light" href="../../">Về Adventure</a></div>
+      <h1>Vạn Vị Chi Giới</h1>
+      <div class="action-row"><a class="button" href="../../">Tháp Linh Hồn</a>${navButton('tcg', 'TCG')}${navButton('gacha', 'Gacha')}</div>
     </section>`);
     return;
   }
@@ -2024,11 +2059,11 @@ function matchHeader(title, controls) {
 
 function sceneMenu(controls = '') {
   return `<details class="match-menu"><summary aria-label="Menu game">☰</summary><div>${controls}
-    <button type="button" data-page="guide">Hướng dẫn</button>
+    ${strategyPreview ? '' : '<button type="button" data-page="guide">Hướng dẫn</button>'}
     <button type="button" data-scene-settings>Cài đặt</button>
     ${document.fullscreenEnabled ? '<button type="button" data-fullscreen>Toàn màn hình</button>' : ''}
     <button type="button" data-page="home">Về sảnh</button>
-    ${strategyPreview ? '<a class="button light" href="../../">Về Adventure</a>' : ''}
+    ${strategyPreview ? '<a class="button light" href="../../">Về màn hình chính</a>' : ''}
     </div></details>`;
 }
 
@@ -2798,6 +2833,7 @@ function renderDeck() {
     totals[card.type.endsWith('_spell') ? 'spell' : card.type] += copies;
   }
   const presets = tcgPresets();
+  const owned = strategyPreview ? new Set(runtime.save.roster.map(member=>member.id)) : undefined;
   const library = [...runtime.cards.cards].sort((a, b) => a.cost - b.cost || a.display_name.localeCompare(b.display_name, 'vi'));
   shell(`${pageHeader('Thẻ chiến thuật', 'Bộ bài của bạn', 'Chọn 24 lá, tối đa hai bản sao mỗi lá.')}
     <section class="panel deck-editor">
@@ -2818,6 +2854,7 @@ function renderDeck() {
         <select data-deck-element aria-label="Hệ của thẻ"><option value="">Mọi hệ</option>${Object.entries(ELEMENT_NAMES).map(([id, label]) =>
           `<option value="${id}" ${filters.element === id ? 'selected' : ''}>${label}</option>`).join('')}</select>
         <button class="button light" type="button" data-deck-view aria-pressed="${filters.view === 'draft'}">Trong bộ</button>
+        ${owned ? `<button class="button light" type="button" data-deck-owned aria-pressed="${Boolean(filters.owned)}">Vị Linh đã kết ước</button>` : ''}
       </div>
       ${runtime.notice ? `<p class="notice" role="status">${escapeHtml(runtime.notice)}</p>` : ''}
       <p data-deck-empty hidden>Không có thẻ khớp bộ lọc.</p>
@@ -2834,6 +2871,7 @@ function renderDeck() {
       row.hidden = Boolean((filters.element && filters.element !== card.element)
         || (filters.type && filters.type !== card.type)
         || (filters.view === 'draft' && !draft[card.card_id])
+        || (filters.owned && !owned?.has(card.character_id ?? card.requires_character))
         || (search && !card.display_name.toLocaleLowerCase('vi').includes(search)));
     }
     app.querySelector('[data-deck-empty]').hidden = rows.some(row => !row.hidden);
@@ -2845,6 +2883,11 @@ function renderDeck() {
   app.querySelector('[data-deck-view]').addEventListener('click', event => {
     filters.view = filters.view === 'draft' ? 'all' : 'draft';
     event.currentTarget.setAttribute('aria-pressed', String(filters.view === 'draft'));
+    filterCards();
+  });
+  app.querySelector('[data-deck-owned]')?.addEventListener('click', event => {
+    filters.owned = !filters.owned;
+    event.currentTarget.setAttribute('aria-pressed', String(filters.owned));
     filterCards();
   });
   filterCards();
@@ -3389,6 +3432,10 @@ function showGachaReceipt(receipt, cinematic = false) {
     reducedMotion: reducedMotion() || !cinematic,
     playCue: (id, options) => runtime.audio.play(id, options),
     onProfile: id => {
+      if (strategyPreview) {
+        const spirit = SPIRITS[id];
+        return openInfoDialog(spirit.name, `<div class="strategy-spirit-card">${spiritImage(id, true, { showcase: true })}</div>`);
+      }
       runtime.rosterId = id;
       runtime.rosterFilter = 'owned';
       runtime.rosterTab = 'info';
@@ -3409,6 +3456,7 @@ function showGachaReceipt(receipt, cinematic = false) {
 function renderGacha() {
   const { save, bannerId, gachaPayment, pendingDraw } = runtime;
   shell(`${pageHeader('Gacha', 'Giao Ước Vị Linh', '')}
+    ${strategyPreview ? '<p class="notice">Đánh bại boss ở một mốc Tháp mới để nhận 1 vé. Vị Linh có bộ sprite trong Tháp sẽ mở khi được triệu hồi.</p>' : ''}
     ${gachaPanel(save, bannerId, gachaPayment)}
     ${runtime.settlingDraw ? '<p class="notice" role="status">Đang xử lý triệu hồi…</p>'
       : pendingDraw ? '<div class="action-row"><button class="button" data-gacha-retry>Thử lại giao dịch</button></div>' : ''}
@@ -3470,6 +3518,18 @@ async function settleGachaDraw(request) {
       if (runtime.settlingDraw !== settlement) return;
       mergeServerMeta(runtime.save, result.meta);
       receipt = result.receipt;
+    } else if (strategyPreview) {
+      const settle = () => {
+        const result = drawSpirits(loadSave(), request);
+        const prior = Array.isArray(result.save.towerSummonedHeroes) ? result.save.towerSummonedHeroes : [];
+        result.save.towerSummonedHeroes = [...new Set([...prior, ...result.receipt.items.map(item=>item.id)])]
+          .filter(id=>Object.hasOwn(SPIRITS,id));
+        if (!persistSave(result.save)) throw new Error('Chưa lưu được giao ước. Vé vẫn còn trong hồ sơ.');
+        return result;
+      };
+      const result = navigator.locks ? await navigator.locks.request(SAVE_KEY, settle) : settle();
+      runtime.save = result.save;
+      receipt = result.receipt;
     } else {
       const result = drawSpirits(runtime.save, request);
       runtime.save = result.save;
@@ -3477,7 +3537,7 @@ async function settleGachaDraw(request) {
     }
     runtime.pendingDraw = null;
     runtime.notice = '';
-    saveNow();
+    if (!strategyPreview) saveNow();
   } catch (error) {
     if (runtime.settlingDraw !== settlement) return;
     receipt = null;
@@ -3898,6 +3958,11 @@ function render() {
     runtime.audio.setScene(resolveSoundScene('title', runtime.adventure));
     const resume = renderEntry(app, enterGame, accountApi ? () => openAccountDialog(app, accountApi, enterAccount) : null,
       accountApi ? async report => enterAccount(await accountApi.bootstrap(), report) : null);
+    if (strategyPreview) {
+      const entry = app.querySelector('[data-enter]');
+      entry.querySelector('span').textContent = strategyPreview.mode === 'gacha' ? 'Mở Gacha' : 'Vào TCG';
+      entry.insertAdjacentHTML('afterend', '<a class="button light" href="../../">Về màn hình chính</a>');
+    }
     if (resume) {
       const status = app.querySelector('.entry-loading [role=status]');
       if (loginResult === 'google_error') {

@@ -5,7 +5,7 @@ test('RPG hall restores original splash art, sprite motion and the main ten-card
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   const music = page.waitForRequest(url => url.url().includes('village_theme'));
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await leaveOpening(page);
   await music;
@@ -55,7 +55,7 @@ test('RPG hall restores original splash art, sprite motion and the main ten-card
 });
 
 test('a collected Vị Linh from main joins an actual V4 battle', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.evaluate(async () => {
     const { browserSaveStore } = await import('/src/core/save.ts');
     const store = browserSaveStore();

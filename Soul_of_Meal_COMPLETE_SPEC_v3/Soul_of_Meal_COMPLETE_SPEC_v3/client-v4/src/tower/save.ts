@@ -1,3 +1,4 @@
+import { HEROES, towerSummons } from './heroes.ts';
 import { isCount, isJsonObject, isRecord } from '../core/contracts.ts';
 import type { JsonObject } from '../core/contracts.ts';
 import type { SaveStore } from '../core/save.ts';
@@ -5,25 +6,19 @@ import { TowerBattle } from './combat.ts';
 import type { State } from './combat.ts';
 import { ELEMENTS, ITEMS, RUNES, SKILLS, newBuild, powerOf } from './progression.ts';
 import type { Build } from './progression.ts';
-import { GENERATOR, floorSeed, generateFloor } from './world.ts';
+import { BIOMES, GENERATOR, floorSeed, generateFloor } from './world.ts';
+import type { Biome } from './world.ts';
 
 export type Mode = 'adventure' | 'hardcore' | 'daily';
 type Checkpoint = { floor: number; build: Build; hero: string };
 export type Run = { id: string; seq: number; version: number; seed: number; floor: number; mode: Mode; day: number | null;
   build: Build; state: State | null; life: {hp:number;mana:number} | null; checkpoint: Checkpoint | null;
   reached: number; hero: string; ended: boolean; cleared: boolean };
-export const HEROES = [
-  { id:'chr_bunbo_holinh', name:'Bún Bò Hỏa Linh', floor:0 },
-  { id:'chr_goicuon_diepnhi', name:'Gỏi Cuốn Diệp Nhi', floor:10 },
-  { id:'chr_pho_lamvu', name:'Phở Lam Vũ', floor:20 },
-  { id:'chr_banhbao_bachngoc', name:'Bánh Bao Bạch Ngọc', floor:30 },
-  { id:'chr_caphe_davu', name:'Cà Phê Dạ Vũ', floor:40 },
-] as const;
-type Record = { mastery: number; best: number; hardcore: number; daily: number; dailyBest: number; runs: RecordMap };
+type Record = { mastery: number; best: number; hardcore: number; daily: number; dailyBest: number; bosses: Biome[]; runs: RecordMap };
 type RecordMap = Partial<{ [key in Mode]: Run }>;
 const KEY = 'infiniteTower';
 const choices = ['adventure','hardcore','daily'] as const;
-const empty = (): Record => ({mastery:0,best:0,hardcore:0,daily:0,dailyBest:0,runs:{}});
+const empty = (): Record => ({mastery:0,best:0,hardcore:0,daily:0,dailyBest:0,bosses:[],runs:{}});
 const positive = (n: unknown): n is number => isCount(n) && n>0;
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 export function dailyKey(now = Date.now()) { return Math.floor((now+7*60*60*1000)/86400000); }
@@ -70,7 +65,8 @@ export function readTower(value: unknown): Record {
   if (!isRecord(value)) return empty();
   const out = empty();
   for (const name of ['best','hardcore','daily','dailyBest','mastery'] as const) out[name] = isCount(value[name]) ? value[name] : 0;
-  const { runs } = value;
+  const { runs,bosses } = value;
+  if (Array.isArray(bosses)) out.bosses=BIOMES.filter(biome=>bosses.includes(biome));
   if (isRecord(runs)) for (const mode of choices) if (validRun(runs[mode],mode)) out.runs[mode]=runs[mode];
   return out;
 }
@@ -83,6 +79,7 @@ export function towerStatus(store: SaveStore) {
   return readTower('save' in profile ? profile.save.modes[KEY] : null);
 }
 export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string, replace: boolean, now = Date.now()) {
+  const recruited = towerSummons();
   return store.transact(draft => {
     const data = readTower(draft.modes[KEY]);
     const day = dailyKey(now);
@@ -90,7 +87,7 @@ export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string
     if (previous && (mode === 'daily' ? previous.day===day : !replace)) {
       return {changed:false,value:previous};
     }
-    const selected = HEROES.find(actor=>actor.id===hero && actor.floor<=data.best) ?? HEROES[0]!;
+    const selected = HEROES.find(actor=>actor.id===hero && (actor.floor<=data.best || recruited.includes(actor.id))) ?? HEROES[0]!;
     const record: Run = { id:crypto.randomUUID(),seq:0,version:GENERATOR,seed:mode==='daily'?dailySeed(day):seed,
       floor:1,mode,day:mode==='daily'?day:null,build:newBuild(),life:null,state:null,checkpoint:null,
       reached:0,hero:selected.id,ended:false,cleared:false };
@@ -110,6 +107,10 @@ export function saveRun(store: SaveStore, record: Run) {
     data.runs[record.mode] = next;
     const oldBest = data.best;
     data.best = Math.max(oldBest,next.reached);
+    if (next.cleared && next.floor>=110 && next.floor%10===0) {
+      const biome=generateFloor(next.seed,next.floor,next.mode==='hardcore').biome;
+      if (!data.bosses.includes(biome)) data.bosses.push(biome);
+    }
     if (next.mode === 'hardcore') {
       const before = Math.floor(data.hardcore/10);
       data.hardcore = Math.max(data.hardcore,next.reached);
@@ -130,7 +131,7 @@ export function saveRun(store: SaveStore, record: Run) {
 }
 export function battleFor(run: Run) {
   const map = generateFloor(run.seed,run.floor,run.mode==='hardcore');
-  return new TowerBattle(map,structuredClone(run.build),run.mode==='hardcore',run.state ? structuredClone(run.state) : undefined,run.life ?? undefined);
+  return new TowerBattle(map,structuredClone(run.build),run.mode==='hardcore',run.state ? structuredClone(run.state) : undefined,run.life ?? undefined, run.hero);
 }
 export function reachFloor(run: Run, battle: TowerBattle): Run {
   const won = battle.state.ready && battle.state.end==='cleared';

@@ -6,7 +6,7 @@ const fullscreen = (page, name) => button(page, name).filter({ visible: true }).
 
 test('the small map starts at its title and landscape keeps an expandable quest tracker', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await button(page, 'Bắt đầu').click();
   await leaveOpening(page);
   await expect(page.locator('#world-go')).toBeEnabled();
@@ -27,7 +27,7 @@ test('the small map starts at its title and landscape keeps an expandable quest 
 });
 
 test('fullscreen exits cleanly and mute remains active after reload', async ({ page }, info) => {
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await fullscreen(page, 'Toàn màn hình ngang').click();
   await expect(fullscreen(page, 'Thoát toàn màn hình')).toHaveAttribute('aria-pressed', 'true');
   if (!info.project.use.hasTouch) await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
@@ -44,7 +44,7 @@ test('fullscreen exits cleanly and mute remains active after reload', async ({ p
 });
 
 test('Hỏa Thành offers a repeat-safe coal delivery that persists through reload', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.evaluate(async () => {
     const { browserSaveStore } = await import('/src/core/save.ts');
     const store = browserSaveStore();

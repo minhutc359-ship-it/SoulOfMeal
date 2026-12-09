@@ -11,14 +11,15 @@ export type Surface = { id: string; x: number; y: number; width: number; ledge: 
 export type Body = Point & { vx: number; vy: number; grounded: string | null };
 export type FloorType = 'combat' | 'explore' | 'elite' | 'survival' | 'treasure' | 'merchant' | 'shrine' | 'challenge' | 'boss' | 'rest';
 export type Archetype = 'grunt' | 'ranger' | 'tank' | 'assassin' | 'mage' | 'healer' | 'boss';
-export const BIOMES = ['forest', 'ruins', 'frost', 'inferno', 'storm', 'garden', 'shadow'] as const;
+export const BIOMES = ['forest', 'ruins', 'frost', 'inferno', 'storm', 'garden', 'shadow', 'swamp', 'crystal', 'astral', 'city', 'corruption'] as const;
 export type Biome = typeof BIOMES[number];
 export const CYCLE = [
   { name: 'Rừng Lục Bảo', biome: 'forest' }, { name: 'Tàn Tích Vạn Vị', biome: 'ruins' },
-  { name: 'Rừng Sương Độc', biome: 'forest' }, { name: 'Vương Quốc Băng', biome: 'frost' },
+  { name: 'Đầm Sen Sương Độc', biome: 'swamp' }, { name: 'Vương Quốc Băng', biome: 'frost' },
   { name: 'Vực Tro Hồng', biome: 'inferno' }, { name: 'Đỉnh Lôi Vực', biome: 'storm' },
-  { name: 'Điện Khắc Tinh Thể', biome: 'ruins' }, { name: 'Vườn Thiên Quang', biome: 'garden' },
-  { name: 'Cõi Dạ Vực', biome: 'shadow' }, { name: 'Điện Tinh Hà', biome: 'shadow' },
+  { name: 'Điện Khắc Tinh Thể', biome: 'crystal' }, { name: 'Vườn Thiên Quang', biome: 'garden' },
+  { name: 'Cõi Dạ Vực', biome: 'shadow' }, { name: 'Điện Tinh Hà', biome: 'astral' },
+  { name: 'Cổ Thành Đèn Vị', biome: 'city' }, { name: 'Cõi Tháp Biến Dị', biome: 'corruption' },
 ] as const;
 export const TYPES: Record<FloorType, string> = {
   combat: 'Hạ nhóm canh cổng', explore: 'Tìm ấn chìa khóa', elite: 'Hạ Vị Linh tinh anh',

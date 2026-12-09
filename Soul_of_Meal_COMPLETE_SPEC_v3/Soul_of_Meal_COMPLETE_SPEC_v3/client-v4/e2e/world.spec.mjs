@@ -3,7 +3,7 @@ import { arrive, interact, leaveOpening } from './world-steps.mjs';
 
 test('original house art leads to walkable interiors and activities return to the same doorway', async ({ page }, info) => {
   test.setTimeout(45_000);
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await leaveOpening(page);
   await expect(page.locator('#world-go')).toBeEnabled();
@@ -37,7 +37,7 @@ test('original house art leads to walkable interiors and activities return to th
 });
 
 test('routed walking goes around colliders and reaches every named destination', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   expect(await page.evaluate(async () => {
     const { townMaps, chapterMaps, colliders } = await import('/src/adventure/world-layout.ts');
     const { navigation, gap } = await import('/src/adventure/world-navigation.ts');

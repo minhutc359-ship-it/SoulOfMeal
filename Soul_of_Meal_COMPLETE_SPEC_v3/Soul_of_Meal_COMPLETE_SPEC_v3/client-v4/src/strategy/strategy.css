@@ -153,3 +153,13 @@
   .strategy-preview .main .tcg-match .tcg-actions { max-width: none; }
   .strategy-preview .main .tcg-match .unit-row { width: 100%; }
 }
+
+.strategy-spirit-card {
+  display: grid;
+  justify-items: center;
+}
+.strategy-spirit-card img {
+  max-width: min(100%, 340px);
+  max-height: 56dvh;
+  object-fit: contain;
+}

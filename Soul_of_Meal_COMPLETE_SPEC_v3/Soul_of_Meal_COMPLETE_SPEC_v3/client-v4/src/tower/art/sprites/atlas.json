@@ -1,0 +1,1754 @@
+{
+  "mob_tower_bat": {
+    "page": "grove",
+    "manifest": "client-v4/src/tower/art/sprites/frames/mob_tower_bat/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "hit": {
+        "x": 782,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "hit",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "hit",
+              "hit"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "mob_tower_pot": {
+    "page": "grove",
+    "manifest": "client-v4/src/tower/art/sprites/frames/mob_tower_pot/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "hit": {
+        "x": 782,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "hit",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "hit",
+              "hit"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "boss_tower_crystal": {
+    "page": "grove",
+    "manifest": "client-v4/src/tower/art/sprites/frames/boss_tower_crystal/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "hit": {
+        "x": 782,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "hit",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "hit",
+              "hit"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "boss_tower_cauldron": {
+    "page": "grove",
+    "manifest": "client-v4/src/tower/art/sprites/frames/boss_tower_cauldron/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "hit": {
+        "x": 782,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "hit",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "hit",
+              "hit"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "boss_tower_crane": {
+    "page": "guardians",
+    "manifest": "client-v4/src/tower/art/sprites/frames/boss_tower_crane/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "defeat": {
+        "x": 782,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "boss_tower_astral": {
+    "page": "guardians",
+    "manifest": "client-v4/src/tower/art/sprites/frames/boss_tower_astral/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "defeat": {
+        "x": 782,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "boss_tower_lotus": {
+    "page": "guardians",
+    "manifest": "client-v4/src/tower/art/sprites/frames/boss_tower_lotus/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "defeat": {
+        "x": 782,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "boss_tower_mortar": {
+    "page": "guardians",
+    "manifest": "client-v4/src/tower/art/sprites/frames/boss_tower_mortar/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "defeat": {
+        "x": 782,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "mob_tower_chili": {
+    "page": "spirits",
+    "manifest": "client-v4/src/tower/art/sprites/frames/mob_tower_chili/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "defeat": {
+        "x": 782,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "mob_tower_tea": {
+    "page": "spirits",
+    "manifest": "client-v4/src/tower/art/sprites/frames/mob_tower_tea/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "defeat": {
+        "x": 782,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "mob_tower_rice": {
+    "page": "spirits",
+    "manifest": "client-v4/src/tower/art/sprites/frames/mob_tower_rice/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "defeat": {
+        "x": 782,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "boss_tower_sparrow": {
+    "page": "spirits",
+    "manifest": "client-v4/src/tower/art/sprites/frames/boss_tower_sparrow/sprite.json",
+    "frames": {
+      "idle": {
+        "x": 2,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "walk": {
+        "x": 262,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "attack_a": {
+        "x": 522,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "defeat": {
+        "x": 782,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  }
+}

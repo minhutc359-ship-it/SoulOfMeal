@@ -52,26 +52,33 @@ const ENEMY_EFFECTS: Record<Affinity, readonly [string,string,string]> = {
   wood:['nature/vine-whip','nature/spore-burst','nature/earth-spike'],
   shadow:['shadow/shadow-tendrils','shadow/hex-sigil','shadow/dark-explosion'],
 };
-export const ENEMY_FX = [...Object.values(ENEMY_EFFECTS).flat(), ...Object.values(ELEMENT_SHOT), ...Object.values(ELEMENT_HIT)];
-const biomeElement: Record<Floor['biome'], Affinity> = { forest:'wood', ruins:'neutral', frost:'ice', inferno:'fire',
-  storm:'storm', garden:'wood', shadow:'shadow' };
+const BOSSES = {
+  forest:{name:'Nấm Vương', sprite:'mushroom', element:'wood', rangedEvery:3, fx:['nature/vine-whip','nature/root-snare','nature/earth-spike']},
+  ruins:{name:'Vệ Linh Thạch Ấn', sprite:'boss_tower_mortar', element:'neutral', rangedEvery:4, fx:['melee/hammer-smash','impacts/ground-slam','nature/quake']},
+  swamp:{name:'Thiềm Vương Liên Trì', sprite:'boss_tower_lotus', element:'wood', rangedEvery:2, fx:['nature/acid-splash','nature/toxic-puddle','nature/poison-cloud']},
+  frost:{name:'Băng Linh', sprite:'frost', element:'ice', rangedEvery:3, fx:['ice/frost-breath','ice/ice-spikes','ice/blizzard-vortex']},
+  inferno:{name:'Bếp Trưởng Hỏa Diệm', sprite:'forge', element:'fire', rangedEvery:4, fx:['fire/fire-breath','fire/fire-ring','fire/meteor']},
+  storm:{name:'Lôi Thần Vạn Vị', sprite:'thunder', element:'storm', rangedEvery:2, fx:['lightning/spark-arc','lightning/lightning-strike','lightning/thunderclap']},
+  crystal:{name:'Tinh Thạch Đăng Vệ', sprite:'boss_tower_crystal', element:'ice', rangedEvery:4, fx:['ice/ice-shatter','ice/ice-crystal','ice/icicle-fall']},
+  garden:{name:'Bạch Hạc Trấn Viên', sprite:'boss_tower_crane', element:'wood', rangedEvery:2, fx:['nature/leaf-storm','nature/tornado','nature/thorns']},
+  shadow:{name:'Vạc Vô Vị', sprite:'hollow', element:'shadow', rangedEvery:3, fx:['shadow/shadow-tendrils','shadow/hex-sigil','shadow/dark-explosion']},
+  astral:{name:'Thực Tinh Linh', sprite:'boss_tower_astral', element:'shadow', rangedEvery:2, fx:['arcane/arcane-orb','arcane/star-fall','shadow/black-hole']},
+  city:{name:'Oni Vạc Đồng', sprite:'boss_tower_cauldron', element:'fire', rangedEvery:5, fx:['melee/hammer-smash','fire/flame-pillar','fire/fire-tornado']},
+  corruption:{name:'Điểu Linh Đoạn Mạch', sprite:'boss_tower_sparrow', element:'storm', rangedEvery:2, fx:['lightning/zap-hit','shadow/void-orb','shadow/eclipse']},
+} as const satisfies Record<Floor['biome'],{name:string;sprite:string;element:Affinity;rangedEvery:number;fx:readonly [string,string,string]}>;
+export const ENEMY_FX = [...new Set([...Object.values(ENEMY_EFFECTS).flat(), ...Object.values(ELEMENT_SHOT), ...Object.values(ELEMENT_HIT),
+  ...Object.values(BOSSES).flatMap(boss=>boss.fx)])];
 const affixElements: Partial<Record<Affix, Affinity>> = { burning:'fire', frozen:'ice', electrified:'storm', toxic:'wood', corrupted:'shadow' };
-export function bossName(floor: Floor) {
-  return { forest:'Nấm Vương', ruins:'Vệ Linh Thạch Ấn', frost:'Băng Linh', inferno:'Bếp Trưởng Hỏa Diệm',
-    storm:'Lôi Thần Vạn Vị', garden:'Hộ Vệ Tán Linh', shadow:'Vạc Vô Vị' }[floor.biome];
-}
-export function actorSprite(enemy: Enemy, floor: Floor) {
-  if (enemy.type === 'boss') {
-    return { forest:'mushroom', garden:'mushroom', inferno:'forge', frost:'frost',
-      storm:'thunder', shadow:'hollow', ruins:'forge' }[floor.biome];
-  }
-  return ['grunt', 'healer', 'tank'].includes(enemy.type) ? 'mushroom' : 'pepper';
+export function bossName(floor: Floor) { return BOSSES[floor.biome].name; }
+export function actorSprite(enemy: Pick<Encounter, 'type'>, floor: Floor) {
+  if (enemy.type === 'boss') return BOSSES[floor.biome].sprite;
+  if (enemy.type === 'ranger') return ['shadow','crystal','astral','corruption'].includes(floor.biome) ? 'mob_tower_bat' : 'pepper';
+  return { grunt:'mushroom', tank:'mob_tower_pot', assassin:'mob_tower_chili', mage:'mob_tower_tea', healer:'mob_tower_rice' }[enemy.type];
 }
 export const FIGHTER = 'chr_bunbo_holinh';
-export const SPRITES = [FIGHTER, 'mushroom', 'pepper', 'forge', 'frost', 'thunder', 'hollow', 'npc_lilia'];
 const enemyElement = (enemy: Encounter, floor: Floor): Affinity =>
   enemy.affixes.map(affix => affixElements[affix]).find(Boolean) ??
-  (enemy.type === 'boss' || enemy.type === 'mage' ? biomeElement[floor.biome] : enemy.type === 'ranger' ? 'fire' : 'neutral');
+  (enemy.type === 'boss' || enemy.type === 'mage' ? BOSSES[floor.biome].element : enemy.type === 'ranger' ? 'fire' : 'neutral');
 
 function spawnEnemy(encounter: Encounter, floor: Floor, hardcore: boolean): Enemy {
   const hp = Math.max(1, Math.round(enemyStats[encounter.type].hp * scaling(floor.floor).hp
@@ -88,11 +95,15 @@ export class TowerBattle {
   private events: Event[] = [];
   private input: Input = { motion:0,jump:false,dash:false };
   private buffer: { skill: string; until: number } | null = null;
+  private jumpUntil = -1;
+  private groundUntil = -1;
   private surfaces: Map<string, Surface>;
   private hpMultiplier: number;
   readonly hardcore: boolean;
-  constructor(map: Floor, build: Build, hardcore: boolean, saved?: State, life?: { hp: number; mana: number }) {
+  readonly heroSprite: string;
+  constructor(map: Floor, build: Build, hardcore: boolean, saved?: State, life?: { hp: number; mana: number }, heroSprite = FIGHTER) {
     this.map = map;
+    this.heroSprite = heroSprite;
     this.hardcore = hardcore;
     this.build = build;
     this.power = powerOf(build);
@@ -133,9 +144,10 @@ export class TowerBattle {
   }
   inputState(input: Input) {
     if (input.attack) this.buffer = { skill:input.attack, until:this.tick + 14 };
-    this.input = { motion:input.motion, jump:this.input.jump || input.jump, dash:this.input.dash || input.dash };
+    if (input.jump) this.jumpUntil = this.tick + 9;
+    this.input = { motion:input.motion, jump:false, dash:this.input.dash || input.dash };
   }
-  clearInput() { this.input = { motion:0,jump:false,dash:false }; this.buffer = null; }
+  clearInput() { this.input = { motion:0,jump:false,dash:false }; this.buffer = null; this.jumpUntil = -1; this.groundUntil = -1; }
   near(point: Point) { return distance(point,this.hero) <= 54; }
   safeArea() {
     return !this.activeEnemies.some(unit => unit.hp > 0 && Math.abs(unit.x-this.hero.x) < 150);
@@ -245,34 +257,38 @@ export class TowerBattle {
   }
   private control() {
     const h = this.hero;
-    const { motion,jump,dash } = this.input;
-    this.input.jump = this.input.dash = false;
+    const { motion,dash } = this.input;
+    this.input.dash = false;
+    const was = h.grounded;
+    if (was) this.groundUntil = this.tick + 6;
     const casting = h.cast && this.tick < h.cast.end;
+    const canMove = h.statuses.stun <= this.tick;
+    const canJump = canMove && this.jumpUntil >= this.tick;
+    const groundJump = canJump && (was !== null || this.groundUntil >= this.tick);
+    const airJump = canJump && !groundJump && this.map.floor >= 15 && h.jumps < 2;
     if (motion && !casting) h.facing = motion;
-    if (h.statuses.stun <= this.tick && dash && this.tick >= h.dashReady && (!casting || this.tick >= h.cast!.hit + 5)
-      && (h.grounded || this.map.floor >= 15)) {
+    if (canMove && dash && this.tick >= h.dashReady && (!casting || this.tick >= h.cast!.hit + 5)
+      && (was || this.map.floor >= 15)) {
       h.cast = null;
       h.dashEnd = this.tick + 11;
       h.immune = this.tick + 13;
       h.dashReady = this.tick + 95;
       this.emit('effect',h,{fx:'arcane/blink-out',direction:h.facing});
     }
-    let leap = jump && h.grounded !== null && h.statuses.stun <= this.tick;
-    if (jump && !h.grounded && h.jumps < 2 && this.map.floor >= 15 && h.statuses.stun <= this.tick) {
-      h.vy = -PHYSICS.jump * .88;
-      h.jumps++;
+    if (groundJump || airJump) {
+      this.jumpUntil = this.groundUntil = -1;
+      h.jumps = groundJump ? 1 : 2;
+      if (!was) h.vy = -PHYSICS.jump * (groundJump ? 1 : .88);
       this.emit('jump',h,{fx:'spawn/poof'});
     }
-    const was = h.grounded;
-    if (leap) { h.jumps = 1; this.emit('jump',h,{fx:'spawn/poof'}); }
-    const initialVision = motion * PHYSICS.speed * this.power.move * (h.statuses.slow > this.tick ? .62 : 1);
-    const velocity = h.dashEnd > this.tick ? h.facing * 6.4 : h.statuses.stun > this.tick ? 0
-      : casting && was ? initialVision * .22 : initialVision;
-    move(h,this.map.surfaces,velocity,leap);
+    const stride = motion * PHYSICS.speed * this.power.move * (h.statuses.slow > this.tick ? .62 : 1);
+    const velocity = h.dashEnd > this.tick ? h.facing * 6.4 : !canMove ? 0
+      : casting && was && !groundJump ? stride * .22 : stride;
+    move(h,this.map.surfaces,velocity,groundJump);
     h.x = bounded(h.x,this.map.width-8,8);
     if (h.grounded) {
       h.jumps = 0;
-      if (!was && !leap) this.emit('land',h);
+      if (!was && !groundJump) this.emit('land',h);
       if (this.map.route.some(surface => surface.id === h.grounded)) h.safe = h.grounded;
       if (!this.state.visited.includes(h.grounded)) this.state.visited.push(h.grounded);
     }
@@ -280,6 +296,7 @@ export class TowerBattle {
       if (!this.state.end) this.hurtHero(Math.ceil(this.power.hp*.15),'neutral',true);
       const surface = this.surfaces.get(h.safe) ?? this.map.route[0]!;
       Object.assign(h,{ x:surface.x+surface.width*.5,y:surface.y,vx:0,vy:0,grounded:surface.id,cast:null });
+      this.jumpUntil = this.groundUntil = -1;
       h.immune = this.tick + 70;
     }
     if (h.cast?.hit === this.tick) this.release(SKILLS[h.cast.skill] ?? BASIC,h.cast);
@@ -308,7 +325,7 @@ export class TowerBattle {
     const point = skill.shape === 'field' || ['meteor','lightning-bolt','ice-prison'].includes(skill.id)
       ? {x:action.target,y:hero.y} : hero;
     this.emit('effect',point,{ fx:skill.fx, element:skill.element, direction:action.direction, skill:skill.id, size:skill.reach,
-      source:FIGHTER, seconds:skill.shape === 'field' ? .95 : .5 });
+      source:this.heroSprite, seconds:skill.shape === 'field' ? .95 : .5 });
     if (skill.shape === 'heal') { hero.hp = bounded(hero.hp + Math.round(this.power.hp * skill.power), this.power.hp); return; }
     if (skill.shape === 'shield') {
       hero.shield = Math.max(hero.shield,Math.round(this.power.hp*skill.power));
@@ -322,7 +339,7 @@ export class TowerBattle {
       (meal?.element === skill.element || meal?.element === 'all' ? 1.17 : 1) * (evolved ? 1.42 : 1);
     if (skill.shape === 'bolt') {
       this.addShot({ x:hero.x, id:this.state.nextId++,vx:action.direction*5.6,y:hero.y-23,life:Math.ceil(skill.reach/5.6),
-        damage:power,skill:skill.id,hostile:false,element:skill.element,source:FIGHTER });
+        damage:power,skill:skill.id,hostile:false,element:skill.element,source:this.heroSprite });
       return;
     }
     if (skill.id==='frost-nova' && this.power.relic===1 && this.state.zones.length<MAX_FIELDS) {
@@ -414,7 +431,7 @@ export class TowerBattle {
     unit.face = sign(gap);
     const other = this.activeEnemies.filter(enemy => enemy !== unit && enemy.cast && enemy.cast.hit >= this.tick).length;
     const boss = unit.type === 'boss';
-    const ranged = stats.ranged || boss && unit.phase > 0 && unit.count % 3 === 1;
+    const ranged = stats.ranged || boss && unit.phase > 0 && unit.count % BOSSES[this.map.biome].rangedEvery === 1;
     const reach = boss ? unit.phase === 2 ? 180 : 140 : stats.reach;
     const range = ranged ? reach : Math.min(reach, boss ? 105 : stats.reach);
     if (this.tick >= unit.ready && Math.abs(gap) <= range && Math.abs(h.y-unit.y) < (boss ? 76 : 41)
@@ -457,7 +474,8 @@ export class TowerBattle {
     unit.count++;
     unit.ready = this.tick+stats.recovery;
     const damage = stats.atk * this.hpMultiplier * (1+action.phase*.18);
-    const effect = ENEMY_EFFECTS[unit.element][action.phase]!;
+    const theme = BOSSES[this.map.biome];
+    const effect = (boss && unit.element === theme.element ? theme.fx : ENEMY_EFFECTS[unit.element])[action.phase]!;
     if (action.skill === 'ranged') {
       const fx = ELEMENT_SHOT[unit.element];
       this.emit('effect',unit,{fx,element:unit.element,direction:action.direction,hostile:true,source:actorSprite(unit,this.map), seconds:.42});
@@ -619,5 +637,13 @@ export class TowerBattle {
     }
     if (old !== this.build.level) this.emit('reward',this.hero,{fx:'ui/level-up',label:'Cấp '+this.build.level});
   }
-  camera() { return { x:bounded(this.hero.x-WIDTH*.39,this.map.width-WIDTH), y:bounded(this.hero.y-HEIGHT*.75,27,-55) }; }
+  camera() {
+    const h=this.hero;
+    const support=this.surfaces.get(h.grounded ?? h.safe) ?? this.map.route[0]!;
+    const lookAhead=h.facing*WIDTH*.08;
+    return {
+      x:bounded(h.x-WIDTH*.5+lookAhead,this.map.width-WIDTH),
+      y:bounded(h.y-HEIGHT*.75,45,Math.max(-55,support.y-HEIGHT+52)),
+    };
+  }
 }

@@ -794,8 +794,8 @@
     },
     {
       "path": "client/src/main.js",
-      "bytes": 249475,
-      "sha256": "11345575d9c91788011a56808cc8497ac2a8d4d93c0dbb12f653abc53b8318d7"
+      "bytes": 253285,
+      "sha256": "0b89dbf019434990840b67eb581eabd05d53094a4baf05d7d222a76434cd5cb9"
     },
     {
       "path": "client/src/modes/adventure.js",

@@ -33,21 +33,35 @@ const image = path => ({ ...base(path), dimensions: dimensions(readFileSync(path
 const pairs = paths => Object.fromEntries(paths.map(path => [idOf(path), image(path)]));
 const atlas = entries(original + 'atlases', /\.json$/);
 const animations = {};
-for (const path of atlas) {
-  const data = json(path);
-  const sheet = image(path.replace(/\.json$/, '.webp'));
-  for (const [id, frame] of Object.entries(data.frames)) {
+function addAtlas(id, data, manifest, sheet, sourceFrames) {
+  for (const [name, frame] of Object.entries(data.frames)) {
     const { x, y, w, h } = frame;
     if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > sheet.dimensions[0] || y + h > sheet.dimensions[1]) {
-      throw new Error('Frame falls outside atlas ' + id);
+      throw new Error('Frame falls outside atlas ' + id + ':' + name);
     }
   }
   for (const clip of Object.values(data.clips)) {
     for (const direction of Object.values(clip.directions)) {
-      if (!direction.frames.every(frame => Object.hasOwn(data.frames, frame))) throw new Error('Missing frame in ' + path);
+      if (!direction.frames.every(frame => Object.hasOwn(data.frames, frame))) throw new Error('Missing frame in ' + id);
     }
   }
-  animations[data.character_id] = { manifest: base(path), atlas: sheet, mirroredSideView: true, clips: data.clips, frames: Object.keys(data.frames).length };
+  animations[id] = { manifest, atlas: sheet, mirroredSideView: true, clips: data.clips, frames: Object.keys(data.frames).length,
+    ...(sourceFrames ? { sourceFrames } : {}) };
+}
+for (const path of atlas) {
+  const data = json(path);
+  addAtlas(data.character_id, data, base(path), image(path.replace(/\.json$/, '.webp')));
+}
+const towerArt = 'client-v4/src/tower/art/';
+const towerAtlas = towerArt + 'sprites/atlas.json';
+const towerAssets = json(towerAtlas);
+const towerPages = pairs(entries(towerArt + 'sprites', /\.webp$/));
+for (const [id, data] of Object.entries(towerAssets)) {
+  const author = json(data.manifest);
+  const sourceFrames = Object.values(author.animations).flatMap(clip =>
+    Object.values(clip.directions).flatMap(direction=>direction.frames.map(path=>image(path))));
+  addAtlas(id, data, { ...base(data.manifest), source: author.source, sourceSha256: author.source_sha256 },
+    towerPages[data.page], sourceFrames);
 }
 const artLibrary = pairs(entries(original + 'actors', /\.webp$/));
 const unitClips = ['idle', 'walk', 'run', 'attack_a', 'hit', 'defeat'];
@@ -57,7 +71,8 @@ const units = Object.fromEntries(new Set([...Object.keys(artLibrary), ...Object.
     authoredCombat: unitClips.every(clip => Object.hasOwn(available, clip)), animations: Object.keys(available),
     presentation: animations[id] ? 'frame-atlas' : 'portrait-or-runtime-rig' }];
 }));
-const backgrounds = pairs(entries(original + 'scenes', /\.webp$/).concat(['client-v4/src/adventure/scenes/snow.webp']));
+const backgrounds = pairs(entries(original + 'scenes', /\.webp$/).concat(['client-v4/src/adventure/scenes/snow.webp'],
+  entries(towerArt, /^(?!terrain).*\.webp$/)));
 const tilesets = {
   overhead: { projection: 'top-down', availableInTower: false, tiles: pairs(entries('client/assets/sprites/maps', /^tile_.*\.png$/)) },
 };
@@ -65,8 +80,11 @@ const terrain = 'client-v4/src/tower/art/terrain.webp';
 if (existsSync(pathOf(terrain))) tilesets.tower = { projection: 'side', availableInTower: true, ...image(terrain),
   source: 'Original terrain bitmap generated for Soul of Meal', license: 'Project asset, art acceptance pending',
   cell: [384, 96], bands: ['forest', 'ruins', 'frost', 'inferno'], surfaceAnchor: [0, 0] };
+tilesets.towerDepths = { ...tilesets.tower, ...image(towerArt + 'terrain-depths.webp'),
+  source: 'Original terrain bitmap generated for Soul of Meal', license: 'Project asset, art acceptance pending',
+  bands: ['swamp', 'crystal', 'city', 'corruption'] };
 const audio = {};
-for (const path of entries('client/assets/audio', /\.(ogg|bin)$/).concat(entries('client/assets/audio/sound_track', /\.mp3$/))) {
+for (const path of entries('client/assets/audio', /\.(ogg|bin)$/).concat(entries('client/assets/audio/sound_track', /\.mp3$/), entries(towerArt + 'ambience', /\.ogg$/))) {
   let seconds = null;
   if (!path.endsWith('.bin')) {
     seconds = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', pathOf(path)], { encoding: 'utf8' }).trim());
@@ -82,17 +100,22 @@ for (const item of effects) {
     ...((meta.timeline ?? meta.timing) ? { timeline: meta.timeline ?? meta.timing } : {}) };
 }
 const biomes = {
-  forest: { background: 'forest', terrainBand: 0 },
-  ruins: { background: 'sanctum', terrainBand: 1 },
+  forest: { background: 'emerald', terrainBand: 0 },
+  ruins: { background: 'gacha_banquet', terrainBand: 1 },
   frost: { background: 'snow', terrainBand: 2 },
   inferno: { background: 'caldera', terrainBand: 3 },
-  storm: { background: 'chess_court', terrainBand: 1 },
-  garden: { background: 'orchard', terrainBand: 0 },
+  storm: { background: 'storm-peaks', terrainBand: 1 },
+  garden: { background: 'celestial', terrainBand: 0 },
   shadow: { background: 'sanctum', terrainBand: 1 },
+  swamp: { background: 'swamp', tileset: 'towerDepths', terrainBand: 0 },
+  crystal: { background: 'crystal', tileset: 'towerDepths', terrainBand: 1 },
+  city: { background: 'city', tileset: 'towerDepths', terrainBand: 2 },
+  astral: { background: 'astral', tileset: 'towerDepths', terrainBand: 1 },
+  corruption: { background: 'corruption', tileset: 'towerDepths', terrainBand: 3 },
 };
 for (const biome of Object.values(biomes)) {
   if (!Object.hasOwn(backgrounds, biome.background)) throw new Error('Biome art unavailable');
-  biome.available = Boolean(tilesets.tower);
+  biome.available = Boolean(tilesets[biome.tileset ?? 'tower']);
 }
 function save(name, value) {
   writeFileSync(join(output, name + '.json'), JSON.stringify(value, null, 2) + '\n');
@@ -102,9 +125,9 @@ for (const [name, value] of Object.entries({ units, animations, effects: fx, til
 }
 const report = { scope: 'Playable client media and pinned effect catalog. Concept reference art and archives are excluded.',
   counts: { units: Object.keys(units).length, authoredCombat: Object.values(units).filter(unit => unit.authoredCombat).length,
-    frameAtlases: atlas.length, effects: effects.length, backgrounds: Object.keys(backgrounds).length, audio: Object.keys(audio).length,
-    sideTilesets: Number(Boolean(tilesets.tower)) },
+    frameAtlases: atlas.length + Object.keys(towerPages).length, newActors:Object.keys(towerAssets).length, effects: effects.length, backgrounds: Object.keys(backgrounds).length, audio: Object.keys(audio).length,
+    sideTilesets: Object.values(tilesets).filter(tile=>tile.availableInTower).length },
   remaining: ['Physical-device art and performance acceptance', 'Verify original project music rights for production',
-    'Patch Pixel font excluded', 'Some creature portraits have no combat atlas', 'Biome concepts without matching terrain and scene are disabled'] };
+    'Patch Pixel font excluded', 'Some creature portraits have no combat atlas'] };
 save('asset-audit-report', report);
 console.log(JSON.stringify(report.counts));

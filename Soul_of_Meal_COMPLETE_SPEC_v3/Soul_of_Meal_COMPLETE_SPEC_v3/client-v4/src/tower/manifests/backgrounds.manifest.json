@@ -185,5 +185,93 @@
       960,
       540
     ]
+  },
+  "astral": {
+    "path": "client-v4/src/tower/art//astral.webp",
+    "bytes": 86552,
+    "sha256": "b8defd80d4cb83310d57f775c3877a2e4bc61af6c9a6743add0722839f4ad776",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      848,
+      424
+    ]
+  },
+  "celestial": {
+    "path": "client-v4/src/tower/art//celestial.webp",
+    "bytes": 116690,
+    "sha256": "0907bf2de65be30452f8996f79e30dbb64b3da4718d0fdb15f9ebc2667b6962e",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      848,
+      424
+    ]
+  },
+  "city": {
+    "path": "client-v4/src/tower/art//city.webp",
+    "bytes": 78224,
+    "sha256": "9637104c24484475a8eb4adcf24aa0275ba532aa11c0a4ac99ea8ac935aeedba",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      848,
+      424
+    ]
+  },
+  "corruption": {
+    "path": "client-v4/src/tower/art//corruption.webp",
+    "bytes": 57432,
+    "sha256": "bd44ebe07503598ac268ebb073c89d73c37ceb15fae5b9e58cb8be1418dbc1eb",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      848,
+      424
+    ]
+  },
+  "crystal": {
+    "path": "client-v4/src/tower/art//crystal.webp",
+    "bytes": 73288,
+    "sha256": "be3b94f03bf1573c877ce2a1a28abfa3e05795cb2c491024f9ad10e7c6a32895",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      848,
+      424
+    ]
+  },
+  "emerald": {
+    "path": "client-v4/src/tower/art//emerald.webp",
+    "bytes": 136388,
+    "sha256": "326549ffb82474ef5204564fbfd978d7dfd633ff21733b54ff10e762690e4b60",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      848,
+      424
+    ]
+  },
+  "storm-peaks": {
+    "path": "client-v4/src/tower/art//storm-peaks.webp",
+    "bytes": 78246,
+    "sha256": "b4530d32c680fc564ef06b8a7f27d37f589a6a98d5604f5f10962a75de072f6e",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      848,
+      424
+    ]
+  },
+  "swamp": {
+    "path": "client-v4/src/tower/art//swamp.webp",
+    "bytes": 90250,
+    "sha256": "682b69864e309ba0de1f4c247da8c6fd8d1414feb3f5e6ec2e2fe9ea99d114fb",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      848,
+      424
+    ]
   }
 }

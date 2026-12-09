@@ -22,7 +22,7 @@ function playerX(radar) {
 }
 
 test('arena captures a directional skill drag while movement is held', async ({ page }, info) => {
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.getByRole('button', { name: 'Bắt đầu', exact: true }).click();
   await leaveOpening(page);
   await openTraining(page, 'Luyện tập');

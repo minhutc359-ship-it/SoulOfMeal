@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { generateFloor, validateFloor, scaling, TYPES } from '../src/tower/world.ts';
-import { TowerBattle } from '../src/tower/combat.ts';
+import { TowerBattle, actorSprite, bossName, ENEMY_FX } from '../src/tower/combat.ts';
 import { ELEMENTS, ITEMS, REACTIONS, RUNES, SKILLS, learn, newBuild, offers, runeIssue } from '../src/tower/progression.ts';
 import { SaveStore } from '../src/core/save.ts';
 import { battleFor, dailySeed, nextFloor, openRun, reachFloor, restoreCheckpoint, saveRun, towerStatus } from '../src/tower/save.ts';
@@ -23,7 +23,7 @@ test('tower generation verifies 10,000 seeds at twelve milestones and simulates 
     }
   }
   assert.equal(modes.size,Object.keys(TYPES).length);
-  assert.equal(themes.size,7);
+  assert.equal(themes.size,12);
   assert.ok(fallbacks < 24);
   let previous=0;
   for (let floor=1;floor<=10_000;floor++) {
@@ -186,4 +186,53 @@ test('two chosen affinities trigger one fusion on contact and respect its intern
   battle.advance(118);
   cast('frost-nova');
   assert.equal(battle.drain().filter(event=>event.label==='Sốc nhiệt').length,0);
+});
+
+test('running jump accepts late ledge inputs and buffers taps just before touchdown', () => {
+  const map=generateFloor(4660,1);
+  const battle=new TowerBattle(map,newBuild(),false);
+  const start=map.route[0];
+  const input=(motion,jump=false)=>battle.inputState({motion,jump,dash:false});
+  Object.assign(battle.hero,{x:start.x+start.width+6,y:start.y,grounded:start.id});
+  input(1);
+  battle.advance(3);
+  assert.equal(battle.hero.grounded,null);
+  const before=battle.hero.x;
+  input(1,true);
+  battle.advance(2);
+  assert.ok(battle.hero.x>before+4);
+  assert.ok(battle.hero.y<start.y-9);
+  assert.ok(start.y-battle.camera().y<=218);
+  assert.equal(battle.drain().filter(event=>event.type==='jump').length,1);
+
+  const landing=map.route[1];
+  Object.assign(battle.hero,{x:landing.x+42,y:landing.y-9,vx:0,vy:4,grounded:null});
+  input(1,true);
+  battle.advance(2);
+  assert.equal(battle.hero.grounded,landing.id);
+  battle.advance(1);
+  assert.equal(battle.hero.grounded,null);
+  assert.ok(battle.hero.y<landing.y-5);
+  assert.equal(battle.drain().filter(event=>event.type==='jump').length,1);
+  battle.advance(10);
+  input(1,true);
+  battle.advance(11);
+  assert.equal(battle.drain().filter(event=>event.type==='jump').length,0);
+});
+
+test('all twelve tower biomes resolve distinct boss art and all new action cues exist', async () => {
+  const effects=JSON.parse(await readFile(new URL('../src/tower/manifests/effects.manifest.json',import.meta.url)));
+  const units=JSON.parse(await readFile(new URL('../src/tower/art/sprites/atlas.json',import.meta.url)));
+  const { BIOMES }=await import('../src/tower/world.ts');
+  const names=new Set(), ids=new Set();
+  for (const biome of BIOMES) {
+    const floor={biome};
+    const id=actorSprite({type:'boss'},floor);
+    ids.add(id);
+    names.add(bossName(floor));
+    if (id.startsWith('boss_tower_')) assert.equal(Object.keys(units[id].frames).length,4);
+  }
+  assert.equal(ids.size,BIOMES.length);
+  assert.equal(names.size,BIOMES.length);
+  assert.ok(ENEMY_FX.every(effect=>Object.hasOwn(effects,effect)));
 });

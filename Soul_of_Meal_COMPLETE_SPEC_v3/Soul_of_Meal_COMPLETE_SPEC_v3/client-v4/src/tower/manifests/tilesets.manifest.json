@@ -75,5 +75,32 @@
       0,
       0
     ]
+  },
+  "towerDepths": {
+    "projection": "side",
+    "availableInTower": true,
+    "path": "client-v4/src/tower/art/terrain-depths.webp",
+    "bytes": 66700,
+    "sha256": "19d1c092ec520f000d6e8e449119b076504a61bb4aa47a96acfc7f614415bec3",
+    "source": "Original terrain bitmap generated for Soul of Meal",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      384,
+      384
+    ],
+    "cell": [
+      384,
+      96
+    ],
+    "bands": [
+      "swamp",
+      "crystal",
+      "city",
+      "corruption"
+    ],
+    "surfaceAnchor": [
+      0,
+      0
+    ]
   }
 }

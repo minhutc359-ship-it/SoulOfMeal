@@ -1593,5 +1593,2225 @@
       }
     },
     "frames": 8
+  },
+  "mob_tower_bat": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/mob_tower_bat/sprite.json",
+      "bytes": 2044,
+      "sha256": "17ff27a4d6efc7591eb34e8c7a0fac5b132cf504eb8620bbea23ecdc9bab2b43",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "0f00587895f04b6aed6948602396bb1af8339ced39f06024dfef0781cd5b2430"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/grove.webp",
+      "bytes": 544230,
+      "sha256": "9843a43f9a0e3fed84976824633f1ccdeceb1f4201dcf1522208d0eff5c4bc9c",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "hit",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "hit",
+              "hit"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_bat/default/animations/idle/E/mob_tower_bat_default_idle_e_f000.png",
+        "bytes": 37547,
+        "sha256": "322a5a166c129e65ccb40549fab99cc8b4950196ec6d43e1698b33e2585d512c",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_bat/default/animations/walk/E/mob_tower_bat_default_walk_e_f000.png",
+        "bytes": 29826,
+        "sha256": "c300dedf7e43e134146affda6c2c46f9a54d0e354e72af064ef5d575b8603c86",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_bat/default/animations/attack_a/E/mob_tower_bat_default_attack_a_e_f000.png",
+        "bytes": 34495,
+        "sha256": "6bf67fc249150145001ae2f112cc7f8d6c88584dff678f6aa8db31880a65487c",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_bat/default/animations/hit/E/mob_tower_bat_default_hit_e_f000.png",
+        "bytes": 33469,
+        "sha256": "983a9c130e0d3d9c99ae4a88983929c5fe3ada676827739d0616f14d1bdeaa2d",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "mob_tower_pot": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/mob_tower_pot/sprite.json",
+      "bytes": 2054,
+      "sha256": "4b71e54cfe6810acd711864aed37d75a03802a68351157fe61b455e2b50661f0",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "0f00587895f04b6aed6948602396bb1af8339ced39f06024dfef0781cd5b2430"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/grove.webp",
+      "bytes": 544230,
+      "sha256": "9843a43f9a0e3fed84976824633f1ccdeceb1f4201dcf1522208d0eff5c4bc9c",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "hit",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "hit",
+              "hit"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_pot/default/animations/idle/E/mob_tower_pot_default_idle_e_f000.png",
+        "bytes": 55569,
+        "sha256": "d580aa75304cef3e42fe4e63b4d4955b4200336b8d4bfed0387ddebceb3260bb",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_pot/default/animations/walk/E/mob_tower_pot_default_walk_e_f000.png",
+        "bytes": 49993,
+        "sha256": "bcdd6c3048240618e5f4caf89bd2c45743c092f90fb52824437f5d8b368208df",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_pot/default/animations/attack_a/E/mob_tower_pot_default_attack_a_e_f000.png",
+        "bytes": 51456,
+        "sha256": "a7066ead4bd2575571170bac0c7aa2255429c8fce7666652c06db191087be752",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_pot/default/animations/hit/E/mob_tower_pot_default_hit_e_f000.png",
+        "bytes": 48284,
+        "sha256": "5498d92c3dfbddd1e713fe57fd49409f515ad783bf1b5aa2da85c09b8b125189",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "boss_tower_crystal": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/boss_tower_crystal/sprite.json",
+      "bytes": 2107,
+      "sha256": "a3f10b58477e1374b99c94b9ae62de8c42964fbd269f6015de2220d65cf803af",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "0f00587895f04b6aed6948602396bb1af8339ced39f06024dfef0781cd5b2430"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/grove.webp",
+      "bytes": 544230,
+      "sha256": "9843a43f9a0e3fed84976824633f1ccdeceb1f4201dcf1522208d0eff5c4bc9c",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "hit",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "hit",
+              "hit"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_crystal/default/animations/idle/E/boss_tower_crystal_default_idle_e_f000.png",
+        "bytes": 74256,
+        "sha256": "c4143a2a5596ddb18cd361ba45504a3e4e36d8a5f43ebda41e400a74a67ebbdd",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_crystal/default/animations/walk/E/boss_tower_crystal_default_walk_e_f000.png",
+        "bytes": 62032,
+        "sha256": "424a5f18c9d956854b7cc65d07bb0b235e92ac88ff0275705e04e2ea0d780a50",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_crystal/default/animations/attack_a/E/boss_tower_crystal_default_attack_a_e_f000.png",
+        "bytes": 66166,
+        "sha256": "46f362dd1958d8ba336981e99e41fb53a2343ca4a1a9346c552064afde105c5f",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_crystal/default/animations/hit/E/boss_tower_crystal_default_hit_e_f000.png",
+        "bytes": 63467,
+        "sha256": "2190a75c3890e0bebfc077d4c23dca02efae70758e2bdd1133402cc66aeb2764",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "boss_tower_cauldron": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/boss_tower_cauldron/sprite.json",
+      "bytes": 2111,
+      "sha256": "fe0a1a22605e6e35ed58c96c3598324a7bf5eaa429abac87f92efeca84db42ce",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "0f00587895f04b6aed6948602396bb1af8339ced39f06024dfef0781cd5b2430"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/grove.webp",
+      "bytes": 544230,
+      "sha256": "9843a43f9a0e3fed84976824633f1ccdeceb1f4201dcf1522208d0eff5c4bc9c",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "hit",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "hit",
+              "hit"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_cauldron/default/animations/idle/E/boss_tower_cauldron_default_idle_e_f000.png",
+        "bytes": 62505,
+        "sha256": "3d99670cc1754f0866be49a2aeb35d1d6400fd2be846f1566963500c547d94c3",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_cauldron/default/animations/walk/E/boss_tower_cauldron_default_walk_e_f000.png",
+        "bytes": 53833,
+        "sha256": "54b3d88451018c61b4a346223269f15a82343a4d071bbb0654fdf64028eda9cd",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_cauldron/default/animations/attack_a/E/boss_tower_cauldron_default_attack_a_e_f000.png",
+        "bytes": 57782,
+        "sha256": "3005ef00271656c2f1c14fb113bc23f9b78111591907a94b85af293dfa83f087",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_cauldron/default/animations/hit/E/boss_tower_cauldron_default_hit_e_f000.png",
+        "bytes": 56608,
+        "sha256": "60fc66a70cfad798c1801e97fa8dedfa33a7d273ef6dc2ba17216f6e86a95457",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "boss_tower_crane": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/boss_tower_crane/sprite.json",
+      "bytes": 2089,
+      "sha256": "0051f61757463c3c838579afd5425442dd2813af661fcae3ea21dad3e9d84add",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "635b6c4eaab8b6ac5166224f3ef9e93e3e6c61d7854b6f379b9fe8621fe9d936"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/guardians.webp",
+      "bytes": 593220,
+      "sha256": "a61599e037ebec3d0d3ae6ac4c1e605afe0bd51b0a67dc39e54f2c29a6be904a",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_crane/default/animations/idle/E/boss_tower_crane_default_idle_e_f000.png",
+        "bytes": 62106,
+        "sha256": "377df64a7aa54b3875b4886d82d4b6f0a3155d38fe3a76d1e2ff808368efccf2",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_crane/default/animations/walk/E/boss_tower_crane_default_walk_e_f000.png",
+        "bytes": 65691,
+        "sha256": "980705faa632f3abbbe4f4f8e4c46cc533fecb98ea07787c9ed8bf87d87e5335",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_crane/default/animations/attack_a/E/boss_tower_crane_default_attack_a_e_f000.png",
+        "bytes": 71997,
+        "sha256": "a4847d2f6e367f2088f7a5093102418ea65d486348c02efff45fd891a1151aa4",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_crane/default/animations/defeat/E/boss_tower_crane_default_defeat_e_f000.png",
+        "bytes": 36849,
+        "sha256": "cafae5cb190896da7c414ef17533a447a5231fb51cca2a0bbeb51af6c2896110",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "boss_tower_astral": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/boss_tower_astral/sprite.json",
+      "bytes": 2100,
+      "sha256": "d347f3481248ee1ae08036cad8ee7e734d5ddeccfea3dcb57d5d7b1c3144837d",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "635b6c4eaab8b6ac5166224f3ef9e93e3e6c61d7854b6f379b9fe8621fe9d936"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/guardians.webp",
+      "bytes": 593220,
+      "sha256": "a61599e037ebec3d0d3ae6ac4c1e605afe0bd51b0a67dc39e54f2c29a6be904a",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_astral/default/animations/idle/E/boss_tower_astral_default_idle_e_f000.png",
+        "bytes": 48387,
+        "sha256": "98418a5579dc038816c8e8d8362ec74722a4a67ad70d1def1a8563ca1349e1bd",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_astral/default/animations/walk/E/boss_tower_astral_default_walk_e_f000.png",
+        "bytes": 48369,
+        "sha256": "d444cf931d1c80899685546c1c30f528fc03d1613161dccc1693c0829264527f",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_astral/default/animations/attack_a/E/boss_tower_astral_default_attack_a_e_f000.png",
+        "bytes": 54347,
+        "sha256": "5c3eafbbb3a636798f15a46b3e2419c17409451e94389b92a77f5717c24d5b13",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_astral/default/animations/defeat/E/boss_tower_astral_default_defeat_e_f000.png",
+        "bytes": 33826,
+        "sha256": "a684adcc2c6d77f5edba817e58d6253572ee17a73100c25b5c4e5cf25fb0869f",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "boss_tower_lotus": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/boss_tower_lotus/sprite.json",
+      "bytes": 2081,
+      "sha256": "1a9f0657eff62442d2018cecc9e83fd51b9e1330596a3db05216520f291c0900",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "635b6c4eaab8b6ac5166224f3ef9e93e3e6c61d7854b6f379b9fe8621fe9d936"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/guardians.webp",
+      "bytes": 593220,
+      "sha256": "a61599e037ebec3d0d3ae6ac4c1e605afe0bd51b0a67dc39e54f2c29a6be904a",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_lotus/default/animations/idle/E/boss_tower_lotus_default_idle_e_f000.png",
+        "bytes": 58941,
+        "sha256": "0a96b48b2cac23d2b61e0b0c5919b1ff75f9a49fee0be7238e6c00e74ac94538",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_lotus/default/animations/walk/E/boss_tower_lotus_default_walk_e_f000.png",
+        "bytes": 57225,
+        "sha256": "ba1a06285069fc1548bf8d0bd06da01052778e2f745b2998218882516106d42f",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_lotus/default/animations/attack_a/E/boss_tower_lotus_default_attack_a_e_f000.png",
+        "bytes": 61255,
+        "sha256": "077ac27883de76f63f4a142742e25570814af8b9b116d31ac9f06b10af8c7197",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_lotus/default/animations/defeat/E/boss_tower_lotus_default_defeat_e_f000.png",
+        "bytes": 44381,
+        "sha256": "e2db21117aa8d23335e3d166f62072fb3c06fe6f2e069c6f3028df75c9814e50",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "boss_tower_mortar": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/boss_tower_mortar/sprite.json",
+      "bytes": 2097,
+      "sha256": "a3fe0165fee23e433940a5f8d2c5282466c1cfc5503fd98d6e9a6ab964b5b4ce",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "635b6c4eaab8b6ac5166224f3ef9e93e3e6c61d7854b6f379b9fe8621fe9d936"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/guardians.webp",
+      "bytes": 593220,
+      "sha256": "a61599e037ebec3d0d3ae6ac4c1e605afe0bd51b0a67dc39e54f2c29a6be904a",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_mortar/default/animations/idle/E/boss_tower_mortar_default_idle_e_f000.png",
+        "bytes": 76405,
+        "sha256": "f993354b88c4b4704e98fc18fa6b4c42f5cc4e89dfe4e2ee1f9e99e2719d57f7",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_mortar/default/animations/walk/E/boss_tower_mortar_default_walk_e_f000.png",
+        "bytes": 65710,
+        "sha256": "cf2879fea34f25755d57efdc4971b3bccbfe4e132ced7da310dff88e5ebc1ecd",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_mortar/default/animations/attack_a/E/boss_tower_mortar_default_attack_a_e_f000.png",
+        "bytes": 73379,
+        "sha256": "af3d445661f5946effba0d25e944973760f470808a02deb85708cdd9a14e6c15",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_mortar/default/animations/defeat/E/boss_tower_mortar_default_defeat_e_f000.png",
+        "bytes": 55854,
+        "sha256": "8afd64e573c659e5c4dafab8227f8271ef518cb3714c4539810ee7ebe246fd55",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "mob_tower_chili": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/mob_tower_chili/sprite.json",
+      "bytes": 2073,
+      "sha256": "8bc1fb4ccc8f504128b9560a0da85bb9587efb6138519a87652780526ebefe12",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "25cc91ea5aeda1351e1d731c580705718da1a6643c543bf247b133ac93fe1931"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/spirits.webp",
+      "bytes": 535702,
+      "sha256": "03ea1d4b04c1353f2dd6374081246cccd8dadcfd04432034b621f432d42247ed",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_chili/default/animations/idle/E/mob_tower_chili_default_idle_e_f000.png",
+        "bytes": 40522,
+        "sha256": "c2bfcfc301825a196748787f2abe792c84128e0c8f4dd01b9282cc0180fbde4a",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_chili/default/animations/walk/E/mob_tower_chili_default_walk_e_f000.png",
+        "bytes": 36066,
+        "sha256": "9f942b54fdf798d0e884948c33725a9a66eae53ea4346de9d64da637d3994219",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_chili/default/animations/attack_a/E/mob_tower_chili_default_attack_a_e_f000.png",
+        "bytes": 42345,
+        "sha256": "abdb8cf7a90e0d1e3ef0dcdf64dff13782b998981d9bd748716d4b88b58c7362",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_chili/default/animations/defeat/E/mob_tower_chili_default_defeat_e_f000.png",
+        "bytes": 26196,
+        "sha256": "83f39127dbb0f4b31e2b7fcb2de047145d0bbe002faa9c5c91f76fe6aad0c1e6",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "mob_tower_tea": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/mob_tower_tea/sprite.json",
+      "bytes": 2063,
+      "sha256": "edc86701c73547adf096ad74658ce4ab13e4decc54348f7804217bebd50f2b00",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "25cc91ea5aeda1351e1d731c580705718da1a6643c543bf247b133ac93fe1931"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/spirits.webp",
+      "bytes": 535702,
+      "sha256": "03ea1d4b04c1353f2dd6374081246cccd8dadcfd04432034b621f432d42247ed",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_tea/default/animations/idle/E/mob_tower_tea_default_idle_e_f000.png",
+        "bytes": 57245,
+        "sha256": "0ea245508bc6092181138d3a73c92e8737180291079d510817c3bcd71622e114",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_tea/default/animations/walk/E/mob_tower_tea_default_walk_e_f000.png",
+        "bytes": 51096,
+        "sha256": "778ef82c49172fb82743037efbefbe03cdf3ad28f45754e4287c78969d8b5e6e",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_tea/default/animations/attack_a/E/mob_tower_tea_default_attack_a_e_f000.png",
+        "bytes": 63254,
+        "sha256": "2adae83ac787fa791b38cba04c4c8c3f119d934c6b37218485bee530b7b311a5",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_tea/default/animations/defeat/E/mob_tower_tea_default_defeat_e_f000.png",
+        "bytes": 43017,
+        "sha256": "4083acfadaefba58a728134ea6788687c84d583baf9a974a5601c1626fb98570",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "mob_tower_rice": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/mob_tower_rice/sprite.json",
+      "bytes": 2070,
+      "sha256": "1246aa4a2914c3fd97862b6aa18200d7d53c8e9b2848d3605cc74da314b2ea69",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "25cc91ea5aeda1351e1d731c580705718da1a6643c543bf247b133ac93fe1931"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/spirits.webp",
+      "bytes": 535702,
+      "sha256": "03ea1d4b04c1353f2dd6374081246cccd8dadcfd04432034b621f432d42247ed",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_rice/default/animations/idle/E/mob_tower_rice_default_idle_e_f000.png",
+        "bytes": 66376,
+        "sha256": "a0738b5fa900526fd11c70f2d3ac9b1a8cfb9d6612d60a8ec124678bfc5990c6",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_rice/default/animations/walk/E/mob_tower_rice_default_walk_e_f000.png",
+        "bytes": 60525,
+        "sha256": "aaf082cb2048189e150a126a75075f8c87243c649fa68be9970652b20fb94173",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_rice/default/animations/attack_a/E/mob_tower_rice_default_attack_a_e_f000.png",
+        "bytes": 62456,
+        "sha256": "447492ebc65f753e9afb2327f6f44f24092ccc4549ae9b1a619fcb03faa16a9f",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/mob_tower_rice/default/animations/defeat/E/mob_tower_rice_default_defeat_e_f000.png",
+        "bytes": 46904,
+        "sha256": "9ab4b9db586ad39a08f047ab27f6ef2540833e38c4ea643a0c674b002dbf6966",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
+  },
+  "boss_tower_sparrow": {
+    "manifest": {
+      "path": "client-v4/src/tower/art/sprites/frames/boss_tower_sparrow/sprite.json",
+      "bytes": 2107,
+      "sha256": "114309647be0b64f11aa2c34f7b5ed9871373c4ca2db33f9f12c2208ecf66020",
+      "source": "Original generated Soul of Meal sprite art",
+      "license": "Project media, release rights review pending",
+      "sourceSha256": "25cc91ea5aeda1351e1d731c580705718da1a6643c543bf247b133ac93fe1931"
+    },
+    "atlas": {
+      "path": "client-v4/src/tower/art/sprites/spirits.webp",
+      "bytes": 535702,
+      "sha256": "03ea1d4b04c1353f2dd6374081246cccd8dadcfd04432034b621f432d42247ed",
+      "source": "SoulOfMeal repository",
+      "license": "Project media, release rights review pending",
+      "dimensions": [
+        1040,
+        1040
+      ]
+    },
+    "mirroredSideView": true,
+    "clips": {
+      "idle": {
+        "fps": 8,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 9,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "idle",
+              "walk"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "attack_a",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "idle"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 12,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "walk",
+              "defeat",
+              "defeat"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    },
+    "frames": 4,
+    "sourceFrames": [
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_sparrow/default/animations/idle/E/boss_tower_sparrow_default_idle_e_f000.png",
+        "bytes": 70148,
+        "sha256": "cde018dacc50ff3bd6c3cab674fe40d38dc14e2802ef6fed7331701e5057e876",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_sparrow/default/animations/walk/E/boss_tower_sparrow_default_walk_e_f000.png",
+        "bytes": 53284,
+        "sha256": "bdc2e9b305cadfc590a1cec5f74047eacdb227cbbda9843f96ec9e140ae3a790",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_sparrow/default/animations/attack_a/E/boss_tower_sparrow_default_attack_a_e_f000.png",
+        "bytes": 74583,
+        "sha256": "56dda7071d6755dfce08872ec09c82f6dcdd5970d71bc2d346312cdcf0c79c30",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      },
+      {
+        "path": "client-v4/src/tower/art/sprites/frames/boss_tower_sparrow/default/animations/defeat/E/boss_tower_sparrow_default_defeat_e_f000.png",
+        "bytes": 43131,
+        "sha256": "2b425340fd2b48ea5647cffe0fc6d19773c02e6b02c02ad658e3b00ddd221451",
+        "source": "SoulOfMeal repository",
+        "license": "Project media, release rights review pending",
+        "dimensions": [
+          256,
+          256
+        ]
+      }
+    ]
   }
 }

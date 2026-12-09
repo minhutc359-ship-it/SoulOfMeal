@@ -394,5 +394,50 @@
     "license": "Project media, release rights review pending",
     "seconds": 183.768,
     "kind": "music"
+  },
+  "cave": {
+    "path": "client-v4/src/tower/art/ambience/cave.ogg",
+    "bytes": 35773,
+    "sha256": "3bcd61ac100391c031195bdf1baa0a86d0a9c1f9cf9bba08d36da2b1398452b2",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 8,
+    "kind": "cue"
+  },
+  "ember": {
+    "path": "client-v4/src/tower/art/ambience/ember.ogg",
+    "bytes": 30777,
+    "sha256": "b9168aa7959d9c476f7d413493da15e48d7ded54dc348de88ab1283f9fcc168e",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 8,
+    "kind": "cue"
+  },
+  "marsh": {
+    "path": "client-v4/src/tower/art/ambience/marsh.ogg",
+    "bytes": 34019,
+    "sha256": "08034092141ed431b1f917e2648fe4c13611a21f9c763a94ca7c77f1fc03113b",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 8,
+    "kind": "cue"
+  },
+  "peaks": {
+    "path": "client-v4/src/tower/art/ambience/peaks.ogg",
+    "bytes": 55931,
+    "sha256": "16768efe1b91ad707a390bcbea7c724c95c60bd82e0c4191d7b38a404c931b68",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 8,
+    "kind": "cue"
+  },
+  "void": {
+    "path": "client-v4/src/tower/art/ambience/void.ogg",
+    "bytes": 28895,
+    "sha256": "322e16548e670bda4e2039b683ed3efc6412c14700b654ce0f879ca3115ab6e5",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "seconds": 5.666712,
+    "kind": "cue"
   }
 }

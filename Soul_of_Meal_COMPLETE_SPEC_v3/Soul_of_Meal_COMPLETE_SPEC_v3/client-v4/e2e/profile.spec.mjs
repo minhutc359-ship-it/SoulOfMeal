@@ -4,7 +4,7 @@ import { leaveOpening } from './world-steps.mjs';
 test('keyboard or touch opens a fresh profile and continues after reload', async ({ page }, info) => {
   const pageErrors = [];
   page.on('pageerror', error => pageErrors.push(error.message));
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   const start = page.getByRole('button', { name: 'Bắt đầu' });
   await expect(start).toBeEnabled();
   if (info.project.name === 'desktop-chromium') {
@@ -31,7 +31,7 @@ test('keyboard or touch opens a fresh profile and continues after reload', async
 
 test('imports existing device save and preserves all original V3.2 bytes', async ({ page }) => {
   const legacy = '{"version":2,"player":{"name":"Lilia","gold":789},"adventure":{"battle":{"live":true}}}';
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.evaluate(raw => localStorage.setItem('soul-of-meal.save.v2', raw), legacy);
   await page.reload();
   await page.getByRole('button', { name: 'Nhập hồ sơ V3.2' }).click();
@@ -41,7 +41,7 @@ test('imports existing device save and preserves all original V3.2 bytes', async
 });
 
 test('damaged saves show export and require confirmation to create a replacement', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/?qa=adventure');
   await page.evaluate(() => localStorage.setItem('soul-of-meal.save.v3', '{broken'));
   await page.reload();
   await expect(page.getByRole('button', { name: 'Tải bản sao lưu' })).toBeVisible();
