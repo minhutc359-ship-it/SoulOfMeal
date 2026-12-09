@@ -205,7 +205,8 @@ function build(run: number, floor: number, trial: number, hardcore: boolean): Fl
   const landmarks: Landmark[] = [];
   if (type === 'explore') landmarks.push(anchor(bonus, 'key', .6));
   if (floor===1 || type === 'treasure' || (!quiet && type !== 'boss' && seed % 4 === 0)) {
-    const chest = floor>=7 && (type==='treasure' || seed%4===0) ? 'relic' : floor===1 || seed%3!==0 ? 'gear' : 'supplies';
+    const choice = (seed>>>5)%10;
+    const chest = floor===1 ? 'gear' : floor>=7 && (type==='treasure' || choice>=8) ? 'relic' : choice<4 ? 'supplies' : 'gear';
     const pedestal = floor===1 ? route[0]! : type==='explore' ? middle : bonus;
     landmarks.push({...anchor(pedestal,'chest',floor===1?.63:.36),chest});
   }

@@ -262,6 +262,8 @@ test('landmarks award descriptive one-time loot, support revisits, and keep pend
   assert.deepEqual(battleFor(next).state.choices,[2,3]);
   const ruin=generateFloor(4660,7);
   assert.equal(ruin.landmarks.find(node=>node.type==='chest').chest,'relic');
+  const lateKinds = new Set(Array.from({length:200},(_,seed)=>generateFloor(seed,17).landmarks.find(node=>node.type==='chest')?.chest));
+  assert.ok(['supplies','gear','relic'].every(kind=>lateKinds.has(kind)));
 });
 
 test('basic attacks keep horizontal speed and use the cast direction even when the hero turns', () => {
