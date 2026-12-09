@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { generateFloor, validateFloor, scaling, TYPES } from '../src/tower/world.ts';
+import { generateFloor, validateFloor, scaling, hazardPhase, TYPES } from '../src/tower/world.ts';
 import { TowerBattle, actorSprite, bossName, ENEMY_FX } from '../src/tower/combat.ts';
-import { ELEMENTS, ITEMS, REACTIONS, RUNES, SKILLS, learn, newBuild, offers, runeIssue } from '../src/tower/progression.ts';
+import { BASIC_CHAIN, ELEMENTS, ITEMS, REACTIONS, RUNES, SKILLS, learn, newBuild, offers, runeIssue } from '../src/tower/progression.ts';
 import { SaveStore } from '../src/core/save.ts';
 import { battleFor, dailySeed, nextFloor, openRun, reachFloor, restoreCheckpoint, saveRun, towerStatus } from '../src/tower/save.ts';
 
@@ -279,4 +279,68 @@ test('basic attacks keep horizontal speed and use the cast direction even when t
   assert.equal(hero.facing,-1);
   assert.ok(hero.x<started-7);
   assert.equal(battle.drain().find(event=>event.type==='effect' && event.skill==='basic').direction,1);
+});
+
+test('Tower old saves keep the in-progress map and advance into versioned vertical generation', () => {
+  const v1=generateFloor(4660,2,false,1), v2=generateFloor(4660,2);
+  assert.equal(v1.layout,'approach');
+  assert.equal(v2.layout,'ascent');
+  assert.ok(v2.portal.y<v2.spawn.y-80);
+  assert.equal(v1.seed,v2.seed);
+  const record={version:1,seed:4660,floor:2,mode:'adventure',hero:'chr_bunbo_holinh',build:newBuild(),state:null,reached:1};
+  const before=battleFor(record);
+  assert.deepEqual(before.map.route,v1.route);
+  before.state.end='cleared';before.state.ready=true;
+  Object.assign(before.hero,before.map.portal);
+  const next=nextFloor(record,before);
+  assert.equal(next.version,2);
+  assert.equal(battleFor(next).map.floor,3);
+});
+
+test('Tower traps warn first, then damage feet in reach while preserving jump and dash counterplay', () => {
+  const map=generateFloor(4660,4);
+  assert.ok(map.route.some(surface=>surface.bridge));
+  const hazard=map.hazards[0];
+  assert.ok(hazard);
+  const make = () => {
+    const battle=new TowerBattle(map,newBuild(),false);
+    Object.assign(battle.hero,{...hazard,grounded:hazard.surface,safe:hazard.surface});
+    for (const enemy of battle.enemies) enemy.ready=999;
+    battle.state.tick=(106-hazard.offset+210)%210-1;
+    return battle;
+  };
+  const grounded=make();
+  grounded.advance(1);
+  assert.equal(hazardPhase(hazard,grounded.tick),'warn');
+  assert.equal(grounded.hero.hp,100);
+  grounded.advance(49);
+  assert.ok(grounded.hero.hp<100);
+  const jumping=make();
+  jumping.advance(42);
+  jumping.inputState({jump:true,motion:0,dash:false});
+  jumping.advance(15);
+  assert.equal(jumping.hero.hp,100);
+  const dashing=make();
+  dashing.advance(49);
+  dashing.inputState({jump:false,motion:0,dash:true});
+  dashing.advance(3);
+  assert.equal(dashing.hero.hp,100);
+});
+
+test('Tower basic chain fires three distinct cues only at contact and resets after a pause', () => {
+  const battle=new TowerBattle(generateFloor(4660,1),newBuild(),false);
+  const request=()=>battle.inputState({motion:0,jump:false,dash:false,attack:'basic'});
+  const cues=[];
+  for (const [index,step] of BASIC_CHAIN.entries()) {
+    request();battle.advance(1);
+    assert.equal(battle.hero.cast.chain,index);
+    battle.advance(step.windup-1);
+    assert.equal(battle.drain().some(e=>e.type==='effect' && e.skill==='basic'),false);
+    battle.advance(1);
+    cues.push(battle.drain().find(e=>e.type==='effect' && e.skill==='basic').fx);
+    battle.advance(step.cooldown-step.windup);
+  }
+  assert.deepEqual(cues,BASIC_CHAIN.map(step=>step.fx));
+  battle.advance(57);request();battle.advance(1);
+  assert.equal(battle.hero.cast.chain,0);
 });

@@ -36,7 +36,6 @@ export function towerSound(levels: Mixer) {
   ambient.src = format==='ogg' ? wind : loops['./art/ambience/marsh.mp3']!;
   ambient.preload = 'none';
   ambient.loop = true;
-  let slash = false;
   let scene = "";
   let enabled = true;
   function sync() {
@@ -53,7 +52,7 @@ export function towerSound(levels: Mixer) {
           e.critical?.8:1.08);
         else if (e.type==='effect' && e.element) {
           const skill = e.skill ? SKILLS[e.skill] : undefined;
-          if (e.skill==='basic') {slash=!slash;effects.play(slash?'slashA':'slashB');}
+          if (e.skill==='basic') effects.play(e.chain===1?'slashB':'slashA',e.chain===2?.79:e.chain===1?1.18:1);
           else {
             const text=e.skill??e.fx??'';
             const tone=[...text].reduce((sum,letter)=>(sum*31+letter.charCodeAt(0))>>>0,0)%13;

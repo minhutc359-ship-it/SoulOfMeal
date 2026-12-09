@@ -45,3 +45,11 @@ Cân bằng chiến đấu kéo dài ở tầng cao và đo FPS, bộ nhớ, th�
 - Tầng đầu có rương trang bị và khóm thảo mộc. Các tầng khác thêm rương tiếp tế, rương linh vật, giếng và bia ký ức theo seed. Rương ghi món, chỉ số và phần thưởng thực nhận. Túi đồ hiển thị phần thưởng gần nhất. Cấu trúc đường đi, seed quái và khóa tương tác cũ được giữ để tải lại lượt.
 - Sáu sprite vật thể mới được tạo từ atlas alpha cho game nhập vai nhìn ngang, gồm ba rương, khóm gia vị, giếng đá và bia đá. Khung được tách, cắt biên alpha, đóng WebP và ghi nguồn trong `landmarks.manifest.json`. Quy mô phần thưởng là PROPOSED.
 - TCG Remake lấy splash art Vị Linh từ danh mục hiện có và dùng minh họa thẻ tương ứng làm dự phòng. PixelFX đánh dấu triệu hồi, bẫy, đường phép, va chạm, đỡ đòn và hạ quân. Nhịp kết quả vẫn đợi các hiệu ứng cuối và một giây đệm.
+
+### Tuyến leo, Chỉ số và chuỗi đòn
+
+- Generator v2 bổ sung bậc leo, cầu gỗ, hang thấp và gác đá. HUD và bản đồ nhỏ thể hiện cao độ. Cụm bệ phụ chứa túi vàng, linh ấn tạo khiên hoặc món hồi máu. Bẫy gai và khe phun lửa báo hiệu trước khi gây sát thương. Tầng đang chơi từ bản v1 được khôi phục theo seed và tọa độ cũ. Cổng lên tầng và hồi sinh tại mốc lưu sử dụng v2.
+- Tháp dùng cây có alpha thay cho ô minh họa `tree_02.png`. Chìa khóa và món hồi máu dùng cutout riêng trên bản đồ. Sáu sprite địa hình và sáu biểu tượng mới nằm trong `art/traversal` và `art/ui`. Kiểm kê xác minh alpha của vật thể, ghi nguồn và tọa độ gốc để renderer khớp bề mặt va chạm.
+- Chỉ số hiển thị thanh sinh lực, Mana, EXP, bốn chỉ số chính và các chỉ số bổ sung. Có đường dẫn đến thuộc tính, Linh Ấn và trang bị. Cây Linh Ấn dùng biểu tượng theo vai trò, đường nối theo điều kiện học và các trạng thái khóa, có thể học hoặc đã học. Rê chuột, đặt tiêu điểm hoặc chạm để xem chi tiết. Lệnh Học xác nhận riêng. Nội tại Bản năng tăng 6 Mana.
+- Đánh thường có ba nhịp Trảm mở đường, Quét ngang và Chém dứt điểm. Mỗi nhịp có clip atlas và hiệu ứng PixelFX riêng, với âm thanh và sát thương tại khung va chạm. Chuỗi đòn về nhịp đầu khi người chơi ngắt nhịp đủ lâu hoặc bị đánh trúng.
+- Kiểm thử tự động chạy 120.000 cặp seed–tầng và mô phỏng mức 1–10.000. Các bài trình duyệt bao gồm đọc Linh Ấn, học và gắn chiêu, xem phần thưởng rương, nhảy lên tuyến cao bằng phím và cảm ứng giả lập. Theo dõi cân bằng và phản hồi điều khiển trên thiết bị thật khi duyệt phát hành.

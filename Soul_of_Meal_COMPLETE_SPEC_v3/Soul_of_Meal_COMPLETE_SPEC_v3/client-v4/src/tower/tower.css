@@ -149,10 +149,8 @@
 .tower-sheet-head img {width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid var(--edge);}
 .tower-sheet-head div {display:grid;gap:3px;}
 .tower-sheet-head span {color:#e5cea0;font-size:.86rem;}
-.tower-stat-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:5px;margin-block:.6rem;}
-.tower-stat-grid div,.tower-last-find {background:#1d362a;border:1px solid var(--edge);border-radius:5px;padding:.45rem;}
-.tower-stat-grid dt,.tower-last-find p {color:#e5cea0;font-size:.8rem;}
-.tower-stat-grid dd {margin:0;font-weight:700;}
+.tower-last-find {background:#1d362a;border:1px solid var(--edge);border-radius:5px;padding:.45rem;}
+.tower-last-find p {color:#e5cea0;font-size:.8rem;}
 @media (prefers-reduced-motion:reduce) {
   .tower-thumb {transition:none;}
 }
@@ -241,9 +239,115 @@
 #tower-demo .scene-fx {left:50%;transform:translateX(-50%);margin:0;}
 #tower-demo strong {position:absolute;top:7px;left:8px;color:var(--gold);font-size:.75rem;}
 
-.tower-rune-tier h3 {font-size:1rem;color:#ffe3a5;margin:.7rem 0 .35rem;}
-.tower-rune-tier h3 small,.tower-rune-link {color:#dbcca5;font-size:.74rem;font-weight:500;}
 @media (pointer:coarse) {
   #tower-skills:not(:empty) {flex-basis:100%;justify-content:end;}
   .tower-actions {max-width:72%;}
+}
+
+#tower-route { color:#e7cd8d; font-size:clamp(9px,1.3vw,12px); }
+.tower-attack {position:relative;}
+#tower-chain {
+  position:absolute;top:1px;right:2px;background:#f6ce8a;color:#2d2217;
+  border-radius:10px;padding:1px 5px;font-size:9px;font-variant-numeric:tabular-nums;
+}
+.tower-dialog[data-panel="stats"],.tower-dialog[data-panel="tree"] {width:min(96vw,890px);}
+.tower-profile {display:grid;grid-template-columns:minmax(162px,.75fr) minmax(0,1.45fr);gap:.6rem;margin-top:.45rem;}
+.tower-profile-identity,.tower-profile-build {
+  min-width:0;border:1px solid #dfbc7358;border-radius:9px;padding:.6rem;
+  background:linear-gradient(145deg,#31473d,#132823 65%);
+}
+.tower-profile-identity .tower-sheet-head {margin:0 0 .45rem;}
+.tower-sheet-head > div strong {color:#ffe2a4;font:700 clamp(.98rem,2.5vw,1.25rem)/1.1 Georgia,serif;}
+.tower-profile-meter {display:grid;grid-template-columns:1fr auto;gap:1px .3rem;margin:.28rem 0;font-size:.75rem;color:#efdeb9;}
+.tower-profile-meter b {font-variant-numeric:tabular-nums;}
+.tower-profile-meter meter {grid-column:1/-1;width:100%;height:9px;}
+.tower-profile-meter meter::-webkit-meter-bar {background:#10241f;border:0;}
+.tower-profile-meter[data-meter=hp] meter {accent-color:#92d36f;}
+.tower-profile-meter[data-meter=mp] meter {accent-color:#71c1e1;}
+.tower-profile-meter[data-meter=xp] meter {accent-color:#e9bf75;}
+.tower-profile-meter[data-meter=hp] meter::-webkit-meter-optimum-value {background:#92d36f;}
+.tower-profile-meter[data-meter=mp] meter::-webkit-meter-optimum-value {background:#71c1e1;}
+.tower-profile-meter[data-meter=xp] meter::-webkit-meter-optimum-value {background:#e9bf75;}
+.tower-profile-coins {font-size:.72rem;color:#dac495;}
+.tower-profile-stats,.tower-profile-secondary {margin:0;display:grid;gap:4px;}
+.tower-profile-stats {grid-template-columns:repeat(4,minmax(0,1fr));}
+.tower-profile-stats div {
+  display:grid;grid-template-rows:32px auto auto;justify-items:center;gap:2px;padding:.3rem .15rem;
+  border:1px solid #9aab8260;border-radius:5px;background:#142721;text-align:center;
+}
+.tower-profile-stats img,.tower-profile-loadout img {height:29px;width:29px;object-fit:contain;}
+.tower-profile-stats dt,.tower-profile-secondary dt {font-size:.71rem;color:#e7d2aa;}
+.tower-profile-stats dd {margin:0;font-weight:800;color:#fff0cd;}
+.tower-profile-secondary {grid-template-columns:1fr 1fr;margin-top:.45rem;}
+.tower-profile-secondary div {display:flex;align-items:center;justify-content:space-between;gap:4px;padding:2px 4px;border-bottom:1px solid #b7b08f37;}
+.tower-profile-secondary dd {margin:0;font-size:.72rem;color:#e8d19c;}
+.tower-profile-loadout {margin-top:.45rem;}
+.tower-profile-loadout h3 {margin:0 0 3px;font-size:.81rem;font-weight:650;color:#f5d597;}
+.tower-profile-loadout > div {display:flex;align-items:center;gap:4px;}
+.tower-profile-loadout :is(span,img) {box-sizing:border-box;display:grid;place-items:center;min-width:28px;min-height:28px;border:1px solid #c7a86473;border-radius:4px;color:#dabf91;background:#0f251f;font-size:.7rem;}
+.tower-profile-nav {margin-top:.5rem;}
+
+.tower-rune-header {display:flex;justify-content:space-between;align-items:center;gap:5px 12px;flex-wrap:wrap;}
+.tower-rune-header > div:first-child {display:grid;gap:2px;}
+.tower-rune-header b {color:#ffe0a1;}
+.tower-rune-header small {font-size:.77rem;color:#dbc599;}
+.tower-rune-header .tower-element-pick {gap:4px;}
+.tower-rune-header .tower-element-pick button {display:flex;align-items:center;gap:4px;padding:.12rem .4rem;min-height:34px;}
+.tower-element-pick img {width:16px;height:16px;object-fit:contain;}
+.tower-choose-element {margin-top:5px;}
+.tower-rune-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(180px,.53fr);gap:8px;margin-top:8px;}
+.tower-rune-board {
+  position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-content:start;gap:4px;
+  border:1px solid #ab9a6a71;border-radius:8px;padding:6px;background:radial-gradient(ellipse at top,#38554c,#182c26 68%);
+  --sigil:#e7c97b;
+}
+.tower-rune-board[data-element=fire] {--sigil:#ffc780;}
+.tower-rune-board[data-element=ice] {--sigil:#a9e1fa;}
+.tower-rune-board[data-element=storm] {--sigil:#fff291;}
+.tower-rune-board[data-element=wood] {--sigil:#b8e994;}
+.tower-rune-board[data-element=shadow] {--sigil:#e6bfff;}
+.tower-rune-links {position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;}
+.tower-rune-track {min-width:0;}
+.tower-rune-track h3 {
+  margin:0 0 6px;text-align:center;color:#ffe2ae;font:700 clamp(.65rem,1.48vw,.86rem)/1.15 Georgia,serif;
+}
+.tower-rune-nodes {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 3px;justify-items:center;}
+.tower-rune-nodes:has([data-kind=keystone]) {grid-template-columns:1fr;}
+.tower-dialog .tower-rune-node {
+  position:relative;display:grid;place-items:center;aspect-ratio:1;width:min(100%,43px);height:auto;min-height:0;padding:2px;
+  border:1px solid #918c73;border-radius:50%;background:#172821;box-shadow:0 2px 5px #081b15;
+}
+.tower-rune-node img {width:78%;height:78%;object-fit:contain;}
+.tower-rune-node small {
+  position:absolute;right:-2px;bottom:-3px;background:#162d25;border:1px solid #b1a478;border-radius:6px;
+  min-width:11px;padding:0 2px;color:#f1d7a1;font:600 9px/12px system-ui;
+}
+.tower-rune-node[data-rune-state=locked] img {filter:saturate(.55);opacity:.56;}
+.tower-rune-node:is([data-rune-state=ready],[data-rune-state=learned],[data-on-path=true]) {border-color:var(--sigil);}
+.tower-rune-node[data-rune-state=learned] {background:#435e4a;}
+.tower-rune-node:is(:hover,:focus-visible,[aria-pressed=true]) {outline:2px solid var(--sigil);outline-offset:1px;z-index:1;}
+.tower-rune-node[data-kind=keystone] {border-radius:8px;}
+.tower-rune-node[data-kind=ultimate] {box-shadow:inset 0 0 6px #8d6897,0 2px 4px #0b1612;}
+.tower-rune-info {align-self:start;border:1px solid #a596627c;border-radius:8px;padding:.5rem;background:#1c352b;min-width:0;}
+.tower-rune-info h3 {color:#ffe0a1;margin:0;font-size:1rem;}
+.tower-rune-info p,.tower-rune-info small {font-size:.75rem;line-height:1.25;color:#f0deb6;}
+.tower-dialog .tower-rune-detail-head {position:static;background:transparent;justify-content:start;align-items:center;border:0;gap:6px;padding:0;}
+.tower-rune-detail-head img {width:36px;height:36px;object-fit:contain;}
+.tower-rune-meta {color:#bcdfd5!important;}
+.tower-rune-milestones {list-style:none;margin:.4rem 0 .1rem;padding:0;display:grid;gap:4px;font-size:.78rem;color:#ffe8b9;}
+.tower-rune-milestones b {display:inline-block;width:1.6rem;color:#f3cd80;}
+@media (max-width:550px) and (orientation:portrait) {
+  .tower-profile,.tower-rune-layout {grid-template-columns:1fr;}
+  .tower-rune-track h3 {font-size:.7rem;}
+  .tower-rune-header .tower-element-pick button {font-size:.74rem;}
+}
+@media (max-width:700px) and (orientation:landscape) {
+  .tower-rune-layout {grid-template-columns:minmax(0,1fr) minmax(165px,.48fr);}
+  .tower-rune-nodes {gap:7px 2px;}
+  .tower-rune-info {padding:.35rem;}
+  .tower-dialog .tower-rune-node {width:min(100%,35px);}
+}
+@media (max-width:350px) {
+  .tower-dialog .tower-rune-node {width:min(100%,26px);}
+  .tower-rune-track h3 {font-size:.59rem;}
 }

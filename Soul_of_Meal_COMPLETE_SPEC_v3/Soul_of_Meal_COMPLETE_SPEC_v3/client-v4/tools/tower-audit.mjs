@@ -30,6 +30,13 @@ function dimensions(data) {
   throw new Error('Unknown WebP format');
 }
 const image = path => ({ ...base(path), dimensions: dimensions(readFileSync(pathOf(path))) });
+function cutout(path) {
+  const data=readFileSync(pathOf(path));
+  const codec=data.subarray(12,16).toString();
+  const alpha=codec==='VP8X'?data[20] & 0x10:codec==='VP8L' && (data.readUInt32LE(21) & (1 << 28));
+  if (!alpha) throw new Error('Tower cutout must have alpha: '+path);
+  return image(path);
+}
 const pairs = paths => Object.fromEntries(paths.map(path => [idOf(path), image(path)]));
 const atlas = entries(original + 'atlases', /\.json$/);
 const animations = {};
@@ -118,10 +125,24 @@ for (const biome of Object.values(biomes)) {
   biome.available = Boolean(tilesets[biome.tileset ?? 'tower']);
 }
 const landmarks = Object.fromEntries(entries(towerArt + 'landmarks', /\.webp$/).map(path => [idOf(path), {
-  ...image(path), source:'Original generated Soul of Meal map-prop atlas',
+  ...cutout(path), source:'Original generated Soul of Meal map-prop atlas',
   sourceSha256:'01c9d52721c17c77841f535733463425c8708fbd2013b5605ff6d412c4be1e44',
   license:'Project asset, art acceptance pending', groundAnchor:[.5,1],
 }]));
+const generated = {
+  traversal:'87dae4316cfab6cdb5ecb7ca0a4037731b4c35a3824b6b0048e99ab8a5bccb0a',
+  ui:'495a05fb3fb8e149b12dc72cab96317b2b35aa6fcfc68ec24233d03c4a5b5f4e',
+};
+for (const [group,sourceSha256] of Object.entries(generated)) {
+  for (const path of entries(towerArt + group, /\.webp$/)) {
+    landmarks[group+'/'+idOf(path)] = { ...cutout(path), source:'Original generated Soul of Meal '+group+' atlas',
+      sourceSha256, license:'Project asset, art acceptance pending', ...(group==='traversal'?{groundAnchor:idOf(path)==='bridge'?[0,0]:[.5,1]}:{}) };
+  }
+}
+for (const prop of ['portal','chest_open','tree','boss_stove','house_merchant','hollow_cauldron','tidal_conch',
+  'house_guild','house_kitchen','empty_bowl_seal']) {
+  landmarks['props/'+prop] = {...cutout(original+'props/'+prop+'.webp'),groundAnchor:[.5,1]};
+}
 function save(name, value) {
   writeFileSync(join(output, name + '.json'), JSON.stringify(value, null, 2) + '\n');
 }

@@ -94,5 +94,323 @@
       0.5,
       1
     ]
+  },
+  "traversal/bridge": {
+    "path": "client-v4/src/tower/art/traversal/bridge.webp",
+    "bytes": 9840,
+    "sha256": "7421bc30ee96af61ede30ebe240131b370cb89b46a518c90db1a4fca437e70c1",
+    "source": "Original generated Soul of Meal traversal atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      192,
+      36
+    ],
+    "sourceSha256": "87dae4316cfab6cdb5ecb7ca0a4037731b4c35a3824b6b0048e99ab8a5bccb0a",
+    "groundAnchor": [
+      0,
+      0
+    ]
+  },
+  "traversal/pouch": {
+    "path": "client-v4/src/tower/art/traversal/pouch.webp",
+    "bytes": 46296,
+    "sha256": "21d81e3591655173135edffb3358cdbc3d1a9959065d129b3dada5c252c70321",
+    "source": "Original generated Soul of Meal traversal atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      192,
+      190
+    ],
+    "sourceSha256": "87dae4316cfab6cdb5ecb7ca0a4037731b4c35a3824b6b0048e99ab8a5bccb0a",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "traversal/spikes_active": {
+    "path": "client-v4/src/tower/art/traversal/spikes_active.webp",
+    "bytes": 18686,
+    "sha256": "b527b9a2c242c33aae3b76da34466afacafb9fe1e9e9c4d471956396de03fc64",
+    "source": "Original generated Soul of Meal traversal atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      192,
+      99
+    ],
+    "sourceSha256": "87dae4316cfab6cdb5ecb7ca0a4037731b4c35a3824b6b0048e99ab8a5bccb0a",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "traversal/spikes_idle": {
+    "path": "client-v4/src/tower/art/traversal/spikes_idle.webp",
+    "bytes": 13138,
+    "sha256": "34e00b831355d7c53cdf275b45f866bc1e2e66ecdb35f30292a49ba36730172f",
+    "source": "Original generated Soul of Meal traversal atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      192,
+      44
+    ],
+    "sourceSha256": "87dae4316cfab6cdb5ecb7ca0a4037731b4c35a3824b6b0048e99ab8a5bccb0a",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "traversal/vent": {
+    "path": "client-v4/src/tower/art/traversal/vent.webp",
+    "bytes": 35406,
+    "sha256": "e7986d468e48d0e45a9942cd24270d6d2c9b94640b279f0113c6c206b0cbce9b",
+    "source": "Original generated Soul of Meal traversal atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      192,
+      142
+    ],
+    "sourceSha256": "87dae4316cfab6cdb5ecb7ca0a4037731b4c35a3824b6b0048e99ab8a5bccb0a",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "traversal/ward": {
+    "path": "client-v4/src/tower/art/traversal/ward.webp",
+    "bytes": 28260,
+    "sha256": "ba733d4d6c43ceaa6ef75ec583e6b3ef60c76f73e2dd1f07b5ada9bb67f949d2",
+    "source": "Original generated Soul of Meal traversal atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      129,
+      192
+    ],
+    "sourceSha256": "87dae4316cfab6cdb5ecb7ca0a4037731b4c35a3824b6b0048e99ab8a5bccb0a",
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "ui/ascension": {
+    "path": "client-v4/src/tower/art/ui/ascension.webp",
+    "bytes": 9592,
+    "sha256": "a1653d0462b5549d539f7445286c3a8276cd05c7c8537a2e42a1470bafa7c3d9",
+    "source": "Original generated Soul of Meal ui atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      96,
+      95
+    ],
+    "sourceSha256": "495a05fb3fb8e149b12dc72cab96317b2b35aa6fcfc68ec24233d03c4a5b5f4e"
+  },
+  "ui/blade": {
+    "path": "client-v4/src/tower/art/ui/blade.webp",
+    "bytes": 8932,
+    "sha256": "38ce22bf1d2b2c2ef9781c7c1781834e21dc887a1b3ea9c4071b050596dd8e78",
+    "source": "Original generated Soul of Meal ui atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      86,
+      96
+    ],
+    "sourceSha256": "495a05fb3fb8e149b12dc72cab96317b2b35aa6fcfc68ec24233d03c4a5b5f4e"
+  },
+  "ui/crystal": {
+    "path": "client-v4/src/tower/art/ui/crystal.webp",
+    "bytes": 9802,
+    "sha256": "308729d7fbd34a7ddfe0c9bd8b56f9b63fafe1be4c137537ebbfaa2d43a05884",
+    "source": "Original generated Soul of Meal ui atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      94,
+      96
+    ],
+    "sourceSha256": "495a05fb3fb8e149b12dc72cab96317b2b35aa6fcfc68ec24233d03c4a5b5f4e"
+  },
+  "ui/feather": {
+    "path": "client-v4/src/tower/art/ui/feather.webp",
+    "bytes": 11156,
+    "sha256": "ad41e16725db24331d54d20462f1ae11fdab24fc5a6efaf3dacc3ac0691354cc",
+    "source": "Original generated Soul of Meal ui atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      82,
+      96
+    ],
+    "sourceSha256": "495a05fb3fb8e149b12dc72cab96317b2b35aa6fcfc68ec24233d03c4a5b5f4e"
+  },
+  "ui/guard": {
+    "path": "client-v4/src/tower/art/ui/guard.webp",
+    "bytes": 13116,
+    "sha256": "d1d1c7367cfd1dccafc5c071cc7e4170887a71422cd2e8dc634a8936c4a71ae2",
+    "source": "Original generated Soul of Meal ui atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      83,
+      96
+    ],
+    "sourceSha256": "495a05fb3fb8e149b12dc72cab96317b2b35aa6fcfc68ec24233d03c4a5b5f4e"
+  },
+  "ui/keystone": {
+    "path": "client-v4/src/tower/art/ui/keystone.webp",
+    "bytes": 14292,
+    "sha256": "7e371298934bbe36c98106c4ba6ccb9e949b94910362f89323cad73c6e535458",
+    "source": "Original generated Soul of Meal ui atlas",
+    "license": "Project asset, art acceptance pending",
+    "dimensions": [
+      96,
+      91
+    ],
+    "sourceSha256": "495a05fb3fb8e149b12dc72cab96317b2b35aa6fcfc68ec24233d03c4a5b5f4e"
+  },
+  "props/portal": {
+    "path": "client/assets/original/props/portal.webp",
+    "bytes": 35078,
+    "sha256": "ad9a1280f917c03f6f6fbc488081170dbfef7b603a3270c2316726e1e6b4438b",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      264,
+      246
+    ],
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "props/chest_open": {
+    "path": "client/assets/original/props/chest_open.webp",
+    "bytes": 25380,
+    "sha256": "e946a336013ffec9f206a5cc3241970d2f088863aab46e186115af3d0ade17fa",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      264,
+      261
+    ],
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "props/tree": {
+    "path": "client/assets/original/props/tree.webp",
+    "bytes": 36868,
+    "sha256": "7c1357161deb82fa673c404233a3db2da5ff70ccfd7f821504ee4960cb1415fd",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      264,
+      237
+    ],
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "props/boss_stove": {
+    "path": "client/assets/original/props/boss_stove.webp",
+    "bytes": 12814,
+    "sha256": "676edb7f22f898ea814032d86007aaae79ee8193bd6c22ba858c8282a4d2c037",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      170,
+      208
+    ],
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "props/house_merchant": {
+    "path": "client/assets/original/props/house_merchant.webp",
+    "bytes": 31218,
+    "sha256": "c5b0ea9e66a18d1a161dfd28487343daaf61b64430e4ec18bb2235ca96994618",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      264,
+      240
+    ],
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "props/hollow_cauldron": {
+    "path": "client/assets/original/props/hollow_cauldron.webp",
+    "bytes": 61252,
+    "sha256": "6fbb192eff528a7894cda6180bd2e7186f054a72174be6905bc645acd99fdd07",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      448,
+      385
+    ],
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "props/tidal_conch": {
+    "path": "client/assets/original/props/tidal_conch.webp",
+    "bytes": 30784,
+    "sha256": "a62b0702d8a92ecc81a0bd90f66bb0677c2fdbbfdd4c43f2744e893e7658e9be",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      320,
+      257
+    ],
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "props/house_guild": {
+    "path": "client/assets/original/props/house_guild.webp",
+    "bytes": 33458,
+    "sha256": "1bf00efb8b71fc89cf64685b6a485c13753adb4897b95c88ae0c11c67ffc5e8b",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      264,
+      230
+    ],
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "props/house_kitchen": {
+    "path": "client/assets/original/props/house_kitchen.webp",
+    "bytes": 29958,
+    "sha256": "e9208fb46d6159aad6882f2a81fda05272982d51e3bd6cd0f761080297b6f143",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      264,
+      248
+    ],
+    "groundAnchor": [
+      0.5,
+      1
+    ]
+  },
+  "props/empty_bowl_seal": {
+    "path": "client/assets/original/props/empty_bowl_seal.webp",
+    "bytes": 28166,
+    "sha256": "f404846bb32b9f4a676b3731d4b508807e1dee6092e57a25a2943b9a1532bcc8",
+    "source": "SoulOfMeal repository",
+    "license": "Project media, release rights review pending",
+    "dimensions": [
+      278,
+      320
+    ],
+    "groundAnchor": [
+      0.5,
+      1
+    ]
   }
 }

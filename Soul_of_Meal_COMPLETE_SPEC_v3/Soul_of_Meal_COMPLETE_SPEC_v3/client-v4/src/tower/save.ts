@@ -39,6 +39,7 @@ function validBuild(value: unknown): value is Build {
     (lastFind===undefined || isRecord(lastFind) && typeof lastFind.kind==='string' &&
       (Object.hasOwn(chestNames,lastFind.kind) || Object.hasOwn(objectNames,lastFind.kind)) &&
       ['floor','gold','ingredients','hp','mana','points'].every(field=>isCount(lastFind[field])) &&
+      (lastFind.shield===undefined || isCount(lastFind.shield)) &&
       (lastFind.item===null || typeof lastFind.item==='string' && Object.hasOwn(ITEMS,lastFind.item)) && typeof lastFind.traded==='boolean');
 }
 function validState(value: unknown): value is State {
@@ -54,7 +55,7 @@ function validState(value: unknown): value is State {
     ['cleared','lost',null].includes(end as never) && typeof ready==='boolean';
 }
 function validRun(value: unknown, mode: Mode): value is Run {
-  if (!isRecord(value) || value.mode!==mode || value.version!==GENERATOR || typeof value.id!=='string' ||
+  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==GENERATOR || typeof value.id!=='string' ||
     !isCount(value.seed) || value.seed>0xffff_ffff || !positive(value.floor) || value.floor >= Number.MAX_SAFE_INTEGER ||
     !isCount(value.seq) || !isCount(value.reached) || typeof value.ended!=='boolean' ||
     typeof value.cleared!=='boolean' || !HEROES.some(hero=>hero.id===value.hero) || !validBuild(value.build)) return false;
@@ -113,7 +114,7 @@ export function saveRun(store: SaveStore, record: Run) {
     const oldBest = data.best;
     data.best = Math.max(oldBest,next.reached);
     if (next.cleared && next.floor>=110 && next.floor%10===0) {
-      const biome=generateFloor(next.seed,next.floor,next.mode==='hardcore').biome;
+      const biome=generateFloor(next.seed,next.floor,next.mode==='hardcore',next.version).biome;
       if (!data.bosses.includes(biome)) data.bosses.push(biome);
     }
     if (next.mode === 'hardcore') {
@@ -135,7 +136,7 @@ export function saveRun(store: SaveStore, record: Run) {
   });
 }
 export function battleFor(run: Run) {
-  const map = generateFloor(run.seed,run.floor,run.mode==='hardcore');
+  const map = generateFloor(run.seed,run.floor,run.mode==='hardcore',run.version);
   return new TowerBattle(map,structuredClone(run.build),run.mode==='hardcore',run.state ? structuredClone(run.state) : undefined,run.life ?? undefined, run.hero);
 }
 export function reachFloor(run: Run, battle: TowerBattle): Run {
@@ -157,11 +158,11 @@ export function nextFloor(run: Run, battle: TowerBattle): Run {
   const restored = run.floor%10===0;
   const checkpoint = restored && run.mode==='adventure' ? {floor,build:structuredClone(build),hero:run.hero} : run.checkpoint;
   const life = {hp:restored ? stats.hp : Math.min(stats.hp,battle.hero.hp+12),mana:Math.min(stats.mana,battle.hero.mana+13)};
-  return { ...run, floor,build,life,state:null,checkpoint,cleared:false,reached:Math.max(run.reached,run.floor) };
+  return { ...run, version:GENERATOR, floor,build,life,state:null,checkpoint,cleared:false,reached:Math.max(run.reached,run.floor) };
 }
 export function restoreCheckpoint(run: Run): Run {
   if (run.mode!=='adventure' || !run.ended) throw new Error('Checkpoint unavailable');
   const checkpoint = run.checkpoint;
-  return { ...run,floor:checkpoint?.floor??1,build:checkpoint?structuredClone(checkpoint.build):newBuild(),hero:checkpoint?.hero??run.hero,
+  return { ...run,version:GENERATOR,floor:checkpoint?.floor??1,build:checkpoint?structuredClone(checkpoint.build):newBuild(),hero:checkpoint?.hero??run.hero,
     life:null,state:null,cleared:false,ended:false };
 }

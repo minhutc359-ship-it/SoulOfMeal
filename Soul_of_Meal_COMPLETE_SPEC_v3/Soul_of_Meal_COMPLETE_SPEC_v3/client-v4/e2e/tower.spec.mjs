@@ -6,9 +6,9 @@ async function tower(page) {
   await expect(page.getByRole('heading',{name:'Tháp Linh Hồn Vô Tận'})).toBeVisible();
 }
 const profile = page => page.evaluate(() => JSON.parse(localStorage.getItem('soul-of-meal.save.v3')).save);
-async function stage(page, floor, nearFinal, nearChest=false) {
+async function stage(page, floor, nearFinal, nearChest=false, nearLedge=false) {
   await page.goto('/');
-  await page.evaluate(async ({floor,nearFinal,nearChest}) => {
+  await page.evaluate(async ({floor,nearFinal,nearChest,nearLedge}) => {
     const {browserSaveStore}=await import('/src/core/save.ts');
     const {openRun,saveRun,battleFor}=await import('/src/tower/save.ts');
     const store=browserSaveStore();
@@ -34,8 +34,13 @@ async function stage(page, floor, nearFinal, nearChest=false) {
       Object.assign(battle.hero,{x:chest.x-13,y:chest.y,grounded:chest.surface,safe:chest.surface});
       battle.state.choices.push(2);
     }
+    if (nearLedge) {
+      const start=battle.map.route[0];
+      Object.assign(battle.hero,{x:start.x+start.width-12,y:start.y,grounded:start.id,safe:start.id});
+      for (const enemy of battle.enemies) enemy.ready=1200;
+    }
     await saveRun(store,{...run,state:battle.state});
-  },{floor,nearFinal,nearChest});
+  },{floor,nearFinal,nearChest,nearLedge});
   await page.reload();
   await page.getByRole('button',{name:'Tháp Linh Hồn',exact:true}).click();
   await page.getByRole('button',{name:`Tiếp tục · Tầng ${floor}`,exact:true}).click();
@@ -112,10 +117,17 @@ test('Tower preserves the final attack, then unlocks and persists the next floor
   expect(save.runs.adventure.build.points).toBe(2);
 });
 
-test('Tower learns an elemental move and equips it on the battle HUD', async ({page}) => {
+test('Tower rune icons reveal details on hover or tap, then equip the selected skill', async ({page},info) => {
   await stage(page,5,false);
   await page.getByRole('button',{name:'Cây Linh Ấn',exact:true}).click();
-  await expect(page.getByRole('heading',{name:/Khai mạch/})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Mốc kỹ năng'})).toBeVisible();
+  await expect(page.locator('[data-rune-node]')).toHaveCount(30);
+  const icon=page.getByRole('button',{name:'Cầu lửa · tầng 5',exact:true});
+  if (info.project.use.hasTouch) await icon.tap();
+  else await icon.hover();
+  await expect(page.getByRole('heading',{name:'Cầu lửa',exact:true})).toBeVisible();
+  await expect(icon).toHaveAttribute('aria-pressed','true');
+  await page.screenshot({path:info.outputPath('rune-tree.png')});
   const rune=page.locator('article').filter({hasText:'Cầu lửa'}).filter({has:page.locator('[data-rune="fire.skill.0"]')});
   await rune.getByRole('button',{name:'Học',exact:true}).click();
   await expect(rune).toHaveAttribute('data-learned','true');
@@ -141,6 +153,8 @@ test('Tower explains each chest reward and exposes the stat sheet and upgrade fr
   await page.getByRole('button',{name:'Chỉ số nhân vật',exact:true}).click();
   const stat=page.getByRole('dialog',{name:'Chỉ số nhân vật'});
   await expect(stat).toContainText('Tấn công');
+  await expect(stat.getByLabel('Sinh lực')).toBeVisible();
+  await page.screenshot({path:info.outputPath('tower-profile.png')});
   await stat.getByRole('button',{name:'Cộng thuộc tính (1)',exact:true}).click();
   await page.locator('[data-attribute]').first().click();
   await expect(stat).toBeVisible();
@@ -148,4 +162,34 @@ test('Tower explains each chest reward and exposes the stat sheet and upgrade fr
   const saved=(await profile(page)).modes.infiniteTower.runs.adventure;
   expect(saved.state.opened.filter(id=>id==='chest')).toHaveLength(1);
   expect(saved.build.inventory).toContain(saved.build.lastFind.item);
+});
+
+test('Tower climb loads a rising route and reaches a higher platform with a running jump', async ({page},info) => {
+  await page.setViewportSize({width:780,height:390});
+  await stage(page,2,false,false,true);
+  await expect(page.locator('#tower-route')).toContainText('Bậc leo');
+  if (info.project.use.hasTouch) {
+    const right=await page.getByRole('button',{name:'Phải',exact:true}).boundingBox();
+    const jump=await page.getByRole('button',{name:'Nhảy',exact:true}).boundingBox();
+    const touch=await page.context().newCDPSession(page);
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[
+      {x:right.x+right.width/2,y:right.y+right.height/2,id:1},
+      {x:jump.x+jump.width/2,y:jump.y+jump.height/2,id:2},
+    ]});
+    await page.waitForTimeout(740);
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await touch.detach();
+  } else {
+    await page.keyboard.down('KeyD');
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(740);
+    await page.keyboard.up('KeyD');
+  }
+  await page.screenshot({path:info.outputPath('tower-ascent.png')});
+  await page.getByRole('button',{name:'Tạm dừng',exact:true}).click();
+  await page.getByRole('button',{name:'Về sảnh Tháp',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Tiếp tục · Tầng 2',exact:true})).toBeVisible();
+  const run=(await profile(page)).modes.infiniteTower.runs.adventure;
+  expect(run.state.hero.y).toBeLessThan(230);
+  expect(run.state.visited.length).toBeGreaterThan(1);
 });

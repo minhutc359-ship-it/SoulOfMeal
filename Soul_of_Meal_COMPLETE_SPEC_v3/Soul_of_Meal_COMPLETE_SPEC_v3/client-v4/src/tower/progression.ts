@@ -63,6 +63,12 @@ export const SKILLS: Record<string, Skill> = Object.fromEntries(ELEMENTS.flatMap
   })));
 export const BASIC: Skill = { id: 'basic', name: 'Đánh thường', shape: 'line', power: 1, reach: 59, element: 'neutral',
   fx: 'melee/sword-slash', mana: 0, cooldown: 60, windup: 10, duration: 25, ultimate: false, description: 'Đòn cơ bản phía trước' };
+export const BASIC_CHAIN = [
+  {...BASIC, name:'Trảm mở đường',clip:'attack_a',cooldown:26},
+  {...BASIC, name:'Quét ngang',clip:'attack_b',fx:'melee/spear-sweep',power:.85,reach:65,windup:9,duration:26,cooldown:28},
+  {...BASIC, name:'Chém dứt điểm',clip:'skill_01',fx:'melee/heavy-cleave',power:1.22,reach:75,windup:13,duration:32,cooldown:58},
+] as const;
+
 export const REACTIONS = [
   { pair: ['fire','ice'], name: 'Sốc nhiệt', fx: ['ice/ice-shatter','fire/fire-ring'], mode: 'burst' },
   { pair: ['fire','storm'], name: 'Quá tải', fx: ['lightning/thunderclap','fire/flame-pillar'], mode: 'burst' },
@@ -136,7 +142,7 @@ export const RECIPES = [
   { name:'Cà phê Dạ Vũ', element:'shadow', ingredients:2, hp:14 }, { name:'Mâm Vạn Vị', element:'all', ingredients:4, hp:65 },
 ] as const;
 export type Find = { kind: ChestKind | Landmark['type']; floor: number; item: string | null; traded: boolean;
-  gold: number; ingredients: number; hp: number; mana: number; points: number };
+  gold: number; ingredients: number; hp: number; mana: number; points: number; shield?: number };
 export type Build = { level: number; exp: number; points: number; gold: number; ingredients: number; primary: Element | null;
   secondary: Element | null; attributes: Record<Attribute, number>; learned: string[]; skills: string[]; ultimate: string | null;
   inventory: string[]; gear: Partial<Record<Slot, string>>; meal: number | null; ascension: number; awakened: boolean; mastery: number; lastFind?: Find; pendingAttributes?: number[] };
@@ -169,7 +175,7 @@ export function powerOf(build: Build) {
   const relicItem = build.gear.relic ? ITEMS[build.gear.relic] : undefined;
   const relic = relicItem?.relic, relicRank = relicItem?.value ?? 0;
   return { hp: Math.round((100 + 7 * (build.level - 1) + totals.vitality * 8) * late * (relic === 6 ? .79-relicRank*.008 : 1)),
-    mana: 40 + totals.focus * 5, attack: (12 + 2.35 * (build.level - 1) + totals.force * 2.3) * late * (relic === 6 ? 1.29+relicRank*.035 : 1),
+    mana: 40 + totals.focus * 5 + passive[7]! * 6, attack: (12 + 2.35 * (build.level - 1) + totals.force * 2.3) * late * (relic === 6 ? 1.29+relicRank*.035 : 1),
     defense: 5 + totals.guard * 3 + passive[2]! * 7, move: 1 + Math.min(.32, totals.agility * .022),
     crit: Math.min(.6, .05 + totals.keen * .014 + passive[5]! * .025 + (key?.element === 'storm' && key.index === 2 ? .12 : 0)),
     critDamage: 1.5 + passive[0]! * .14, haste: Math.min(.45, totals.agility * .011 + passive[3]! * .07),

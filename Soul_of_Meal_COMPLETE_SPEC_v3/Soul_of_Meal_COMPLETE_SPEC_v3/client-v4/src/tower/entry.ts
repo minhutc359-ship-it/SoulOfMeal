@@ -10,18 +10,18 @@ import type { SpiritId } from '../adventure/content.ts';
 import { bossName } from './combat.ts';
 import type { TowerBattle } from './combat.ts';
 import { mixerSettings, towerSound } from './audio.ts';
-import { ATTRIBUTES, ELEMENTS, ITEMS, KEYSTONE_TEXT, LABELS, RARITIES, RELIC_TEXT, RECIPES, RUNES, SKILLS, SLOTS, experience, learn, loot, newBuild, offers, runeIssue } from './progression.ts';
+import { ATTRIBUTES, ELEMENTS, ITEMS, LABELS, RARITIES, RELIC_TEXT, RECIPES, RUNES, SKILLS, SLOTS, experience, learn, loot, newBuild, offers } from './progression.ts';
 import type { Attribute, Element as Affinity, Find, Slot } from './progression.ts';
 import { battleFor, dailyKey, nextFloor, openRun, reachFloor, restoreCheckpoint, saveRun, towerStatus } from './save.ts';
 import type { Mode, Run } from './save.ts';
 import type { ChestKind, Landmark } from './world.ts';
 import { HEROES, towerSummons } from './heroes.ts';
-import { HEIGHT, HZ, TYPES, WIDTH, chestNames, generateFloor, landmarkAction, objectNames } from './world.ts';
+import { HEIGHT, HZ, TYPES, WIDTH, chestNames, generateFloor, landmarkAction, layoutNames, objectNames, hazardPhase } from './world.ts';
 import { AUDIO_GROUP } from './progression.ts';
 import { chapterEntry, towerJournal } from './story.ts';
+import { paintRuneLinks, runeArt, runeBoard, runeDetails } from './rune-screen.ts';
 import { towerView, warmTowerArt } from './view.ts';
 import cover from '../../../client/assets/original/scenes/sanctum.webp';
-import blade from '../../../client/assets/original/items/basic_sword.webp';
 import spirit from '../../../client/assets/original/items/flavor_seal.webp';
 import './tower.css';
 
@@ -63,7 +63,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
             <meter id="tower-mp" min="0" value="0" max="40" aria-label="Mana"></meter>
             <meter id="tower-xp" min="0" value="0" max="100" aria-label="Kinh nghiệm"></meter>
           </span><small class="tower-vitals-caption" aria-hidden="true">Chỉ số</small></button>
-          <div class="tower-status"><strong id="tower-floor"></strong><small id="tower-goal"></small></div>
+          <div class="tower-status"><strong id="tower-floor"></strong><small id="tower-goal"></small><small id="tower-route"></small></div>
           <div class="tower-tools"><button type="button" class="tower-rune-shortcut" data-tower="tree" aria-label="Cây Linh Ấn">Linh Ấn <b id="tower-rune-points" hidden></b></button>${displayButton()}<button type="button" data-tower="plan" aria-label="Tạm dừng">Menu</button></div>
           <canvas width="150" height="32" id="tower-map" aria-label="Bản đồ nhỏ"></canvas>
         </div>
@@ -85,7 +85,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
             <button type="button" class="tower-control tower-interact" data-tower="interact" aria-label="Tương tác">Tương tác</button>
             <button type="button" class="tower-control" data-tower="dash" aria-label="Né">Né</button>
             <button type="button" class="tower-control tower-jump" data-tower="jump" aria-label="Nhảy"><span aria-hidden="true">↑</span>Nhảy</button>
-            <button type="button" class="tower-control tower-attack" data-tower="attack" aria-label="Đánh"><img src="${blade}" alt="">Đánh</button>
+            <button type="button" class="tower-control tower-attack" data-tower="attack" aria-label="Đánh"><img src="${runeArt.blade}" alt="">Đánh<b id="tower-chain" hidden aria-hidden="true"></b></button>
           </div>
         </div>
       </div>
@@ -112,6 +112,8 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   let mode: Mode='adventure', runeFilter: Affinity='fire', tab: Panel='lobby';
   let action = {jump:false,dash:false,attack:undefined as string|undefined};
   let ending = new ResultPause();
+  let runePicked: string | undefined;
+  let runeObserver: ResizeObserver | undefined;
   let saving: Promise<void> | null = null;
   let saveRequested=false;
   let changingBinding: keyof typeof defaults | null = null;
@@ -136,7 +138,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       item && (find.traded ? item.name+' · đã đổi ra vàng' : item.name+' · +'+item.value+' '+ATTRIBUTES[item.stat]),
       find.gold && '+'+find.gold+' vàng',
       find.ingredients && '+'+find.ingredients+' nguyên liệu nấu món',
-      find.hp && '+'+find.hp+' HP',find.mana && '+'+find.mana+' Mana',find.points && '+'+find.points+' điểm Linh Ấn',
+      find.hp && '+'+find.hp+' HP',find.mana && '+'+find.mana+' Mana',find.points && '+'+find.points+' điểm Linh Ấn',find.shield && '+'+find.shield+' hộ thuẫn',
     ].filter(Boolean).join(' · ') || (find.kind==='well' || find.kind==='rest' ? 'Sinh lực và Mana đã đầy.' : 'Đã nhận.');
   }
   function showFind(find: Find) {
@@ -207,19 +209,27 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     const b=battle!, ctx=mapCanvas.getContext('2d')!;
     const unit=146/b.map.width;
     ctx.clearRect(0,0,150,32);
+    const minY=Math.min(...b.map.surfaces.map(surface=>surface.y));
+    const maxY=Math.max(...b.map.surfaces.map(surface=>surface.y));
+    const chartY=(y:number)=>5+(y-minY)*21/Math.max(65,maxY-minY);
     for (const platform of b.map.surfaces) {
       ctx.fillStyle=b.state.visited.includes(platform.id)?'#bdc9a1':'#798a787b';
-      ctx.fillRect(2+platform.x*unit,9+(platform.y-95)*.10,Math.max(2,platform.width*unit),2);
+      ctx.fillRect(2+platform.x*unit,chartY(platform.y),Math.max(2,platform.width*unit),2);
     }
     for (const object of b.map.landmarks) {
       if (b.state.opened.includes(object.id)) continue;
-      ctx.fillStyle=object.type==='chest'?'#f3bb70':object.type==='well'?'#7fc8e4':'#9ad5a1';
-      ctx.fillRect(2+object.x*unit,5+(object.y-95)*.10,2,2);
+      ctx.fillStyle=object.type==='chest'||object.type==='pouch'?'#f3bb70':object.type==='well'?'#7fc8e4':'#9ad5a1';
+      ctx.fillRect(2+object.x*unit,chartY(object.y)-3,2,2);
+    }
+    for (const hazard of b.map.hazards) {
+      if (b.state.end || hazardPhase(hazard,b.tick)==='idle') continue;
+      ctx.fillStyle='#ff865e';
+      ctx.fillRect(2+hazard.x*unit,chartY(hazard.y)-2,2,2);
     }
     ctx.fillStyle=b.state.ready?'#ecb96f':'#957d60';
-    ctx.fillRect(2+b.map.portal.x*unit,8+(b.map.portal.y-95)*.10,3,5);
+    ctx.fillRect(2+b.map.portal.x*unit,chartY(b.map.portal.y)-4,3,5);
     ctx.fillStyle='#fff4b9';
-    ctx.fillRect(1+b.hero.x*unit,6+(b.hero.y-95)*.10,3,4);
+    ctx.fillRect(1+b.hero.x*unit,Math.max(1,chartY(b.hero.y)-3),3,4);
   }
   function hud() {
     const b=battle!, h=b.hero;
@@ -234,6 +244,11 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       :b.map.type==='boss'?`${bossName(b.map)} · Pha ${(b.enemies[0]?.phase??0)+1}`
       :b.map.type==='survival'?`Đợt ${b.state.wave+1}/3 · ${objective.done}/${objective.total} quái`
       :`${TYPES[b.map.type]} · ${objective.done}/${objective.total}`;
+    const rise=Math.max(0,Math.round((b.map.spawn.y-h.y)/8));
+    get('tower-route').textContent=layoutNames[b.map.layout]+(rise?' · ↑ '+rise+' m':'');
+    const chain=get('tower-chain');
+    const strike=h.cast?.skill==='basic' ? h.cast.chain : undefined;
+    chain.hidden=strike===undefined;chain.textContent=strike===undefined?'':(strike+1)+'/3';
     const points=get('tower-rune-points');
     points.hidden=!b.build.points;points.textContent=String(b.build.points);
     const interact=field.querySelector<HTMLButtonElement>('[data-tower="interact"]')!;
@@ -374,9 +389,17 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if (!battle) return;
     tab=next;
     demo?.abort();
+    runeObserver?.disconnect();
     clear();
+    dialog.dataset.panel=next;
     dialog.innerHTML=panelContents(next);
     if (!dialog.open) dialog.showModal();
+    if (next==='tree') {
+      const board=dialog.querySelector<HTMLElement>('.tower-rune-board')!;
+      inspectRune(runePicked);
+      runeObserver=new ResizeObserver(()=>paintRuneLinks(board,runePicked));
+      runeObserver.observe(board);
+    }
     dialog.querySelector('h2')?.focus({preventScroll:true});
   }
   function panelContents(next: Panel): string {
@@ -391,20 +414,45 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
         ${button('save','Lưu lượt',practice)}${button('leave','Về sảnh Tháp')}</div>`;
     if (next==='stats') {
       const h=b.hero, stats=b.stats, percent=(n:number)=>number.format(Math.round(n*100))+'%';
-      const rows=[
-        ['Sinh lực',Math.ceil(h.hp)+' / '+stats.hp],['Mana',Math.floor(h.mana)+' / '+stats.mana],
-        ['Kinh nghiệm',build.exp+' / '+experience(build.level)],['Tấn công',Math.round(stats.attack)],
-        ['Phòng thủ',stats.defense],['Di chuyển',percent(stats.move)],['Chí mạng',percent(stats.crit)],
-        ['Sát thương chí mạng',percent(stats.critDamage)],['Hút máu',percent(stats.lifesteal)],
+      const name=HEROES.find(hero=>hero.id===run!.hero)?.name ?? 'Vị Linh';
+      const resources=[
+        {label:'Sinh lực',value:Math.ceil(h.hp),max:stats.hp,kind:'hp'},
+        {label:'Mana',value:Math.floor(h.mana),max:stats.mana,kind:'mp'},
+        {label:'Kinh nghiệm',value:build.exp,max:experience(build.level),kind:'xp'},
       ];
-      body=`<div class="tower-sheet-head"><img src="${portraits[run!.hero as SpiritId]}" alt=""><div>
-        <strong>${HEROES.find(hero=>hero.id===run!.hero)?.name ?? 'Vị Linh'} · Cấp ${build.level}</strong>
-        <span>${build.gold} vàng · ${build.ingredients} nguyên liệu · ${build.points} điểm Linh Ấn</span>
-      </div></div>
-      <dl class="tower-stat-grid">${rows.map(([label,value])=>`<div><dt>${label}</dt><dd>${typeof value==='number'?number.format(value):value}</dd></div>`).join('')}</dl>
-      <div class="tower-dialog-actions">
+      const keyStats=[
+        {label:'Tấn công',value:number.format(Math.round(stats.attack)),art:runeArt.blade},
+        {label:'Phòng thủ',value:number.format(stats.defense),art:runeArt.guard},
+        {label:'Tốc độ',value:percent(stats.move),art:runeArt.feather},
+        {label:'Chí mạng',value:percent(stats.crit),art:runeArt.ascension},
+      ];
+      const notes=[['Sát thương chí mạng',percent(stats.critDamage)],['Hút máu',percent(stats.lifesteal)],
+        ['Giảm hồi chiêu',percent(stats.haste)],['Hồi HP mỗi giây',number.format(stats.regen)]];
+      const slots=[...Array.from({length:4},(_,i)=>build.skills[i]),build.ultimate];
+      body=`<div class="tower-profile">
+        <section class="tower-profile-identity" aria-label="${name}">
+          <div class="tower-sheet-head"><img src="${portraits[run!.hero as SpiritId]}" alt=""><div>
+            <strong>${name}</strong><span>Cấp ${build.level} · ${build.primary?LABELS[build.primary]:'Chưa chọn hệ'}</span>
+          </div></div>
+          ${resources.map(item=>`<label class="tower-profile-meter" data-meter="${item.kind}">
+            <span>${item.label}</span><b>${number.format(item.value)} / ${number.format(item.max)}</b>
+            <meter min="0" max="${item.max}" value="${item.value}" aria-label="${item.label}"></meter></label>`).join('')}
+          <p class="tower-profile-coins">${number.format(build.gold)} vàng · ${build.ingredients} nguyên liệu</p>
+        </section>
+        <section class="tower-profile-build" aria-label="Sức mạnh và kỹ năng">
+          <dl class="tower-profile-stats">${keyStats.map(item=>`<div><img src="${item.art}" alt=""><dt>${item.label}</dt><dd>${item.value}</dd></div>`).join('')}</dl>
+          <dl class="tower-profile-secondary">${notes.map(([label,value])=>`<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>
+          <div class="tower-profile-loadout"><h3>Kỹ năng đang dùng</h3><div>
+            <img src="${runeArt.blade}" alt="Đánh thường" title="Đánh thường · chuỗi ba đòn">
+            ${slots.map((id,i)=>{const skill=SKILLS[id??''];return skill?
+              `<img src="${elementIcons[AUDIO_GROUP[skill.element]]}" alt="${skill.name}" title="${skill.name}">`:
+              `<span aria-label="Ô kỹ năng trống">${i===4?'R':i+1}</span>`;}).join('')}
+          </div></div>
+        </section>
+      </div>
+      <div class="tower-dialog-actions tower-profile-nav">
         ${b.state.choices.length?button('upgrade','Cộng thuộc tính ('+b.state.choices.length+')'):''}
-        ${button('tree','Bảng Linh Ấn')}${button('gear','Túi trang bị')}
+        ${button('tree','Linh Ấn · '+build.points+' điểm')}${button('gear','Trang bị · '+Object.keys(build.gear).length+'/8')}
       </div>`;
     }
     if (next==='upgrade') {
@@ -414,32 +462,13 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
           <strong>${ATTRIBUTES[stat]}</strong><small>+1 · Cấp ${lv}</small></button>`).join('')}</div>`;
     }
     if (next==='tree') {
-      const locked=b.map.floor<3;
-      const nodes=Object.values(RUNES).filter(node=>node.element===runeFilter);
-      const tiers=[['Khai mạch',3,9],['Định hình lối chơi',10,29],['Tuyệt kỹ và tiến hóa',30,99]] as const;
-      body=`<p>${build.points} điểm · Hệ chính ${build.primary?LABELS[build.primary]:'—'} · Hệ phụ ${build.secondary?LABELS[build.secondary]:'—'}</p>
-        <div class="tower-element-pick">${ELEMENTS.map(element=>`<button type="button" class="secondary" data-element-filter="${element}" data-element="${element}" aria-pressed="${element===runeFilter}">${LABELS[element]}</button>`).join('')}</div>
-        ${!build.primary&&!locked?`<button type="button" data-choose-element="${runeFilter}">Chọn hệ chính ${LABELS[runeFilter]}</button>`
-          : (!build.secondary&&b.map.floor>=25&&runeFilter!==build.primary)?`<button type="button" data-choose-element="${runeFilter}">Chọn hệ phụ ${LABELS[runeFilter]}</button>`:''}
-        ${locked?'<p>Chọn hệ ở tầng 3, mở kỹ năng đầu tiên ở tầng 5.</p>':''}
-        <div id="tower-demo" hidden></div>
-        ${tiers.map(([label,min,max])=>`<section class="tower-rune-tier"><h3>${label} <small>Tầng ${min}${max===99?'+':'–'+max}</small></h3>
-          <div class="tower-runes">${nodes.filter(node=>node.gate>=min&&node.gate<=max).sort((a,b)=>a.gate-b.gate).map(node=>{
-          const reason=runeIssue(build,node,b.map.floor);
-          const skill=node.skill?SKILLS[node.skill]:undefined;
-          const equipped=skill&&(build.skills.includes(skill.id)||build.ultimate===skill.id);
-          const canEquip=skill&&['skill','ultimate'].includes(node.kind)&&build.learned.includes(node.id)&&b.safeArea();
-          return `<article data-learned="${build.learned.includes(node.id)}">
-            <strong>${node.name}</strong><small>${node.cost} điểm · Tầng ${node.gate}</small>
-            ${node.requires?`<small class="tower-rune-link">Trước đó · ${RUNES[node.requires]?.name}</small>`:''}
-            ${node.stat?`<p>+2 điểm ${ATTRIBUTES[node.stat]}</p>`:''}
-            ${skill?`<p>${skill.description} · ${skill.mana} MP · ${(skill.cooldown/HZ).toFixed(1)} giây</p>
-              <button type="button" class="secondary" data-preview-skill="${skill.id}">Xem thử</button>`:''}
-            ${node.kind==='keystone'?`<p>${KEYSTONE_TEXT[node.element][node.index]}</p>`:''}
-            <button type="button" class="secondary" data-rune="${node.id}" ${reason?'disabled':''}>${reason||'Học'}</button>
-            ${canEquip?`<button type="button" class="secondary" data-equip-spell="${skill.id}">${equipped?'Gỡ khỏi thanh chiêu':'Trang bị kỹ năng'}</button>`:''}
-          </article>`;
-        }).join('')}</div></section>`).join('')}`;
+      body=`<div class="tower-rune-header"><div>
+        <b>${build.points} điểm Linh Ấn</b><small>Hệ chính ${build.primary?LABELS[build.primary]:'—'} · Hệ phụ ${build.secondary?LABELS[build.secondary]:'—'}</small>
+        </div><div class="tower-element-pick">${ELEMENTS.map(element=>`<button type="button" class="secondary" data-element-filter="${element}" data-element="${element}" aria-pressed="${element===runeFilter}">
+          <img src="${elementIcons[AUDIO_GROUP[element]]}" alt="">${LABELS[element]}</button>`).join('')}</div></div>
+        ${!build.primary&&b.map.floor>=3?`<button type="button" class="tower-choose-element" data-choose-element="${runeFilter}">Chọn hệ chính ${LABELS[runeFilter]}</button>`
+          :(!build.secondary&&b.map.floor>=25&&build.primary!==runeFilter)?`<button type="button" class="tower-choose-element" data-choose-element="${runeFilter}">Chọn hệ phụ ${LABELS[runeFilter]}</button>`:''}
+        ${runeBoard(build,b.map.floor,runeFilter)}`;
     }
     if (next==='gear') body=`<p>${build.gold} vàng · ${build.ingredients} nguyên liệu · ${build.inventory.length}/48 ô</p>
       ${build.lastFind?`<aside class="tower-last-find"><strong>${findName(build.lastFind)} · Tầng ${build.lastFind.floor}</strong><p>${findSummary(build.lastFind)}</p></aside>`:''}
@@ -471,6 +500,27 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
        <div class="tower-dialog-actions">${!practice&&run!.mode==='adventure'&&b.state.end==='lost'?button('checkpoint','Quay về mốc lưu'):''}${button('leave','Về sảnh Tháp')}</div>`;
     return `<header><h2 id="tower-dialog-title" tabindex="-1">${title}</h2>${close}</header>${body}`;
   }
+
+  function inspectRune(id: string | undefined) {
+    if (!battle || tab!=='tree') return;
+    const node=id?RUNES[id]:undefined;
+    runePicked=node?.element===runeFilter?id:undefined;
+    const detail=dialog.querySelector<HTMLElement>('#tower-rune-detail');
+    const board=dialog.querySelector<HTMLElement>('.tower-rune-board');
+    if (!detail || !board) return;
+    const room=dialog.querySelector<HTMLElement>('#tower-demo');
+    if (room && detail.dataset.node!==runePicked) {demo?.abort();room.hidden=true;}
+    detail.dataset.node=runePicked ?? '';
+    detail.innerHTML=runeDetails(runePicked?RUNES[runePicked]:undefined,battle.build,battle.map.floor,battle.safeArea());
+    paintRuneLinks(board,runePicked);
+  }
+
+  function runeFocus(event: Event) {
+    const node=(event.target as Element).closest<HTMLElement>('[data-rune-node]');
+    if (node && runePicked!==node.dataset.runeNode) inspectRune(node.dataset.runeNode);
+  }
+  dialog.addEventListener('pointerover',event=>{if (event.pointerType==='mouse') runeFocus(event);},{signal});
+  dialog.addEventListener('focusin',runeFocus,{signal});
 
   async function previewSkill(id: string) {
     const skill=SKILLS[id], room=dialog.querySelector<HTMLElement>('#tower-demo');
@@ -678,7 +728,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   for (const name of ['pointerup','pointercancel','lostpointercapture'] as const) {
     controls.addEventListener(name,event=>attacks.delete(event.pointerId),{signal});
   }
-  dialog.addEventListener('close',()=>demo?.abort(),{signal});
+  dialog.addEventListener('close',()=>{demo?.abort();runeObserver?.disconnect();},{signal});
   dialog.addEventListener('cancel',event=>{
     event.preventDefault();
     if (tab==='pause') {dialog.close();canvas.focus({preventScroll:true});}
@@ -721,7 +771,11 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if (command==='interact') interact();
     if (command==='save') {stopAuto=false;void persist().then(()=>{if(!stopAuto) say('Đã lưu lượt.');});}
     if (d.spell && event.detail===0) requestAttack(d.spell);
-    if (d.elementFilter) {runeFilter=d.elementFilter as Affinity;openPanel('tree');}
+    if (d.elementFilter) {runePicked=undefined;runeFilter=d.elementFilter as Affinity;openPanel('tree');}
+    if (d.runeNode) {
+      inspectRune(d.runeNode);
+      if (matchMedia('(pointer:coarse) and (orientation:portrait)').matches) dialog.querySelector('.tower-rune-info')?.scrollIntoView({block:'nearest'});
+    }
     if (d.chooseElement&&ELEMENTS.includes(d.chooseElement as Affinity)) {
       const selected=d.chooseElement as Affinity;
       if (!build.primary&&b.map.floor>=3) build.primary=selected;
@@ -780,5 +834,5 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   },{signal});
 
   showLobby();
-  return () => {owner.abort();demo?.abort();disposeBattle();audio?.dispose();host.replaceChildren();};
+  return () => {owner.abort();demo?.abort();runeObserver?.disconnect();disposeBattle();audio?.dispose();host.replaceChildren();};
 }
