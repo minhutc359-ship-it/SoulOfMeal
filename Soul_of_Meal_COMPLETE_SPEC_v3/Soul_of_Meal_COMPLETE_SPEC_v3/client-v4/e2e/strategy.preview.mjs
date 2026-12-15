@@ -135,3 +135,79 @@ test('TCG tries landscape when entering and leaves the final blow visible before
   await expect(page.locator('.battle-result-dialog[open]')).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: 'Kết quả đấu thẻ' })).toBeVisible();
 });
+
+test('TCG manual trap choice waits for input, keeps the trap and survives reload',async({page},info)=>{
+  await page.goto('/');
+  const save=createDefaultSave();
+  const match=createTcgMatch(catalog,deck,17,deck,'normal',TCG_TABLE_VERSION);
+  Object.assign(match,{round:2,mulliganDone:true,priority:1});
+  const trap=card('card_demo_16'),spell=card('card_demo_11');
+  Object.assign(match.players[0],{hand:[],traps:[{card:trap,setRound:1,setTurn:1,token:1,faceDown:true}]});
+  Object.assign(match.players[1],{hand:[spell],mana:7,maxMana:7});
+  save.modes.tcg=playTcgCard(match,1,spell.instance_id,'commander');
+  await page.evaluate(({key,save})=>{
+    localStorage.setItem(key,JSON.stringify(save));
+    localStorage.setItem('soul-of-meal.v4.trap-choice','manual');
+  },{key:SAVE_KEY,save});
+  await page.locator('.mode.tcg').click();
+  await page.locator('[data-enter]').click();
+  const hold=page.locator('[data-tcg-hold-trap]');
+  await expect(hold).toBeVisible();
+  await page.waitForTimeout(1050);
+  await expect(page.locator('[data-tcg-trap-option]')).toHaveCount(1);
+  await page.screenshot({path:info.outputPath('manual-trap.png')});
+  await hold.click();
+  const current=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).modes.tcg,SAVE_KEY);
+  await expect.poll(async()=>(await current()).players[0].hp).toBeLessThan(3400);
+  expect((await current()).players[0].traps).toHaveLength(1);
+  await page.getByLabel('Menu game').click();
+  await page.locator('[data-trap-mode]').click();
+  await page.reload();
+  await page.locator('[data-enter]').click();
+  await page.getByLabel('Menu game').click();
+  await expect(page.locator('[data-trap-mode]')).toContainText('Tự động');
+});
+
+test('play an unseeded-profile duel from the home screen to a result without editing the save',async({page},info)=>{
+  test.setTimeout(150000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  page.on('request',r=>{if(/original\/(props\/|scenes\/village)/.test(r.url())) errors.push(r.url());});
+  await page.goto('/');
+  await page.locator('.mode.tcg').click();
+  await page.locator('[data-enter]').click();
+  await page.locator('[data-tcg-mulligan]').click();
+  const click=async locator=>info.project.use.hasTouch ? locator.tap() : locator.click();
+  const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).modes.tcg,SAVE_KEY);
+  let captured=false;
+  for(let count=0;count<240;count++) {
+    const turn=await saved();
+    if(turn.result) break;
+    const strike=page.locator('[data-tcg-attacker]:enabled').first();
+    const pass=page.locator('[data-tcg-pass]:enabled');
+    const end=page.locator('[data-tcg-end]:enabled');
+    if(await pass.isVisible()){await click(pass);continue;}
+    if(!await end.isVisible()){await page.waitForTimeout(300);continue;}
+    const units=turn.players[0].hand.filter(c=>c.type==='unit');
+    const choices=page.locator('[data-card]:enabled');
+    const available=await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.card));
+    const summon=units.find(c=>available.includes(c.instance_id));
+    if(summon){await click(page.locator('[data-card="'+summon.instance_id+'"]'));continue;}
+    if(await strike.isVisible()){
+      await click(strike);
+      const target=page.locator('[data-tcg-strike-target]').last();
+      if(!captured) {
+        await expect(target.locator('.impact-estimate')).toBeVisible();
+        await page.screenshot({path:info.outputPath('forecast.png')});
+        captured=true;
+      }
+      await click(target);
+      continue;
+    }
+    await click(end);
+  }
+  await expect(page.getByRole('dialog',{name:'Kết quả đấu thẻ'})).toBeVisible({timeout:8000});
+  expect((await saved()).result).toBeTruthy();
+  expect(captured).toBeTruthy();
+  expect(errors).toEqual([]);
+});

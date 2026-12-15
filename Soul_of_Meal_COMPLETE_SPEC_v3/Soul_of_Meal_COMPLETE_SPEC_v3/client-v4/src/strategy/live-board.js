@@ -1,3 +1,4 @@
+import { combatTracker } from './advice.js';
 import { BOARD_SPRITE } from '../../../client/src/render/boardSprites.js';
 import { canvasContext, canvasResolution } from '../../../client/src/render/canvasSurface.js';
 import { rigMotion } from '../../../client/src/render/spiritRig.js';
@@ -94,6 +95,7 @@ function start(root, replay, controls) {
   const summary = document.createElement('strong');
   summary.className = 'live-summary';
   progress.before(summary);
+  const tracker = combatTracker(replay.combat);
   const rows = new Map();
   let eventIndex = 0, damage = 0, incoming = 0;
   for (const actor of replay.actors.values()) {
@@ -107,8 +109,8 @@ function start(root, replay, controls) {
   function updateReport() {
     while (eventIndex < replay.eventIndex) {
       const event = replay.combat.events[eventIndex++];
-      if (event.type !== 'hit_resolved') continue;
-      const value = event.payload.damage - (event.payload.absorbed ?? 0);
+      const value = tracker.record(event);
+      if (!value) continue;
       const row = rows.get(event.source_id);
       if (!row) incoming += value;
       else {

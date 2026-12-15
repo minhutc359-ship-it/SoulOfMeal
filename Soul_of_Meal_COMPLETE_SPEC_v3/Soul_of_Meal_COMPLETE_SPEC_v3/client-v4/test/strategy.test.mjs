@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { createTcgMatch, stepTcgResponse, tcgTableDeck } from '../../client/src/modes/tcg.js';
+import { TCG_TABLE_VERSION } from '../../client/src/modes/tcgCards.js';
+import { combatStats, deckAdvice, openingAdvice } from '../src/strategy/advice.js';
+
+const cards=JSON.parse(await readFile(new URL('../../examples/cards/cards.catalog.json',import.meta.url)));
+const deck=tcgTableDeck(cards);
+const card=(id,n)=>({...cards.cards.find(c=>c.card_id===id),instance_id:'bot'+n});
+
+test('V4 expert takes lethal before spending mana, independent of private cards, V3 retains old choices',()=>{
+  const m=createTcgMatch(cards,deck,17,deck,'extreme',TCG_TABLE_VERSION);
+  Object.assign(m,{activePlayer:1,priority:1,round:2,mulliganDone:true});
+  m.players[0].hp=150;
+  Object.assign(m.players[1],{mana:2,maxMana:2,hand:[card('card_demo_01',2)],
+    units:[{...card('card_demo_01',1),current_def:500,lane:0,ready:true}]});
+  assert.equal(stepTcgResponse(m,true).players[1].units.length,2);
+  for(const manual of [true,false]){
+    const visible=stepTcgResponse(m,!manual,true);
+    assert.equal(visible.players[1].mana,2);
+    assert(visible.winner===1 || visible.pendingAttack?.targetId==='commander');
+    m.players[0].hand.reverse();
+    m.players[0].deck.reverse();
+    const changed=stepTcgResponse(m,!manual,true);
+    assert.deepEqual(visible.log,changed.log);
+  }
+});
+
+test('suggestions flag uncastable ultimates, price the opening and never commit mulligans',()=>{
+  const ult=cards.cards.find(c=>c.requires_character);
+  assert.match(deckAdvice(cards,{[ult.card_id]:2}),/Thiếu Vị Linh/);
+  const data=Object.fromEntries(deck.cards.map(c=>[c.card_id,c.count]));
+  assert.match(deckAdvice(cards,data),/%/);
+  const hand=[1,2,3,4].map(n=>({...card('card_demo_01',n),cost:n+3}));
+  const before=structuredClone(hand);
+  assert.deepEqual(openingAdvice(hand),['bot4','bot3','bot2']);
+  assert.deepEqual(hand,before);
+});
+
+test('chess recap accounts actual HP loss, heals, shields and overkill without replay mutation',()=>{
+  const battle={startActors:[{actorId:'a',team:'player',hp:100},{actorId:'b',team:'enemy',hp:100}],events:[
+    {type:'hit_resolved',source_id:'a',target_id:'b',payload:{damage:100,hp:50,absorbed:50}},
+    {type:'ability',source_id:'b',target_id:'b',payload:{hp:80}},
+    {type:'hit_resolved',source_id:'b',target_id:'a',payload:{damage:70,hp:30}},
+    {type:'hit_resolved',source_id:'a',target_id:'b',payload:{damage:900,hp:0,skill:true}},
+  ]};
+  const before=structuredClone(battle);
+  const [player]=combatStats(battle);
+  assert.deepEqual([player.dealt,player.taken,player.skills],[130,70,1]);
+  assert.deepEqual(battle,before);
+});

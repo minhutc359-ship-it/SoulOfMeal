@@ -57,6 +57,7 @@
       <button type="button" class="shortcut" id="missions" aria-haspopup="dialog">
         <i class="mark scroll"></i>Nhiệm vụ
       </button>
+      <button type="button" id="more-games" class="shortcut" aria-haspopup="dialog"><i class="mark star-map"></i>Hoạt động</button>
       <button type="button" class="shortcut" data-door="training">
         <i class="mark spoons"></i>Võ đường
       </button>
@@ -90,6 +91,10 @@
     <label class="mix">Hiệu ứng<input type="range" id="sfx" min="0" max="100" step="1"><output for="sfx"></output></label>
     <label class="less"><input type="checkbox" id="less-motion">Giảm chuyển động</label>
     <details id="device"><summary>Dữ liệu trên thiết bị</summary><div class="data-controls"></div></details>
+  </dialog>
+  <dialog id="activity-list" class="home-modal" aria-labelledby="activity-title">
+    <header><h2 id="activity-title">Hội quán Vạn Vị</h2><form method="dialog"><button aria-label="Đóng" autofocus>×</button></form></header>
+    <div id="activity-doors"></div>
   </dialog>
   <dialog id="mission-dialog" class="home-modal" aria-labelledby="mission-title">
     <header><h2 id="mission-title">Nhiệm vụ đầu bếp</h2><form method="dialog"><button aria-label="Đóng" autofocus>×</button></form></header>

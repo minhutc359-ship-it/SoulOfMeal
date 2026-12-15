@@ -276,3 +276,34 @@
 @media (prefers-reduced-motion:reduce) {
   #game *, #game *::before, #game *::after { animation:none; transition:none; }
 }
+
+#game .mark.star-map { background-position: 66.6667% 66.6667%; }
+#activity-list { width:min(94vw,44rem);padding:clamp(12px,2vw,24px); }
+#activity-doors {display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+#activity-doors button {
+  min-height:100px; text-align:left; display:flex; flex-direction:column; justify-content:flex-end;
+  color:#fff6dd; text-shadow:0 1px 4px #140a18; border:2px solid #f4b753; padding:12px;
+  background:linear-gradient(0deg,#180d21fa,#21152dbe 54%,#30182c00),var(--cover) center/cover;
+}
+#activity-doors b {font-size:1.12rem;color:#ffdf89}
+#activity-doors span {font-size:.86rem;font-weight:750;line-height:1.25}
+#activity-doors .kitchen {--cover:url('../../../client/assets/original/scenes/village_kitchen.webp')}
+#activity-doors .festival {--cover:url('../../../client/assets/original/scenes/chess_court.webp')}
+#activity-doors .survival {--cover:url('../../../client/assets/original/scenes/forest.webp')}
+#activity-doors .arena {--cover:url('../../../client/assets/original/scenes/arena.webp')}
+#activity-doors .garden {--cover:url('../../../client/assets/original/scenes/orchard.webp')}
+#activity-doors .dock {--cover:url('../../../client/assets/original/scenes/harbor.webp')}
+#activity-doors .shop {--cover:url('../../../client/assets/original/scenes/village_merchant.webp')}
+#activity-doors [data-visit=banquet] {--cover:url('../../../client/assets/original/scenes/gacha_banquet.webp')}
+#activity-doors button:focus-visible {outline:3px solid #a03726;outline-offset:1px}
+.home-dock .shortcut {white-space:nowrap}
+@media (max-width:1020px) {
+  .home-dock .shortcut {padding-inline:2px; font-size:clamp(.68rem,1.59vw,.91rem)}
+}
+@media (max-width:640px) {
+  #activity-doors {gap:6px}
+  #activity-doors button {min-height:107px;padding:8px}
+  #activity-doors b {font-size:.99rem}
+  #activity-doors span {font-size:.78rem}
+  .home-dock .shortcut {width:20%;font-size:clamp(.65rem,3vw,.9rem)}
+}

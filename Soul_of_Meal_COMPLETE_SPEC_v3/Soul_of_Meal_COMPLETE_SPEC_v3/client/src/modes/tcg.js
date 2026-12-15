@@ -375,17 +375,31 @@ export function strikeTcg(match, playerIndex, attackerId, targetId) {
   return updated;
 }
 
-function chooseTcgStrike(match, playerIndex) {
+// V4 only. Re-evaluate after each real response. The planner never reads
+// the opponent's hand, deck, or the identity of a face-down trap.
+function chooseTcgStrike(match, playerIndex, expert = false) {
   const opponent = match.players[1 - playerIndex];
+  const ready = match.players[playerIndex].units.filter(unit => tcgCanStrike(match, playerIndex, unit));
+  const targets = tcgStrikeTargets(match, playerIndex);
+  const pressure = ready.reduce((sum,unit)=>sum+tcgUnitAttack(unit),0);
+  const danger = opponent.units.reduce((sum,unit)=>sum+tcgUnitAttack(unit),0) >= match.players[playerIndex].hp;
   let best = null;
-  for (const attacker of match.players[playerIndex].units.filter(unit => tcgCanStrike(match, playerIndex, unit))) {
-    for (const target of tcgStrikeTargets(match, playerIndex)) {
+  for (const attacker of ready) {
+    for (const target of targets) {
       const result = tcgStrikePreview(attacker, target.unit, opponent.hp);
       const lethal = !target.unit && result.damage >= opponent.hp;
       const kill = target.unit && result.damage >= target.unit.current_def;
       const risk = result.counter >= attacker.current_def;
-      const score = (lethal ? 10_000 : 0) + result.damage + result.spill - result.counter * .55
+      let score = (lethal ? 10_000 : 0) + result.damage + result.spill - result.counter * .55
         + (kill ? tcgUnitAttack(target.unit) * .55 : 0) - (risk ? tcgUnitAttack(attacker) * .65 : 0);
+      if (expert) {
+        if (!target.unit && pressure >= opponent.hp || result.spill >= opponent.hp) score += 20000;
+        if (kill) score += (danger ? 1.4 : .7) * tcgUnitAttack(target.unit) + (risk ? 0 : 230);
+        if (risk) score -= tcgUnitAttack(attacker) * .55;
+        if (!target.unit && !danger) score += Math.min(450,pressure * .32);
+        if (target.unit && !kill && !target.unit.keywords?.includes('guard') && !match.frontline) score -= 350;
+        if (result.absorbed) score += result.absorbed * .45;
+      }
       if (!best || score > best.score) best = { attacker, target, score };
     }
   }
@@ -456,20 +470,20 @@ export function endTcgTurn(match, playerIndex) {
   return advanceTurn(updated, playerIndex);
 }
 
-function botCardOrPass(match) {
-  const move = chooseBotCard(match.players[1], match);
+function botCardOrPass(match, expert) {
+  const move = chooseBotCard(match.players[1], match, expert);
   return move ? playTcgCard(match, 1, move.instance_id, move.target_id) : passTcgPriority(match, 1);
 }
 
-function stepBotPriority(match) {
+function stepBotPriority(match, expert = false) {
   if (match.result || match.priority !== 1) return match;
   if (match.phase === 'trap_choice') return decideTcgTrap(match, 1, chooseTcgTrap(match));
   if (match.phase === 'block_assign') return assignTcgBlockers(match, 1, chooseBotBlocks(match, 1));
-  if (['action', 'reaction'].includes(match.phase)) return botCardOrPass(match);
+  if (['action', 'reaction'].includes(match.phase)) return botCardOrPass(match, expert);
   return match;
 }
 
-function stepBotTurn(match, yieldToPlayer) {
+function stepBotTurn(match, yieldToPlayer, expert = false) {
   if (match.result || match.activePlayer !== 1) return match;
   const table = usesTcgTable(match);
   if (match.phase === 'trap_choice') {
@@ -483,7 +497,13 @@ function stepBotTurn(match, yieldToPlayer) {
     if (match.priority === 0) {
       return yieldToPlayer && (!table || playerCanRespond(match)) ? match : passTcgPriority(match, 0);
     }
-    const move = chooseBotCard(match.players[1], match);
+    if (expert && match.phase === 'action') {
+      const strike = chooseTcgStrike(match, 1, true);
+      if (strike && strike.score >= 20000) {
+        return strikeTcg(match, 1, strike.attacker.instance_id, strike.target.id);
+      }
+    }
+    const move = chooseBotCard(match.players[1], match, expert);
     if (!move && tcgCanRotate(match, 1) && !tcgCanStrike(match, 1, tcgActiveUnit(match, 1))) {
       const replacement = match.players[1].units.find(unit => tcgCanAttack(unit));
       if (replacement) return rotateTcgActive(match, 1, replacement.instance_id);
@@ -491,13 +511,13 @@ function stepBotTurn(match, yieldToPlayer) {
     // Rally can only target an ally after it strikes.
     const strike = !move && table && match.phase === 'action' && match.players[1].hand.some(card =>
       card.effect?.kind === 'rally_unit' && tcgCardCost(match, 1, card) <= match.players[1].mana)
-      ? chooseTcgStrike(match, 1) : null;
+      ? chooseTcgStrike(match, 1, expert) : null;
     if (strike) return strikeTcg(match, 1, strike.attacker.instance_id, strike.target.id);
     return move ? playTcgCard(match, 1, move.instance_id, move.target_id) : passTcgPriority(match, 1);
   }
   if (match.phase === 'combat') {
     if (table) {
-      const move = chooseTcgStrike(match, 1);
+      const move = chooseTcgStrike(match, 1, expert);
       return move ? strikeTcg(match, 1, move.attacker.instance_id, move.target.id) : attackTcg(match, 1, []);
     }
     const ready = match.players[1].units.filter(tcgCanAttack);
@@ -506,7 +526,7 @@ function stepBotTurn(match, yieldToPlayer) {
     return attackTcg(match, 1, attacks);
   }
   if (match.phase === 'round_end') {
-    const move = table ? chooseTcgStrike(match, 1) : null;
+    const move = table ? chooseTcgStrike(match, 1, expert) : null;
     if (move) return strikeTcg(match, 1, move.attacker.instance_id, move.target.id);
     return advanceTurn(structuredClone(match), 1);
   }
@@ -544,15 +564,16 @@ export function tcgResponsePending(match, autoTraps = false) {
   return match.activePlayer === 1 && ['combat', 'round_end'].includes(match.phase);
 }
 
-export function stepTcgResponse(match, autoTraps = false) {
+export function stepTcgResponse(match, autoTraps = false, strategyPreview = false) {
   if (!tcgResponsePending(match, autoTraps)) return match;
+  const expert = strategyPreview && match.difficulty === 'extreme' && match.rulesVersion === TCG_TABLE_VERSION;
   if (autoTraps && match.phase === 'trap_choice') {
     return decideTcgTrap(match, match.priority, chooseTcgTrap(match));
   }
   if (match.priority === 0 && match.phase === 'reaction') return passTcgPriority(match, 0);
-  if (match.priority === 1 && ['trap_choice', 'block_assign'].includes(match.phase)) return stepBotPriority(match);
-  if (match.activePlayer === 1) return stepBotTurn(match, true);
-  return stepBotPriority(match);
+  if (match.priority === 1 && ['trap_choice', 'block_assign'].includes(match.phase)) return stepBotPriority(match, expert);
+  if (match.activePlayer === 1) return stepBotTurn(match, true, expert);
+  return stepBotPriority(match, expert);
 }
 
 export function advanceTcgResponses(match) {
@@ -563,15 +584,37 @@ export function advanceTcgResponses(match) {
   return current;
 }
 
-function chooseBotCard(player, match) {
+function chooseBotCard(player, match, expert = false) {
   const playable = player.hand.filter(card => canPlayTcgCard(match, 1, card)
     && (card.type !== 'slow_spell' || match.activePlayer === 1));
   const advanced = match.difficulty && match.difficulty !== 'normal';
   const moves = playable.flatMap(card => {
-    if (card.type === 'unit') return [{ card, score: advanced ? card.atk + card.max_def * .35 : 3000 }];
+    if (card.type === 'unit') {
+      let score = advanced ? card.atk + card.max_def * .35 : 3000;
+      if (expert) {
+        const guard = card.keywords?.includes('guard');
+        const threatened = match.players[0].units.reduce((n,u)=>n+tcgUnitAttack(u),0) >= player.hp;
+        if (guard && threatened) score += 2000;
+        if (card.keywords?.includes('haste')) score += card.atk;
+        if (player.units.some(u=>u.element===card.element)) score += 100;
+        score /= 1 + tcgCardCost(match,1,card)*.09;
+      }
+      return [{card,score}];
+    }
     if (card.type === 'trap') return [{ card, score: advanced ? 340 : 2000 }];
     return tcgSpellTargets(match, 1, card).flatMap(target => {
-      const score = scoreTcgSpell(match, card, target);
+      let score = scoreTcgSpell(match, card, target);
+      if (expert) {
+        if (card.effect.kind === 'deal_damage' && !target.unit) {
+          const ready = player.units.filter(u=>tcgCanStrike(match,1,u));
+          const face = tcgStrikeTargets(match,1).some(t=>!t.unit);
+          const total = face ? ready.reduce((n,u)=>n+tcgUnitAttack(u),0) : 0;
+          if (total + card.effect.value >= match.players[0].hp) score += 15000;
+        }
+        if (card.effect.kind === 'boost_attack' && target.unit && !match.pendingAttack
+            && !tcgCanStrike(match,1,target.unit)) score = 0;
+        if (card.effect.kind === 'draw_cards' && (!player.deck.length || player.hand.length >= 8)) score = 0;
+      }
       return score > 0 ? [{ card, targetId: target.id, score: advanced ? score / (1 + .09 * tcgCardCost(match, 1, card)) : score }] : [];
     });
   });

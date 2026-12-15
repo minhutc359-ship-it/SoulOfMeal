@@ -1,0 +1,44 @@
+#adventure-screen:has(> .match-kitchen) {padding:0}
+.match-kitchen {
+  font:800 1rem/1.35 var(--round); display:flex; align-items:center; justify-content:center;
+  gap:clamp(10px,3vw,50px); min-height:100dvh; padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+  background:linear-gradient(#26102e55,#210a21aa),url('../../../client/assets/original/scenes/village_kitchen.webp') center/cover;
+}
+.match-kitchen .pantry, #dish-board {
+  border:3px solid #ffd690; border-radius:20px; box-shadow:inset 0 0 0 2px #9e4d30,0 6px 18px #351724c2;
+}
+.match-kitchen .pantry {width:min(35vw,345px);background:#fff4d9f7;padding:clamp(12px,1.9vw,28px);color:#702b21;}
+.pantry h2 {font:1000 clamp(1.5rem,3vw,2.2rem)/1.1 var(--round);margin:0 0 .6em;color:#8d2a18}
+.dish-stats,.dish-actions {display:flex;gap:6px;justify-content:space-between;align-items:center}
+.dish-stats {font-size:1.1em}
+.dish-actions button {padding:4px 6px;flex:auto;border-radius:12px;font:900 .93rem var(--round);background:linear-gradient(#fff2a0,#ffa538);color:#6e2816;border:1px solid #c57d31;box-shadow:0 2px #944627;}
+.dish-actions .secondary {background:#7f3023;color:#fff5d6}
+#dish-progress {width:100%;accent-color:#388748;display:block;margin:5px 0}
+#dish-reward,#dish-message {margin:.5em 0;color:#76472a;font-size:.92em;line-height:1.35}
+#dish-message {min-height:3.8em;color:#203f45;padding:.55em .65em;background:#ffdf9e80;border-radius:.6em}
+#dish-board {
+  width:min(92dvh,58vw,670px); aspect-ratio:1; display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr);
+  background:#311725f2; padding:clamp(5px,.8vw,11px); gap:clamp(1px,.28vw,4px); overflow:hidden;touch-action:none;user-select:none;
+}
+#dish-board button {
+  position:relative; padding:0;min-height:0;min-width:0;border:1px solid #ffcf8459;
+  border-radius:18%;background:linear-gradient(#81402c,#512638);box-shadow:inset 0 1px #ffce9747;
+}
+#dish-board i {pointer-events:none;display:block;position:absolute;inset:3%;background:url('./ingredients.webp') no-repeat;background-size:300% 200%}
+#dish-board button:is([aria-pressed=true],:focus-visible,.suggest) {background:#d78334;outline:2px solid #ffef8a;outline-offset:-2px;z-index:1}
+#dish-board button.special {background:#396794;box-shadow:inset 0 0 0 2px #71fff7}
+#dish-board span:not(:empty) {position:absolute;bottom:0;right:0;color:white;background:#271756;font-size:clamp(10px,2vw,15px);border-radius:6px;padding:0 3px}
+@media (max-aspect-ratio: 6/5) {
+  .match-kitchen {flex-direction:column;gap:10px}
+  .match-kitchen .pantry,#dish-board {width:min(94vw,61dvh,650px)}
+  .match-kitchen .pantry {padding:13px}
+  .pantry h2 {font-size:1.4rem;margin:0 0 4px}
+  #dish-reward,#dish-message {font-size:.84rem;margin:5px 0}
+  #dish-message {min-height:2.7em;padding:.3em}
+}
+@media (max-height:480px) and (min-aspect-ratio: 6/5) {
+  .match-kitchen .pantry {width:min(39vw,330px);padding:12px}
+  #dish-board {width:min(92dvh,53vw)}
+  .pantry h2 {margin-bottom:6px}
+  #dish-message,#dish-reward {font-size:.84rem}
+}

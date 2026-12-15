@@ -239,4 +239,27 @@ test('Auto Chess timer starts both deployed guests in their own cells and suppor
   await expect(page.locator('.court-result[open]')).toBeVisible({timeout:24000});
   expect(await intact()).toBe(true);
   await expect(page.locator('.formation-coach li')).toHaveCount(2);
+  await page.locator(".team-report summary").click();
+  await expect(page.locator(".team-report tbody tr")).toHaveCount(2);
+});
+
+test('an empty Auto Chess board waits for the first placement and gives time to reposition',async({page})=>{
+  const {createDefaultSave,SAVE_KEY:legacyKey}=await import('../../client/src/core/save.js');
+  const {createChessRun}=await import('../../client/src/modes/autoChess.js');
+  const {readFile}=await import('node:fs/promises');
+  const load=async name=>JSON.parse(await readFile(new URL('../../examples/auto_chess/'+name+'.json',import.meta.url)));
+  const data=createDefaultSave();
+  data.modes.chess=createChessRun((await load('units')).units,await load('shop_odds'),2077);
+  data.modes.chess.preparationSeconds=.5;
+  await page.goto('/');
+  await page.evaluate(([key,data])=>localStorage.setItem(key,JSON.stringify(data)),[legacyKey,data]);
+  await page.locator('.mode.chess').click();
+  await page.locator('[data-enter]').click();
+  await expect(page.locator('[data-chess-clock]')).toHaveText('Xếp quân');
+  await page.waitForTimeout(1300);
+  await page.locator('[data-buy]:enabled').first().click();
+  await page.locator('[data-bench]').first().click();
+  await page.locator('[data-cell="3,2"]').click();
+  await expect(page.locator('[data-chess-clock]')).toHaveText(/(10|9|8) s/);
+  await expect(page.locator('[data-chess-board-index]')).toHaveCount(1);
 });

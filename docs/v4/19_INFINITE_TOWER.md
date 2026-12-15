@@ -4,7 +4,7 @@ Ngày 09/12/2026 · Nhánh `feature/soul-of-meal-v4-remake` · Các số liệu 
 
 ## Luồng chơi
 
-**Tháp Linh Hồn** là nút chính trong Remake. Sảnh có hai chế độ phụ là TCG và Gacha. Adventure, Auto Chess và arcade đã được rút khỏi bản Remake phát hành. Hồ sơ và mã V3.2 vẫn có thể dùng trên bản độc lập.
+**Tháp Linh Hồn** là nút chính trong Remake. Bản chơi thử V4.2 có thêm Đấu thẻ, Auto Chess, Triệu hồi và Làng Ẩm Thực. Chọn Hoạt động để tới Sân lễ hội và các điểm chơi phụ. Xem [ma trận kiểm thử](20_MODE_AUDIT.md). Hồ sơ và mã V3.2 vẫn có thể dùng trên bản độc lập.
 
 Tháp mở Hành trình, Hardcore hoặc Tháp hằng ngày. Hành trình lưu mốc sau mỗi boss. Hardcore lưu lượt đang chơi và kết thúc khi gục. Tháp hằng ngày dùng cùng seed theo ngày Việt Nam, có một lượt trên mỗi thiết bị. Luyện tập và đấu lại boss dùng bản sao của build, không ghi điểm và không cấp thưởng.
 

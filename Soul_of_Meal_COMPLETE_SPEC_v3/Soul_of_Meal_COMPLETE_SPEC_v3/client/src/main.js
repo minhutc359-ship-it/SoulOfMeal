@@ -74,7 +74,11 @@ function applyPreviewMix() {
   runtime.audio.setSettings(runtime.save.settings);
   syncMotion();
 }
-const responsePending = match => tcgResponsePending(match, Boolean(strategyPreview));
+const tcgTrapKey = 'soul-of-meal.v4.trap-choice';
+let manualTraps = false;
+try { manualTraps = localStorage.getItem(tcgTrapKey) === 'manual'; } catch { /* Session only. */ }
+const autoTraps = () => Boolean(strategyPreview && !manualTraps);
+const responsePending = match => tcgResponsePending(match, autoTraps());
 let offlineDownload;
 let offlineHDDownload;
 const pinnedRelease = pinnedContentRelease(new URL(location.href));
@@ -247,7 +251,7 @@ const contentFiles = [
 async function loadContent(report) {
   let loaded = 0;
   const signal = AbortSignal.timeout(15000);
-  const message = 'Đang tải dữ liệu hành trình…';
+  const message = strategyPreview ? 'Đang xếp bàn và chuẩn bị Vị Linh…' : 'Đang tải dữ liệu hành trình…';
   report(0, message);
   const files = strategyPreview ? contentFiles.slice(0, 4) : contentFiles;
   const [cards, deck, unitsData, shopConfig, ...maps] = await Promise.all(
@@ -259,7 +263,7 @@ async function loadContent(report) {
       return data;
     })
   );
-  report(75, 'Đang chuẩn bị Vị Linh và bản đồ…');
+  report(75, strategyPreview ? 'Đang chuẩn bị hiệu ứng…' : 'Đang chuẩn bị Vị Linh và bản đồ…');
   runtime.cards = cards;
   runtime.deck = deck;
   runtime.units = unitsData.units;
@@ -271,7 +275,7 @@ async function loadContent(report) {
     runtime.adventure.y = position.y;
   }
   const [manifests, rigs] = await Promise.all([
-    preloadGameAssets(spriteRenderer), loadSpiritRigs(spriteRenderer, signal),
+    preloadGameAssets(spriteRenderer, { strategyOnly: Boolean(strategyPreview) }), loadSpiritRigs(spriteRenderer, signal),
   ]);
   spriteRenderer.rigs = rigs;
   runtime.rigClocks = new Map([...rigs].map(([id, rig]) => [id, new BattleRigClock(rig, ADVENTURE_TICK_RATE)]));
@@ -2216,7 +2220,7 @@ function renderTcg(resultReady = false) {
   const phaseLabel = resultVisible ? match.winner === 0 ? 'Chiến thắng' : match.winner === null ? 'Hòa trận' : 'Thất bại' : TCG_PHASES[match.phase];
   const showCombat = !table && match.phase === 'combat' && match.activePlayer === 0 && !match.result;
   const defending = match.phase === 'block_assign' && match.priority === 0;
-  const trapChoice = !strategyPreview && match.phase === 'trap_choice' && match.priority === 0;
+  const trapChoice = !autoTraps() && match.phase === 'trap_choice' && match.priority === 0;
   const incoming = declaredTcgAttackers(match);
   const declared = new Set(incoming.map(unit => unit.instance_id));
   const blocked = new Set(match.pendingAttack?.blocks?.map(block => block.blockerId));
@@ -2240,7 +2244,7 @@ function renderTcg(resultReady = false) {
   const action = match.result ? ''
     : responsePending(match) ? `<small role="status">${match.phase === 'trap_choice' && strategyPreview
       ? 'Bẫy đang tự kích hoạt…' : 'Đang xử lý lượt đối thủ…'}</small>`
-    : opening ? `<button class="button" data-tcg-mulligan>${runtime.mulligan.size ? 'Đổi ' + runtime.mulligan.size + ' lá' : 'Giữ bài và vào trận'}</button>`
+    : opening ? `${strategyPreview?.openingAdvice && table && strategyPreview.openingAdvice(user.hand).length ? '<button class="button light" data-tcg-suggest title="Chọn trước lá đắt hoặc tuyệt kỹ để đổi. Bạn vẫn có thể sửa.">Gợi ý đổi</button>' : ''}<button class="button" data-tcg-mulligan>${runtime.mulligan.size ? 'Đổi ' + runtime.mulligan.size + ' lá' : 'Giữ bài và vào trận'}</button>`
     : spell ? spellControls
     : attacker ? strikeControls
     : table && canStrike ? `${tcgCanRotate(match, 0) ? '<button class="button light" data-tcg-rotate>Đổi chủ chiến</button>' : ''}<button class="button" data-tcg-end>Kết thúc lượt</button>`
@@ -2251,6 +2255,7 @@ function renderTcg(resultReady = false) {
     ${matchHeader('Thẻ chiến thuật', `
       <button type="button" data-tcg-log>Nhật ký</button><button type="button" data-page="deck">Sửa bộ bài</button>
       <button type="button" data-tcg-rules>Luật nhanh</button>
+      ${strategyPreview && !match.result ? `<button type="button" data-trap-mode>Bẫy · ${manualTraps ? 'Tự chọn' : 'Tự động'}</button>` : ''}
       <button type="button" data-tcg-challenges>Thử thách</button>
       <button type="button" data-tcg-restart>Ván mới · Bot ${TCG_DIFFICULTIES[match.difficulty] ?? TCG_DIFFICULTIES.normal}</button>
       ${match.result ? '' : '<button type="button" data-tcg-surrender>Đầu hàng</button>'}`)}
@@ -2286,6 +2291,7 @@ function renderTcg(resultReady = false) {
   if (match.result && resultReady === true) showBattleResult('Kết quả đấu thẻ', `<div class="result-box ${match.winner === 0 ? 'victory' : match.winner === null ? 'draw' : 'defeat'}">
     <strong>${phaseLabel}</strong><p>${escapeHtml(match.log.find(entry => entry.type === 'match_finished')?.text ?? phaseLabel)}
     ${challenge && match.winner === 0 ? ` Kỷ lục thử thách: vòng ${runtime.save.tcgChallengeBests[challenge.id]}.` : ''}</p>
+    ${strategyPreview ? `<p>Vòng ${match.round} · HP còn lại ${user.hp} / ${bot.hp} · Bài còn trong bộ ${user.deck.length} / ${bot.deck.length}</p>` : ''}
     <div class="action-row"><button class="button" data-tcg-new>Ván mới</button></div></div>`);
   tcgCardMotion.render(app, user.hand, app.dataset.motion === 'reduced', first => {
     strategyPreview?.cue('open', first);
@@ -2298,6 +2304,18 @@ function renderTcg(resultReady = false) {
   scheduleTcgResponse();
   app.querySelector('[data-tcg-log]').addEventListener('click', () => openInfoDialog('Nhật ký trận', renderTextLog(match.log)));
   app.querySelector('[data-tcg-rules]').addEventListener('click', showTcgRules);
+  app.querySelector('[data-trap-mode]')?.addEventListener('click', () => {
+    manualTraps = !manualTraps;
+    try { localStorage.setItem(tcgTrapKey, manualTraps ? 'manual' : 'auto'); } catch { /* Session only. */ }
+    renderTcg();
+    app.querySelector('.match-menu summary')?.focus({preventScroll:true});
+  });
+  app.querySelector('[data-tcg-suggest]')?.addEventListener('click', () => {
+    const ids = strategyPreview.openingAdvice(user.hand);
+    runtime.mulligan = new Set(ids);
+    renderTcg();
+    app.querySelector('[data-tcg-mulligan]')?.focus({preventScroll:true});
+  });
   app.querySelector('[data-tcg-challenges]').addEventListener('click', () => openTcgSetup(match, true));
   for (const button of app.querySelectorAll('[data-tcg-stack]')) button.addEventListener('click', () => showTcgStack(match));
   app.querySelector('[data-tcg-hand]')?.addEventListener('click', () => {
@@ -2356,6 +2374,18 @@ function renderTcg(resultReady = false) {
   }));
   const strikeButtons = [...app.querySelectorAll('[data-tcg-strike-target]')];
   for (const button of strikeButtons) {
+    if (strategyPreview && attacker) {
+      const target = strikes.find(item => item.id === button.dataset.tcgStrikeTarget);
+      if (target) {
+        const preview = tcgStrikePreview(attacker,target.unit,bot.hp);
+        const label = document.createElement('span');
+        label.className = 'impact-estimate';
+        label.textContent = '−'+preview.damage+(target.unit ? ' / −'+preview.counter : ' HP');
+        label.title = 'Dự tính trước phản ứng · Sát thương gây ra' + (target.unit ? ' / phản đòn' : '');
+        label.setAttribute('aria-label', 'Gây '+preview.damage+(target.unit?' · Nhận lại '+preview.counter:' HP'));
+        button.append(label);
+      }
+    }
     button.addEventListener('click', () => actTcg(() => strikeTcg(runtime.tcg, 0, attacker.instance_id, button.dataset.tcgStrikeTarget)));
   }
   if (spell) bindTcgAim(app.querySelector(`[data-card="${CSS.escape(spell.instance_id)}"]`), spellButtons);
@@ -2591,7 +2621,7 @@ function scheduleTcgResponse() {
       scheduleTcgResponse();
       return;
     }
-    actTcg(() => stepTcgResponse(match, Boolean(strategyPreview)));
+    actTcg(() => stepTcgResponse(match, autoTraps(), Boolean(strategyPreview)));
   }, match.phase === 'trap_choice' && strategyPreview ? 230 : match.priority === 0 ? 350 : 800);
 }
 
@@ -2672,13 +2702,14 @@ function bindTcgTrapPanel(match) {
 
 function showTcgRules() {
   openInfoDialog('Luật nhanh', `<ul class="tcg-quick-rules">
+    ${strategyPreview && usesTcgTable(runtime.tcg) ? '<li>Mở đầu 4 lá, đổi tối đa 3. Gợi ý đổi chỉ đánh dấu lá. Mỗi lượt tăng 1 mana, tối đa 7. Tay đầy 8 lá sẽ bỏ lá rút thêm. Hết bài, mỗi lần rút bắt buộc mất lần lượt 100, 200 rồi 300 HP.</li><li>Khi chọn quân đánh, số đầu là sát thương dự kiến, số sau là phản đòn. Phép và bẫy có thể thay đổi kết quả. Mở Menu game → Bẫy để chọn tự lật hoặc hỏi trước khi lật.</li>' : ''}
     <li>Triển khai bằng mana. Hai lá lộ hệ liên tiếp cùng hệ giảm 1 mana cho lá sau, một lần mỗi lượt. Úp bẫy ngắt chuỗi.</li>
     ${usesTcgTable(runtime.tcg)
       ? `<li>Bộ 24 lá. Đặt tối đa ${tcgBoardLimit(runtime.tcg)} Vị Linh và ${tcgTrapLimit(runtime.tcg)} bẫy. Bấm Vị Linh để tự vào ô trống đầu tiên. Chọn phép hoặc bẫy rồi bấm mục tiêu sáng.</li><li>Mỗi Vị Linh sẵn sàng đánh một lần trong lượt. Rê chuột hoặc đặt tiêu điểm để xem sát thương. Bấm mục tiêu để đánh. Hộ vệ phải bị đánh trước. Hai Vị Linh giao chiến sẽ đánh trả đồng thời.</li>`
       : '<li>Chọn quân đánh. Khi phòng thủ, chạm quân địch rồi chạm đồng minh để chặn. Quân bị trói không thể đánh hoặc chặn.</li>'}
     <li>Phép trong hàng chờ xử lý từ lá mới nhất. Tốc chú và Tức chú có thể phản ứng. Tức chú xử lý ngay.</li>
     ${runtime.tcg.frontline ? '<li>Vị Linh chủ chiến đỡ đòn thường và là quân duy nhất có thể tấn công. Đổi chủ chiến tốn 1 mana, một lần mỗi lượt.</li>' : ''}
-    <li>Bẫy sẵn sàng sau khi đổi lượt. ${strategyPreview ? 'Bẫy tự lật khi đủ điều kiện. Nếu nhiều lá cùng hợp lệ, game chọn bẫy phù hợp nhất với tình huống.'
+    <li>Bẫy sẵn sàng sau khi đổi lượt. ${autoTraps() ? 'Bẫy tự lật khi đủ điều kiện. Nếu nhiều lá cùng hợp lệ, game chọn bẫy phù hợp nhất với tình huống.'
       : 'Khi đúng điều kiện, chọn kích hoạt hoặc giữ lại.'} Đối thủ có thể phản ứng với bẫy đã lật.</li>
     ${usesTcgTable(runtime.tcg) ? '<li>Triệu hồi Vị Linh rồi dùng phép tương ứng ngay sau đó để kích hoạt combo. Mỗi combo dùng một lần trong lượt.</li>' : ''}
     ${runtime.tcg?.elementalComboVersion === 1 ? '<li>Hương Vị Bùng Nổ: trong lượt của mình, thi triển thành công phép của cả Hỏa, Thủy và Mộc trong khi có Vị Linh còn sống thuộc đủ ba hệ trên sân. Mỗi lượt tối đa một lần: gây 350 sát thương lên từng quân địch và 200 HP chủ soái. Phép bị hóa giải hoặc mất mục tiêu không được tính. Cân bằng thử nghiệm.</li>' : ''}
@@ -2854,7 +2885,7 @@ function renderDeck() {
   shell(`${pageHeader('Thẻ chiến thuật', 'Bộ bài của bạn', 'Chọn 24 lá, tối đa hai bản sao mỗi lá.')}
     <section class="panel deck-editor">
       <div class="deck-workbench">
-        <div class="deck-summary" data-deck-drop><div><strong>${count}/${TCG_TABLE_DECK_SIZE} lá</strong><small>${totals.unit} Vị Linh · ${totals.spell} phép · ${totals.trap} bẫy</small><small>Kéo thẻ vào đây để thêm.</small></div>
+        <div class="deck-summary" data-deck-drop><div><strong>${count}/${TCG_TABLE_DECK_SIZE} lá</strong><small>${totals.unit} Vị Linh · ${totals.spell} phép · ${totals.trap} bẫy</small><small>${strategyPreview?.deckAdvice ? escapeHtml(strategyPreview.deckAdvice(runtime.cards,draft)) : 'Kéo thẻ vào đây để thêm.'}</small></div>
         <div class="deck-curve" role="group" aria-label="Phân bố mana">${curve.map((amount, index) =>
           `<span title="${amount} lá giá ${index === 5 ? '5+' : index} mana" aria-label="${index} mana, ${amount} lá"><i style="--card-share:${amount / Math.max(1, ...curve) * 100}%"></i><b>${index === 5 ? '5+' : index}</b></span>`).join('')}</div></div>
         <div class="action-row"><label class="tcg-setup">Ô bộ bài<select data-deck-slot>${slots.map((deck, index) =>
@@ -3009,6 +3040,14 @@ function clearLiveRound() {
   liveRound = undefined;
 }
 
+function chessReport(combat) {
+  const rows = strategyPreview?.combatStats?.(combat);
+  if (!rows?.length) return '';
+  return `<details class="team-report"><summary>Chi tiết đội · ${escapeHtml(rows[0].display_name ?? rows[0].id)} gây ${rows[0].dealt} sát thương</summary>
+    <table><thead><tr><th>Vị Linh</th><th>Gây ra</th><th>Nhận</th><th>Kỹ năng</th></tr></thead>
+    <tbody>${rows.map(unit => `<tr><td>${escapeHtml(unit.display_name ?? unit.id)} · ${unit.star}★</td><td>${unit.dealt}</td><td>${unit.taken}</td><td>${unit.skills}</td></tr>`).join('')}</tbody></table></details>`;
+}
+
 function renderChess() {
   if (!runtime.chess) runtime.chess = createChessRun(runtime.units, runtime.shopConfig, 2077);
   const run = runtime.chess;
@@ -3081,6 +3120,7 @@ function renderChess() {
       ${run.result.lootChoices ? `<div class="chess-loot-options" role="group" aria-label="Chọn một linh kiện">${run.result.lootChoices.map(id =>
         `<button type="button" class="button light" data-chess-loot="${id}">${escapeHtml(CHESS_ITEMS[id].name)}</button>`).join('')}</div>` : ''}
       ${run.result.rewardItem ? `<p>Nhặt được <b>${CHESS_ITEMS[run.result.rewardItem].name}</b>. Trang bị từ băng ghế ở vòng sau.</p>` : ''}
+      ${chessReport(run.combat)}
       <div class="action-row"><button class="button" data-chess-next>${run.hp <= 0 || !remaining || (run.lobby?.finish_condition !== 'last_survivor' && run.round >= (run.lobby?.max_rounds ?? 10)) ? 'Xem kết quả' : 'Sang vòng tiếp'}</button>${run.combat?.startActors ? '<button class="button light" data-chess-replay>Xem lại</button>' : ''}</div></div>` : '';
   const hasSelection = runtime.selectedBench !== null || runtime.selectedBoard !== null;
   const live = strategyPreview?.liveBoard;
@@ -3272,8 +3312,15 @@ function updateChessClock(delta) {
     }
     return;
   }
-  run.preparationSeconds = Math.max(0, run.preparationSeconds - delta);
   const display = app.querySelector('[data-chess-clock]');
+  if (strategyPreview?.liveBoard && !run.board.length && run.preparationSeconds <= 1) {
+    if (display && display.textContent !== 'Xếp quân') {
+      display.textContent = 'Xếp quân';
+      display.title = 'Cần ít nhất một Vị Linh trên sân.';
+    }
+    return;
+  }
+  run.preparationSeconds = Math.max(0, run.preparationSeconds - delta);
   const seconds = Math.ceil(run.preparationSeconds);
   if (display && display.textContent !== seconds + ' s') {
     display.textContent = seconds + ' s';
@@ -3479,8 +3526,13 @@ function sellSelectedChessUnit() {
 
 function updateChess(action) {
   if (strategyPreview?.liveBoard && (runtime.chessLock !== null || runtime.chessReplay)) return;
-  try { runtime.chess = action(); runtime.selectedBench = null; runtime.selectedBoard = null; runtime.selectedChessItem = null; runtime.notice = ''; saveNow(); }
-  catch (error) { runtime.notice = error.message; }
+  try {
+    const waiting = strategyPreview?.liveBoard && !runtime.chess.board.length && runtime.chess.preparationSeconds <= 1;
+    runtime.chess = action();
+    if (waiting && runtime.chess.phase === 'prepare' && runtime.chess.board.length) runtime.chess.preparationSeconds = 10;
+    runtime.selectedBench = null; runtime.selectedBoard = null; runtime.selectedChessItem = null; runtime.notice = '';
+    saveNow();
+  } catch (error) { runtime.notice = error.message; }
   render();
 }
 

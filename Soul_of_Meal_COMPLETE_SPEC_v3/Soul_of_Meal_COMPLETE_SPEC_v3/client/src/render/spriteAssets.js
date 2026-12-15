@@ -58,18 +58,22 @@ export function effectArt(element, phase) {
   return `${ORIGINAL}/effects/${key}_${phase}.webp`;
 }
 
-export async function preloadGameAssets(renderer) {
-  const imagePaths = [
-    ...ADVENTURE_SCENES.map(sceneArt),
-    ...ACTORS.map(actorArt),
-    ...['tcg_table', 'chess_court'].map(sceneArt),
+export async function preloadGameAssets(renderer, { strategyOnly = false } = {}) {
+  // Card backdrops load through CSS when actually used. A strategy-only
+  // lobby must still work when an unrelated campaign map is unavailable.
+  const campaign = strategyOnly ? [] : [
+    ...ADVENTURE_SCENES.map(sceneArt), sceneArt('tcg_table'), sceneArt('chess_court'),
     ...PROPS.map(propArt),
+  ];
+  const imagePaths = [
+    ...campaign,
+    ...ACTORS.map(actorArt),
     ...Object.keys(HERO_NAMES).map(cutinArt),
     TCG_COMMANDER_ART,
     ...COMBAT_EFFECTS.map(combatArt),
     ...Object.keys(ELEMENT_ART).flatMap((id) => [effectArt(id, 'trail'), effectArt(id, 'impact')]),
   ];
-  const requiredSprites = [TRAVEL_HERO, BOSS_ID, ...Object.keys(HERO_NAMES)];
+  const requiredSprites = strategyOnly ? Object.keys(HERO_NAMES) : [TRAVEL_HERO, BOSS_ID, ...Object.keys(HERO_NAMES)];
   const loadSprites = [...requiredSprites, ...MONSTER_IDS].map(async (id) => {
     const path = `${ORIGINAL}/atlases/${id}`;
     const entry = await renderer.loadCharacter(id, path + '.webp', path + '.json');

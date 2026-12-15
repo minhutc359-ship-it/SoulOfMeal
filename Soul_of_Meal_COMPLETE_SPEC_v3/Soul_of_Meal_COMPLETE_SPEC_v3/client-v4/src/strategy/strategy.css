@@ -342,3 +342,39 @@
 }
 .strategy-preview .chess-match[data-live-phase] .chess-board-fit .chess-cell > :is(small,span) { pointer-events:none; }
 .strategy-preview .chess-match .chess-formation .chess-cell[data-drop-state=blocked]::before { filter:grayscale(.8); opacity:.24; }
+
+.strategy-preview .strike-target { position:relative; }
+.strategy-preview .impact-estimate {
+  position:absolute; top:3%; left:50%; transform:translateX(-50%); z-index:4; pointer-events:none;
+  font:900 clamp(10px,1.65dvh,14px)/1.25 'Nunito Variable',sans-serif; letter-spacing:-.3px;
+  white-space:nowrap; background:#351429f5; color:#ffe793; border:1px solid #ffc451; border-radius:5px; padding:1px 3px;
+}
+.strategy-preview .commander-hp .impact-estimate {inset:auto 0 95% auto;transform:none}
+.strategy-preview .tcg-match[data-mulligan=true] .tcg-actions {display:flex;flex-wrap:wrap;gap:4px}
+.strategy-preview .tcg-match [data-tcg-suggest] {font-size:13px;padding-inline:7px}
+.strategy-preview .tcg-match [data-tcg-mulligan] {flex:1 1 auto}
+.strategy-preview .tcg-match .tcg-reaction {color:#fff3df;max-height:36dvh}
+.strategy-preview .team-report {color:#ffeac9;font:800 14px/1.4 'Nunito Variable',system-ui,sans-serif;margin-block:.6rem;}
+.strategy-preview .team-report summary {cursor:pointer; padding:.6rem; border:1px solid #e5a468; border-radius:9px;background:#512947}
+.strategy-preview .team-report table {width:100%;font-size:13px;text-align:right}
+.strategy-preview .team-report :is(th,td):first-child {text-align:left}
+.strategy-preview .team-report td {padding:.22rem}
+@media(max-height:480px) {
+  .strategy-preview .tcg-match[data-mulligan=true] .tcg-actions {flex-direction:column}
+  .strategy-preview .tcg-match[data-mulligan=true] .tcg-actions > button {min-height:36px}
+}
+
+.strategy-preview .main .tcg-match .duel-field {
+  background:#261326 url('./lantern-table.webp') center / 100% 100% no-repeat;
+}
+.strategy-preview .main .tcg-match .duel-field .empty-slot {
+  box-shadow:inset 0 0 16px #548cff45;
+  background:#2576cf20;
+}
+.strategy-preview .main .tcg-match .duel-field .enemy-row .empty-slot {
+  background:#e04b2624;box-shadow:inset 0 0 16px #ff805738;
+}
+@media (max-aspect-ratio:4/5) {
+  .strategy-preview .main .tcg-match .duel-field {background-size:128% 100%}
+  .strategy-preview .impact-estimate {font-size:10px;letter-spacing:-.6px;padding:1px}
+}

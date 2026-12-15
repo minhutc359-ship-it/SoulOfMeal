@@ -6,6 +6,7 @@ import { initOffline } from './core/offline.ts';
 import { initDisplay } from './core/display.ts';
 import { setupAudio } from './home/settings.ts';
 import { claimTask, strategyStamps, tasks, taskState } from './home/missions.ts';
+import type { Activity } from './adventure/world-layout.ts';
 import './style.css';
 import './home/feast.css';
 
@@ -39,7 +40,9 @@ const tower = element('tower-screen');
 const ledger = element<HTMLDialogElement>('mission-dialog');
 const missions = element<HTMLButtonElement>('missions');
 const doors = [...game.querySelectorAll<HTMLButtonElement>('[data-door]')];
-const controls = [open, openTower, missions, reset, ...doors];
+const more = element<HTMLButtonElement>('more-games');
+const activities = element<HTMLDialogElement>('activity-list');
+const controls = [open, openTower, missions, more, reset, ...doors];
 const purse = game.querySelector<HTMLElement>('.purse')!;
 const data = document.querySelector<HTMLElement>('#device .data-controls')!;
 const number = new Intl.NumberFormat('vi-VN');
@@ -48,7 +51,32 @@ let store: SaveStore | undefined;
 let current: SaveLoad | undefined;
 let busy = false;
 const audio = setupAudio(() => store);
-type Door = 'adventure' | 'tower' | 'spirits' | 'training' | 'bag';
+type Door = 'adventure' | 'tower' | 'training' | 'challenge' | 'banquet' | Activity;
+const board = [
+  ['banquet','Tiệc sắc màu','Ghép bộ ba để lấy nguyên liệu nấu canh.', 'kitchen'],
+  ['festival','Sân lễ hội','Thủ cổng làng hoặc chơi Pinball Hỏa Linh.', 'festival'],
+  ['survival','Sinh tồn','Né quái, lên cấp và chọn kỹ năng.', 'survival'],
+  ['challenge','Thử thách Boss','Tập né đòn hoặc lập kỷ lục.', 'arena'],
+  ['garden','Vườn làng','Gieo hạt và thu hoạch rau củ.', 'garden'],
+  ['fishing','Bến cá','Thả câu ở sông Lam và suối Diệp.', 'dock'],
+  ['kitchen','Bếp làng','Nấu món ăn từ nguyên liệu trong túi.', 'kitchen'],
+  ['restaurant','Quán Vạn Vị','Dọn món cho khách để kiếm vàng.', 'shop'],
+] as const;
+for (const [door, label, intro, scene] of board) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.visit = door;
+  button.className = scene;
+  button.innerHTML = '<b></b><span></span>';
+  button.firstElementChild!.textContent = label;
+  button.lastElementChild!.textContent = intro;
+  button.addEventListener('click', () => {
+    activities.close();
+    launch(door);
+  });
+  element('activity-doors').append(button);
+}
+more.addEventListener('click', () => activities.showModal());
 
 function message(text = '') {
   feedback.textContent = text;
@@ -120,7 +148,13 @@ async function openSave(next: Door, resetProfile = false) {
     const notice = !resetProfile && kind === 'legacy'
       ? 'Đã nhập hồ sơ. Các trận V3.2 đang dở nằm trong bản sao lưu.'
       : !resetProfile && kind === 'backup' ? 'Đã khôi phục từ bản sao lưu.' : '';
-    if (next === 'tower') {
+    if (next === 'banquet') {
+      const { mountKitchen } = await import('./banquet/entry.ts');
+      musicScene('village');
+      game.hidden = true;
+      adventure.hidden = false;
+      disposeScene = mountKitchen(adventure, store, returnToTitle);
+    } else if (next === 'tower') {
       const { mountTower } = await import('./tower/entry.ts');
       game.hidden = true;
       tower.hidden = false;
@@ -207,6 +241,7 @@ function missionList() {
   }
 }
 missions.addEventListener('click', () => {
+  showTitle();
   missionList();
   element('mission-feedback').textContent = '';
   ledger.showModal();

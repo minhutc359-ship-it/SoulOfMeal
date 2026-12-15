@@ -17,7 +17,7 @@ import './feast.css';
 
 export function mountAdventure(host: HTMLElement, saves: SaveStore, onExit: () => void,
   music: { muted: () => boolean; toggle: () => void }, notice = '',
-  door: 'adventure' | 'training' | 'spirits' | 'bag' = 'adventure') {
+  door: 'adventure' | 'training' | 'challenge' | Activity = 'adventure') {
   let dispose: (() => void) | undefined;
   let active = true;
   let loading = false;
@@ -96,8 +96,8 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, onExit: () =
   }
 
   const save = getSave(saves);
-  if (door === 'training') challenge('training', onExit);
-  else if (door === 'spirits' || door === 'bag') {
+  if (door === 'training' || door === 'challenge') challenge(door, onExit);
+  else if (door !== 'adventure') {
     musicScene('village');
     void visit(door, onExit);
   } else if (stage(save) === 'new' && save.quest.v4OpeningSeen !== true && !save.legacyArchive) cinematic('opening', 'village', true);

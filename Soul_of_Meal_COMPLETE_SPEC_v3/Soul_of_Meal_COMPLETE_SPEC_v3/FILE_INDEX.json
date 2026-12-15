@@ -794,8 +794,8 @@
     },
     {
       "path": "client/src/main.js",
-      "bytes": 256934,
-      "sha256": "ff3d5c25fb48f834886a75e14c3a6a93bdc3e201e8583bc6138532cad2933c2b"
+      "bytes": 261046,
+      "sha256": "d07faae878188a1086f07b075301bcb20a6384d510604ec776ea4f179b1f1d13"
     },
     {
       "path": "client/src/modes/adventure.js",
@@ -809,8 +809,8 @@
     },
     {
       "path": "client/src/modes/tcg.js",
-      "bytes": 62491,
-      "sha256": "2c9daacaaa3c5692d281572c25a0e26b670172cd33ac660c678dbd59c2c15a90"
+      "bytes": 65029,
+      "sha256": "75029c17f32b8c3bfd69882df16bf5c5b9e4eda852d3fdc012c3456be5b04144"
     },
     {
       "path": "client/styles.css",
@@ -1259,8 +1259,8 @@
     },
     {
       "path": "client/src/render/spriteAssets.js",
-      "bytes": 5191,
-      "sha256": "f6319942582036cf43394fc5669546b420c4b551b43c60ee1ba2d3750f9d648f"
+      "bytes": 5470,
+      "sha256": "d2a5460a575a6b32e3577a57e55be9796aa2329018ee8d46b734b59717a02b6b"
     },
     {
       "path": "client/src/render/spriteRenderer.js",
