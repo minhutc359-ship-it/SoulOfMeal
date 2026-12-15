@@ -1,3 +1,4 @@
+import { VILLAGE_VALUES } from './supper.ts';
 import type { Save } from '../core/save.ts';
 import type { CombatLoadout } from '../adventure/combat.ts';
 import { EQUIPMENT, RECIPES } from './content.ts';
@@ -18,7 +19,7 @@ export function takeCombatLoadout(save: Save, party: readonly string[]): CombatL
     if (id === party[0] && village.buff) {
       const { recipe, quality } = village.buff;
       const bonus = RECIPES[recipe].bonus;
-      value[bonus] += { hp: 12, defense: 4, attack: 3, energy: 10 }[bonus] * (quality + 1);
+      value[bonus] += VILLAGE_VALUES[bonus] * (quality + 1);
       village.buff = null;
     }
     if (value.rank !== 1 || value.hp || value.attack || value.defense || value.energy) lineup[id] = value;

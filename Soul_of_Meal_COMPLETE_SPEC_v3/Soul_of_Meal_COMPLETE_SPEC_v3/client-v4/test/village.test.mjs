@@ -177,5 +177,6 @@ test('meal and gear attach atomically to one encounter and both replay rule vers
   const v1 = new Combat(19, 'forest', [SPIRIT], {}, 1);
   v1.advance(80);
   assert.equal(replayCombat(v1.replay()).replay().hash, v1.replay().hash);
-  assert.ok(Object.keys(RECIPES).length === 5);
+  assert.equal(Object.keys(RECIPES).length,9);
+  for (const id of Object.keys(FISH)) assert.ok(Object.values(RECIPES).some(r=>r.ingredients[id]));
 });

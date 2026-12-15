@@ -193,3 +193,30 @@ test('Tower climb loads a rising route and reaches a higher platform with a runn
   expect(run.state.hero.y).toBeLessThan(230);
   expect(run.state.visited.length).toBeGreaterThan(1);
 });
+
+test('Drag a treasure into its equipment slot and follow the pinned upper route',async({page},info)=>{
+  await stage(page,1,false,true);
+  await page.getByRole('button',{name:'Mở rương',exact:true}).click();
+  await page.locator('#tower-loot button').first().click();
+  await expect(page.locator('.paper-doll [data-wear-slot]')).toHaveCount(8);
+  const item=page.locator('[data-inspect-item]').first();
+  const id=await item.getAttribute('data-inspect-item');
+  const slot=id.split('.')[0];
+  const target=page.locator(`.paper-doll [data-wear-slot="${slot}"]`);
+  await expect(page.locator('.compare-stat').first()).toBeVisible();
+  await item.dragTo(target);
+  await expect(target).toHaveAttribute('data-owned','true');
+  await page.locator('[data-gear-remove]').click();
+  await expect(target).toHaveAttribute('data-owned','false');
+  await page.locator('[data-item]').click();
+  await expect.poll(async()=> (await profile(page)).modes.infiniteTower.runs.adventure.build.gear[slot]).toBe(id);
+  await page.getByRole('button',{name:'Quay lại',exact:true}).click();
+  await page.getByRole('button',{name:'Tiếp tục',exact:true}).click();
+  await page.getByRole('button',{name:'Bản đồ tầng',exact:true}).click();
+  await page.locator('[data-point=echo0]').click();
+  await expect(page.locator('.trail-read')).toContainText('Mảnh ký ức');
+  await page.screenshot({path:info.outputPath('high-road.png')});
+  await page.locator('[data-pin=echo0]').click();
+  await expect(page.locator('#tower-route')).toContainText('Mảnh ký ức');
+  await expect(page.locator('#tower-dialog')).not.toBeVisible();
+});

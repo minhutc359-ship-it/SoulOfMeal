@@ -287,12 +287,12 @@
 }
 #activity-doors b {font-size:1.12rem;color:#ffdf89}
 #activity-doors span {font-size:.86rem;font-weight:750;line-height:1.25}
-#activity-doors .kitchen {--cover:url('../../../client/assets/original/scenes/village_kitchen.webp')}
+#activity-doors .kitchen {--cover:url('../village/art/kitchen.webp')}
 #activity-doors .festival {--cover:url('../../../client/assets/original/scenes/chess_court.webp')}
 #activity-doors .survival {--cover:url('../../../client/assets/original/scenes/forest.webp')}
 #activity-doors .arena {--cover:url('../../../client/assets/original/scenes/arena.webp')}
-#activity-doors .garden {--cover:url('../../../client/assets/original/scenes/orchard.webp')}
-#activity-doors .dock {--cover:url('../../../client/assets/original/scenes/harbor.webp')}
+#activity-doors .garden {--cover:url('../village/art/garden.webp')}
+#activity-doors .dock {--cover:url('../village/art/river.webp')}
 #activity-doors .shop {--cover:url('../../../client/assets/original/scenes/village_merchant.webp')}
 #activity-doors [data-visit=banquet] {--cover:url('../../../client/assets/original/scenes/gacha_banquet.webp')}
 #activity-doors button:focus-visible {outline:3px solid #a03726;outline-offset:1px}
@@ -307,3 +307,8 @@
   #activity-doors span {font-size:.78rem}
   .home-dock .shortcut {width:20%;font-size:clamp(.65rem,3vw,.9rem)}
 }
+
+#activity-doors [data-visit=restaurant]{--cover:url('../village/art/kitchen.webp')}
+#activity-doors .lilia-route{--cover:url('../village/art/lilia.webp');background-size:cover,auto 98%;background-position:center,right bottom;background-repeat:no-repeat;background-color:#933423;padding-right:22%}
+#activity-doors .lilia-route span{width:135%;font-size:.8em}
+@media(max-width:640px){#activity-doors .lilia-route{padding-right:8px}#activity-doors .lilia-route span{width:100%}}

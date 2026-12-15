@@ -1,0 +1,7 @@
+.meal-icon{
+  flex:none;display:inline-block;vertical-align:middle;pointer-events:none;width:var(--icon,44px);aspect-ratio:1;
+  background-repeat:no-repeat;filter:drop-shadow(0 2px 2px #4014254d);
+}
+.meal-icon.goods{background-image:url('./art/goods.webp');background-size:500% 500%}
+.meal-icon.craft{background-image:url('./art/heirlooms.webp');background-size:400% 300%}
+.meal-icon.spices{background-image:url('./art/spices.webp');background-size:400% 200%}

@@ -1,3 +1,4 @@
+import { validParcel } from './supper.ts';
 import { createSeededRng } from '../core/clock.ts';
 import { isCount, isId } from '../core/contracts.ts';
 import type { Json } from '../core/contracts.ts';
@@ -5,7 +6,7 @@ import { addItems, applyRewardLines, collectInbox, hasItems, spendItems } from '
 import type { Save, SaveStore } from '../core/save.ts';
 import { getSave, stage } from '../adventure/progress.ts';
 import { isSpirit } from '../adventure/content.ts';
-import { CROPS, EQUIPMENT, GUESTS, MAX_RANK, PONDS, RECIPES, QUALITY, mealId, rankCost } from './content.ts';
+import { CROPS, EQUIPMENT, FISH, GUESTS, MAX_RANK, PONDS, RECIPES, QUALITY, mealId, rankCost } from './content.ts';
 import type { Crop, Fish, GearId, Guest, Pond, Quality, RecipeId } from './content.ts';
 import { fishFor } from './fishing.ts';
 import { busyWorkers, readVillage, villageTime } from './state.ts';
@@ -226,13 +227,41 @@ export class VillageService {
     });
   }
 
+  packTower(recipe: RecipeId, quality: Quality) {
+    return this.edit(save => {
+      if (!validParcel({recipe, quality}) || validParcel(save.quest.parcel)) return no('Hộp cơm đã có món hoặc món không hợp lệ.');
+      if (!spendItems(save,{[mealId(recipe,quality)]:1})) return no('Món đã hết.');
+      save.quest.parcel = {recipe,quality};
+      return yes('Đã gói '+RECIPES[recipe].name+'. Chọn Lên Tháp để mang đi.');
+    });
+  }
+
+  unpackTower() {
+    return this.edit(save => {
+      const p=save.quest.parcel;
+      if(!validParcel(p)) return no('Hộp cơm trống.');
+      addItems(save,{[mealId(p.recipe,p.quality)]:1});
+      delete save.quest.parcel;
+      return yes('Đã trả món về túi.');
+    });
+  }
+
+  sellFish(id: Fish) {
+    return this.edit(save => {
+      if(!Object.hasOwn(FISH,id)||!spendItems(save,{[id]:1})) return no('Không còn cá trong túi.');
+      const amount=FISH[id].rarity==='rare'?12:5;
+      applyRewardLines(save,[{kind:'gold',amount}]);
+      return yes('Giao chợ một '+FISH[id].name+' · +'+amount+' vàng');
+    });
+  }
+
   prepareMeal(recipe: RecipeId, quality: Quality) {
     return this.edit((save, village) => {
       if (!Object.hasOwn(RECIPES, recipe) || ![0, 1, 2].includes(quality)) return no('Món ăn không hợp lệ.');
       if (village.buff) return no('Đã chuẩn bị một món cho trận tiếp theo.');
       if (!spendItems(save, { [mealId(recipe, quality)]: 1 })) return no('Trong túi không còn món này.');
       village.buff = { recipe, quality };
-      return yes('Đã chuẩn bị hiệu ứng cho Vị Linh dẫn đầu trong trận Phiêu lưu tiếp theo.');
+      return yes('Đã dành món cho Vị Linh dẫn đầu ở trận Rừng tiếp theo.');
     });
   }
 

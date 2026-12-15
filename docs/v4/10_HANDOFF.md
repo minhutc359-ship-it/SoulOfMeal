@@ -198,3 +198,11 @@ Implementation commit `386689c` on `feature/soul-of-meal-v4-remake` follows the 
 ## 2026-12-15 · M7-01/02/03/04, M8-01, M10-03/05 · V4.2 preview
 
 See [the Vietnamese mode audit](20_MODE_AUDIT.md) for the 22-mode matrix, simulation controls, local measurements, test commands, asset review and gaps. M7 and M10 remain partial. M8-01 has a playable loop from the activity directory, saves every accepted turn, and grants proposed daily ingredients within the same transaction. No server or production branch changes. New bitmap provenance is recorded in client-v4/licenses/Banquet.md. Next priorities are a hidden-information-safe TCG replay, broader AI balance comparisons and profiling on physical phones.
+
+## 2026-12-15 · M3-04 / M10-01 · V4.3 preview
+
+[Chiếc bát mất tên](21_VILLAGE_AND_TOWER.md) connects the six planting beds, cooking, two fishing sites, inventory, equipment and the Tower adventure. The optional high route offers a choice of blessings, a paired memory and an equipment drop. The in-game map follows the collision surfaces of the loaded floor. Version 1 and 2 active floors remain playable. See client-v4/licenses/Supper.md for the ten new WebP files.
+
+Local checks passed on Node 24 and Chromium. The package validator covered 941 indexed files. Strict sprite validation checked the eight existing Hỏa Linh battle poses. Python passed 66 tests, the existing client 219 and V4 passed 79. Both TypeScript checks passed. Playwright passed 64 development and 26 combined preview tests across desktop and simulated mobile. The six village cases passed again after tuning the pot and bobber effects. The rebuilt offline package verified 550 RPG and 640 strategy entries. Extracted package smoke checks covered 1280 × 720, 375 × 812 and 844 × 390.
+
+Keep balance and art approvals open. Physical devices, Safari, human identity and licensing review remain outstanding. Vite still warns about large strategy chunks. No production deployment, change to server saves, cloud sync or multiplayer.

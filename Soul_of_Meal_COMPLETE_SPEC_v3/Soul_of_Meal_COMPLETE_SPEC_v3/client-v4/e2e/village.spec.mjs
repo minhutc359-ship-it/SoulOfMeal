@@ -20,8 +20,7 @@ test('grow and harvest crops, cook a meal and reload the shared bag', async ({ p
   await page.getByRole('button', { name: 'Gieo luống 1' }).click();
   await page.getByRole('button', { name: 'Tưới luống 1' }).click();
   await expect(page.getByRole('status')).toContainText('Đã tưới');
-  await seeds.selectOption('ginger');
-  await page.getByRole('button', { name: 'Gieo luống 2' }).click();
+  await page.locator('.seed-belt button').filter({hasText:'Gừng'}).dragTo(page.getByRole('button',{name:'Gieo luống 2'}));
   await page.getByRole('button', { name: 'Tưới luống 2' }).click();
   await expect(page.getByRole('status')).toContainText('Đã tưới Gừng');
   await expect(page.getByRole('button', { name: 'Thu hoạch luống 2' })).toBeDisabled();
@@ -54,6 +53,16 @@ test('grow and harvest crops, cook a meal and reload the shared bag', async ({ p
   await openGarden(page);
   await tab(page, 'Túi đồ');
   await expect(page.getByText(/Cơm gừng · Tuyệt phẩm/).first()).toBeVisible();
+  await page.locator('.pack-grid button').filter({hasText:'Cơm gừng'}).first().click();
+  await page.getByRole('button',{name:'Gói lên Tháp'}).click();
+  await expect(page.getByText('Đã gói · Cơm gừng · Tuyệt phẩm')).toBeVisible();
+  await tab(page, 'Lên Tháp');
+  await expect(page.locator('#tower-loadout')).toContainText('+15 Mana tối đa');
+  await page.locator('[data-tower=start]').click();
+  await expect(page.locator('#tower-mp')).toHaveAttribute('max','55',{timeout:12000});
+  const save=await page.evaluate(()=>JSON.parse(localStorage.getItem('soul-of-meal.save.v3')).save);
+  expect(save.modes.infiniteTower.runs.adventure.build.supplies.meal).toEqual({recipe:'ginger_rice',quality:2});
+  expect(save.quest.parcel).toBeUndefined();
   expect(errors).toEqual([]);
 });
 

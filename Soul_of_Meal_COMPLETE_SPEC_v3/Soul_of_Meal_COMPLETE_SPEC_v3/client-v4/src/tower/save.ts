@@ -1,3 +1,5 @@
+import { plannedSupper, validKeepsakes } from '../village/supper.ts';
+import type { Save } from '../core/save.ts';
 import { HEROES, towerSummons } from './heroes.ts';
 import { isCount, isJsonObject, isRecord } from '../core/contracts.ts';
 import type { JsonObject } from '../core/contracts.ts';
@@ -26,7 +28,7 @@ export const dailySeed = (day: number) => floorSeed(0x2501_cafe,day);
 function validBuild(value: unknown): value is Build {
   if (!isRecord(value)) return false;
   const {skills,learned,inventory,gear,primary,secondary,attributes,ultimate,meal,awakened,lastFind,pendingAttributes} = value;
-  return positive(value.level) && ['exp','points','gold','ingredients','ascension','mastery'].every(key => isCount(value[key])) &&
+  return (value.supplies===undefined || validKeepsakes(value.supplies)) && positive(value.level) && ['exp','points','gold','ingredients','ascension','mastery'].every(key => isCount(value[key])) &&
     (primary===null || ELEMENTS.some(element => element === primary)) && (secondary===null || ELEMENTS.some(element=>element===secondary && element!==primary)) &&
     Array.isArray(skills) && skills.length<=4 && skills.every(id=>typeof id==='string'&&Object.hasOwn(SKILLS,id)) &&
     Array.isArray(learned) && learned.length<=150 && learned.every(id=>typeof id==='string'&&Object.hasOwn(RUNES,id)) &&
@@ -55,7 +57,7 @@ function validState(value: unknown): value is State {
     ['cleared','lost',null].includes(end as never) && typeof ready==='boolean';
 }
 function validRun(value: unknown, mode: Mode): value is Run {
-  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==GENERATOR || typeof value.id!=='string' ||
+  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==GENERATOR || typeof value.id!=='string' ||
     !isCount(value.seed) || value.seed>0xffff_ffff || !positive(value.floor) || value.floor >= Number.MAX_SAFE_INTEGER ||
     !isCount(value.seq) || !isCount(value.reached) || typeof value.ended!=='boolean' ||
     typeof value.cleared!=='boolean' || !HEROES.some(hero=>hero.id===value.hero) || !validBuild(value.build)) return false;
@@ -84,6 +86,27 @@ export function towerStatus(store: SaveStore) {
   const profile = store.inspect();
   return readTower('save' in profile ? profile.save.modes[KEY] : null);
 }
+// This runs in the same save transaction as creating or resuming the run.
+// Equipment and training stay fixed for one climb. A late delivery is allowed once.
+function provision(save: Save, run: Run) {
+  if(run.mode!=='adventure' || run.build.supplies?.meal) return false;
+  const before = powerOf(run.build);
+  const planned = plannedSupper(save,run.hero);
+  if(run.build.supplies && !planned.meal) return false;
+  run.build.supplies = {...(run.build.supplies ?? planned),meal:planned.meal};
+  if(planned.meal) {
+    delete save.quest.parcel;
+    save.quest.liliaSent=true;
+  } else delete save.quest.liliaSent;
+  if(run.checkpoint) run.checkpoint.build.supplies=structuredClone(run.build.supplies);
+  const after=powerOf(run.build);
+  const life=run.state?.hero??run.life;
+  if(life && life.hp>0) {
+    life.hp=Math.min(after.hp,life.hp+after.hp-before.hp);
+    life.mana=Math.min(after.mana,life.mana+after.mana-before.mana);
+  }
+  return true;
+}
 export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string, replace: boolean, now = Date.now()) {
   const recruited = towerSummons();
   return store.transact(draft => {
@@ -91,12 +114,18 @@ export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string
     const day = dailyKey(now);
     const previous = data.runs[mode];
     if (previous && (mode === 'daily' ? previous.day===day : !replace)) {
+      if(provision(draft,previous)){
+        previous.seq++;
+        draft.modes[KEY]=asObject(data);
+        return {changed:true,value:previous};
+      }
       return {changed:false,value:previous};
     }
     const selected = HEROES.find(actor=>actor.id===hero && (actor.floor<=data.best || recruited.includes(actor.id))) ?? HEROES[0]!;
     const record: Run = { id:crypto.randomUUID(),seq:0,version:GENERATOR,seed:mode==='daily'?dailySeed(day):seed,
       floor:1,mode,day:mode==='daily'?day:null,build:newBuild(),life:null,state:null,checkpoint:null,
       reached:0,hero:selected.id,ended:false,cleared:false };
+    provision(draft,record);
     if (!validRun(record,mode)) throw new Error('Invalid tower run');
     data.runs[mode] = record;
     draft.modes[KEY] = asObject(data);
@@ -111,6 +140,11 @@ export function saveRun(store: SaveStore, record: Run) {
     if (!validRun(record,record.mode)) throw new Error('Invalid tower checkpoint');
     const next = { ...record, seq:record.seq+1 };
     data.runs[record.mode] = next;
+    if(next.mode==='adventure' && next.build.supplies?.meal && !draft.quest.liliaReturned &&
+      ((next.cleared && !previous.cleared) || next.reached>previous.reached)) {
+      draft.quest.liliaReturned=true;
+      draft.profile.essence+=2;
+    }
     const oldBest = data.best;
     data.best = Math.max(oldBest,next.reached);
     if (next.cleared && next.floor>=110 && next.floor%10===0) {
@@ -163,6 +197,6 @@ export function nextFloor(run: Run, battle: TowerBattle): Run {
 export function restoreCheckpoint(run: Run): Run {
   if (run.mode!=='adventure' || !run.ended) throw new Error('Checkpoint unavailable');
   const checkpoint = run.checkpoint;
-  return { ...run,version:GENERATOR,floor:checkpoint?.floor??1,build:checkpoint?structuredClone(checkpoint.build):newBuild(),hero:checkpoint?.hero??run.hero,
+  return { ...run,version:GENERATOR,floor:checkpoint?.floor??1,build:checkpoint?structuredClone(checkpoint.build):{...newBuild(),...(run.build.supplies?{supplies:structuredClone(run.build.supplies)}:{})},hero:checkpoint?.hero??run.hero,
     life:null,state:null,cleared:false,ended:false };
 }

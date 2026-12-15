@@ -7,8 +7,8 @@ import { spriteActor } from '../fx/bridge.js';
 import { AUDIO_GROUP, BASIC_CHAIN, SKILLS, COLORS, REACTIONS } from './progression.ts';
 import { actorSprite, bossName, ENEMY_FX } from './combat.ts';
 import type { Event, TowerBattle } from './combat.ts';
-import { HEIGHT, WIDTH, hazardPhase, landmarkName } from './world.ts';
-import type { Biome, Point } from './world.ts';
+import { ECHO_GIFTS, echoGift, HEIGHT, WIDTH, hazardPhase, landmarkName } from './world.ts';
+import type { Biome, Point, Floor } from './world.ts';
 import terrain from './art/terrain.webp';
 import depths from './art/terrain-depths.webp';
 import grove from './art/sprites/grove.webp';
@@ -52,6 +52,9 @@ import ward from './art/traversal/ward.webp';
 import pouch from './art/traversal/pouch.webp';
 import potion from '../../../client/assets/original/props/empty_bowl_seal.webp';
 
+import terraces from './art/terraces.webp';
+import deepwood from './art/deepwood.webp';
+import echo from './art/echo.webp';
 const ENVIRONMENTS: Record<Biome, { bg: string; band: number; ground?: string; ambient: string[]; tint: string }> = {
   forest:{bg:forest,band:0,ambient:['weather/fireflies','weather/falling-leaves','critters/butterfly','critters/bird'],tint:'#0a2d1784'},
   ruins:{bg:ruins,band:1,ambient:['weather/fog','critters/wisp','critters/bat','fire/torch'],tint:'#30213985'},
@@ -89,7 +92,7 @@ async function loadTowerSprites(battle: TowerBattle, heroId: string) {
   return sprites;
 }
 const SKILL_IDS = new Set([...UTILITY,...BASIC_CHAIN.map(step=>step.fx),...ENEMY_FX,...Object.values(SKILLS).map(skill=>skill.fx),...REACTIONS.flatMap(item=>item.fx)]);
-const landscapeProps = { portal, chestOpen, tree, lamp, stall, seal, hollowPot, conch, supplies, gear, relic, herbs, well, memory, guild, kitchen, bridge,spikesIdle,spikesActive,vent,ward,pouch,potion };
+const landscapeProps = { echo, portal, chestOpen, tree, lamp, stall, seal, hollowPot, conch, supplies, gear, relic, herbs, well, memory, guild, kitchen, bridge,spikesIdle,spikesActive,vent,ward,pouch,potion };
 const groveDecor = ['tree','ward','herbs','tree','conch','tree'] as const;
 const stoneDecor = ['memory','guild','conch','ward','hollowPot','lamp'] as const;
 const coldDecor = ['conch','tree','memory','conch','hollowPot','ward'] as const;
@@ -105,8 +108,9 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   const { signal, reduced } = options;
   const context = canvas.getContext('2d', { alpha: false })!;
   const env = ENVIRONMENTS[battle.map.biome];
+  const panorama=landscape(battle.map);
   const [sky, tile, shield, sprites, props, bolts] = await Promise.all([
-    imageAsset(env.bg),imageAsset(env.ground ?? terrain),imageAsset(shieldArt),loadTowerSprites(battle,heroId),
+    imageAsset(panorama),imageAsset(env.ground ?? terrain),imageAsset(shieldArt),loadTowerSprites(battle,heroId),
     Promise.all(Object.entries(landscapeProps).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
     Promise.all(Object.entries(shotArt).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
   ]);
@@ -192,12 +196,12 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       camera.y += (ideal.y-camera.y)*weight;
       const shift = reduced ? 0 : Math.sin(time*75)*flash*9;
       const sx = Math.round(camera.x + shift), sy = Math.round(camera.y);
-      const sxBudget = Math.floor(sky.width*.08);
-      const sxArt = Math.round((1+Math.sin(camera.x*.0018))*sxBudget*.44);
+      const sxBudget = Math.floor(sky.width*.22);
+      const sxArt = Math.round(sxBudget*Math.min(1,Math.max(0,camera.x/Math.max(1,battle.map.width-WIDTH))));
       context.imageSmoothingEnabled = true;
       const skyY=Math.floor(sky.height*Math.min(.16,Math.max(.02,.075+camera.y*.00027)));
       context.drawImage(sky,sxArt,skyY,sky.width-sxBudget,Math.floor(sky.height*.78),0,0,WIDTH,HEIGHT);
-      context.fillStyle = env.tint;
+      context.fillStyle = panorama===env.bg?env.tint:'#160e233e';
       context.fillRect(0,0,WIDTH,HEIGHT);
       if (battle.map.variant!==0) {
         context.fillStyle = ['#0000','#334c5530','#461a3c32','#98541622'][battle.map.variant]!;
@@ -271,18 +275,20 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         const x=node.x-sx,y=node.y-sy;
         if (x<-60||x>WIDTH+60) continue;
         const opened = battle.state.opened.includes(node.id);
-        if (opened && (['herbs','key','pouch','potion'].includes(node.type))) continue;
+        if (opened && (['herbs','key','pouch','potion','echo'].includes(node.type))) continue;
         if (node.type==='merchant') {
           drawProp('stall',x,y,115,.94);
           drawSprite(context,sprites.get('npc_lilia')!,'idle',time*30,x-14,y,1,59);
         } else {
           const art = node.type==='chest' ? opened?'chestOpen':node.chest ?? 'gear'
             : node.type==='key'?'seal':node.type==='rest'?'lamp':node.type==='shrine'?'memory':node.type;
-          const width = { portal:58,chest:36,key:26,shrine:43,rest:48,herbs:23,well:45,memory:34,pouch:24,ward:25,potion:19 }[node.type];
-          drawProp(art,x,y,width,node.type==='portal'&&!battle.state.ready?.54:opened?.67:1);
+          const width = { echo:24,portal:58,chest:36,key:26,shrine:43,rest:48,herbs:23,well:45,memory:34,pouch:24,ward:25,potion:19 }[node.type];
+          drawProp(art,x,y-(node.type==='echo'?9+(reduced?0:Math.sin(time*3)*3):0),width,node.type==='portal'&&!battle.state.ready?.54:opened?.67:1);
         }
         if (node===nearby || node.type==='portal' && battle.near(node)) {
-          const name = node.type==='portal' ? battle.state.ready?'Lên tầng':'Cổng đang khóa' : landmarkName(node);
+          const name = node.type==='portal' ? battle.state.ready?'Lên tầng':'Cổng đang khóa' : node.type==='echo'?
+            battle.state.opened.some(id=>id==='echo0'||id==='echo1')?'Ghép ký ức':ECHO_GIFTS[echoGift(battle.map,node.id)].title
+            : landmarkName(node);
           frameText(name,x,y-(node.type==='merchant'?74:node.type==='well'?47:42),9);
         }
       }
@@ -385,3 +391,10 @@ const AFFIX_LABELS = {
   burning:'Cháy', frozen:'Giá lạnh', electrified:'Nhiễm điện', toxic:'Độc', vampiric:'Hút máu', shielded:'Khiên',
   berserker:'Cuồng nộ', teleporter:'Dịch chuyển', summoner:'Triệu hồi', explosive:'Phát nổ', regenerator:'Hồi phục', corrupted:'Biến dị',
 };
+
+export function landscape(map:Floor) {
+  const {floor,layout,version}=map;
+  const alternate=version>=3 && (floor<=10 || map.biome==='garden'||map.biome==='forest');
+  return alternate && (floor===1 || floor===2 || layout==='terraces'||layout==='skyline')?terraces
+    :alternate && (floor===5 || floor===8 || layout==='gorge'||layout==='cavern')?deepwood:ENVIRONMENTS[map.biome].bg;
+}

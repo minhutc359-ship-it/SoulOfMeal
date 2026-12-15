@@ -1,8 +1,8 @@
 import { waypoints } from '../art/marks.ts';
 import { elementIcons } from '../adventure/art.ts';
-import { ATTRIBUTES, AUDIO_GROUP, KEYSTONE_TEXT, LABELS, RUNES, SKILLS, runeIssue } from './progression.ts';
+import { technique,ATTRIBUTES, AUDIO_GROUP, KEYSTONE_TEXT, LABELS, RUNES, SKILLS, runeIssue } from './progression.ts';
 import type { Build, Element, Rune, Shape } from './progression.ts';
-import { HZ } from './world.ts';
+
 import blade from './art/ui/blade.webp';
 import guard from './art/ui/guard.webp';
 import crystal from './art/ui/crystal.webp';
@@ -69,7 +69,7 @@ export function runeDetails(node: Rune | undefined, build: Build, floor: number,
     ${node.stat?`<p>+2 điểm ${ATTRIBUTES[node.stat]}.</p>`:''}
     ${node.kind==='passive'?`<p>${passives[node.index]}.</p>`:''}
     ${node.kind==='evolve'?'<p>Giữ nguyên ô kỹ năng hiện tại và tăng 42% sát thương của chiêu này.</p>':''}
-    ${skill?`<p>${skill.description}</p><p class="tower-rune-meta">${skill.mana} Mana · ${(skill.cooldown/HZ).toFixed(1)} giây hồi</p>`:''}
+    ${skill?`<p>${skill.description}</p><p class="tower-rune-meta">${technique(skill,build)}</p>`:''}
     ${node.kind==='keystone'?`<p>${KEYSTONE_TEXT[node.element][node.index]}.</p>`:''}
     <div class="tower-dialog-actions">
       ${skill?`<button type="button" class="secondary" data-preview-skill="${skill.id}">Xem hoạt ảnh</button>`:''}

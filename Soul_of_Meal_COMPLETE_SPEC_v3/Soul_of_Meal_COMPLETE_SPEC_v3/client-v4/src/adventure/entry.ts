@@ -17,7 +17,7 @@ import './feast.css';
 
 export function mountAdventure(host: HTMLElement, saves: SaveStore, onExit: () => void,
   music: { muted: () => boolean; toggle: () => void }, notice = '',
-  door: 'adventure' | 'training' | 'challenge' | Activity = 'adventure') {
+  door: 'adventure' | 'training' | 'challenge' | Activity = 'adventure', toTower?: () => void) {
   let dispose: (() => void) | undefined;
   let active = true;
   let loading = false;
@@ -70,7 +70,7 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, onExit: () =
         }
       } else {
         const { mountVillage } = await import('../village/entry.ts');
-        if (active) replace(() => mountVillage(host, saves, back, activity));
+        if (active) replace(() => mountVillage(host, saves, back, activity, toTower));
       }
     } catch {
       const status = host.querySelector('#world-emote');

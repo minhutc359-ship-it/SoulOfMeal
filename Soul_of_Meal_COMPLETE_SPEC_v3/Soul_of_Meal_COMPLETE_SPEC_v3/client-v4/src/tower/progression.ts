@@ -1,3 +1,5 @@
+import { bonuses } from '../village/supper.ts';
+import type { Keepsakes } from '../village/supper.ts';
 import { createSeededRng } from '../core/clock.ts';
 import { floorSeed } from './world.ts';
 import type { ChestKind, Landmark } from './world.ts';
@@ -143,7 +145,7 @@ export const RECIPES = [
 ] as const;
 export type Find = { kind: ChestKind | Landmark['type']; floor: number; item: string | null; traded: boolean;
   gold: number; ingredients: number; hp: number; mana: number; points: number; shield?: number };
-export type Build = { level: number; exp: number; points: number; gold: number; ingredients: number; primary: Element | null;
+export type Build = { supplies?: Keepsakes; level: number; exp: number; points: number; gold: number; ingredients: number; primary: Element | null;
   secondary: Element | null; attributes: Record<Attribute, number>; learned: string[]; skills: string[]; ultimate: string | null;
   inventory: string[]; gear: Partial<Record<Slot, string>>; meal: number | null; ascension: number; awakened: boolean; mastery: number; lastFind?: Find; pendingAttributes?: number[] };
 export function newBuild(): Build {
@@ -162,6 +164,7 @@ export function gainExperience(build: Build, amount: number, floor: number) {
   return build.level !== previous;
 }
 export function powerOf(build: Build) {
+  const extra = bonuses(build.supplies);
   const totals = {...build.attributes};
   const nodes = build.learned.map(id => RUNES[id]!).filter(Boolean);
   for (const node of nodes) if (node.stat) totals[node.stat] += 2;
@@ -174,13 +177,13 @@ export function powerOf(build: Build) {
   const late = 1 + .14 * build.ascension + (build.awakened ? .35 : 0) + .013 * Math.sqrt(build.mastery);
   const relicItem = build.gear.relic ? ITEMS[build.gear.relic] : undefined;
   const relic = relicItem?.relic, relicRank = relicItem?.value ?? 0;
-  return { hp: Math.round((100 + 7 * (build.level - 1) + totals.vitality * 8) * late * (relic === 6 ? .79-relicRank*.008 : 1)),
-    mana: 40 + totals.focus * 5 + passive[7]! * 6, attack: (12 + 2.35 * (build.level - 1) + totals.force * 2.3) * late * (relic === 6 ? 1.29+relicRank*.035 : 1),
-    defense: 5 + totals.guard * 3 + passive[2]! * 7, move: 1 + Math.min(.32, totals.agility * .022),
+  return { hp: extra.hp + Math.round((100 + 7 * (build.level - 1) + totals.vitality * 8) * late * (relic === 6 ? .79-relicRank*.008 : 1)),
+    mana: extra.energy + 40 + totals.focus * 5 + passive[7]! * 6, attack: extra.attack + (12 + 2.35 * (build.level - 1) + totals.force * 2.3) * late * (relic === 6 ? 1.29+relicRank*.035 : 1),
+    defense: extra.defense + 5 + totals.guard * 3 + passive[2]! * 7, move: 1 + Math.min(.32, totals.agility * .022),
     crit: Math.min(.6, .05 + totals.keen * .014 + passive[5]! * .025 + (key?.element === 'storm' && key.index === 2 ? .12 : 0)),
     critDamage: 1.5 + passive[0]! * .14, haste: Math.min(.45, totals.agility * .011 + passive[3]! * .07),
     regen: passive[4]! * .3 + (key?.element==='wood'&&key.index===2 ? .9 : 0), lifesteal: passive[6]! * .06 + (key?.element === 'shadow' && key.index === 1 ? .12 : 0),
-    elementPower: 1 + passive[1]! * .12, relic, relicRank, key };
+    elementPower: 1 + ((build.supplies?.rank??1)-1)*.03 + passive[1]! * .12, relic, relicRank, key };
 }
 export function runeIssue(build: Build, node: Rune, floor: number) {
   if (node.element !== build.primary && node.element !== build.secondary) return 'Chưa mở hệ';
@@ -214,4 +217,26 @@ export function loot(seed: number, floor: number, salt: number, special = false)
   const slots = Object.keys(SLOTS) as Slot[];
   if (special) return `relic.special.${Math.floor(random() * 8)}.${Math.min(6, Math.floor(floor / 20))}`;
   return `${slots[Math.floor(random() * slots.length)]}.${Math.min(12, Math.floor(floor / 7 + random() * 3))}`;
+}
+
+export function castTicks(skill:Skill, build:Build, stats=powerOf(build)){
+  return Math.max(skill.duration,Math.round(skill.cooldown*(1-stats.haste)*(build.meal===2?.90:1)));
+}
+export function castValue(skill:Skill,build:Build,stats=powerOf(build)){
+  if(skill.shape==='heal'||skill.shape==='shield')return Math.round(stats.hp*skill.power);
+  const evolved=build.learned.some(id=>RUNES[id]?.kind==='evolve' && RUNES[id]?.skill===skill.id);
+  const meal=build.meal===null?undefined:RECIPES[build.meal];
+  return stats.attack*skill.power*(skill.element==='neutral'?1:stats.elementPower)*
+    (meal?.element===skill.element||meal?.element==='all'?1.17:1)*(evolved?1.42:1);
+}
+export function technique(skill:Skill, build:Build){
+  const stats=powerOf(build);
+  const value=Math.round(castValue(skill,build,stats));
+  const main=skill.shape==='heal'?'Hồi tối đa '+value+' HP':skill.shape==='shield'?'Khiên '+value+' HP trong 3,5 giây':
+    value+' sát thương cơ bản trước hiệu ứng';
+  const fusion=build.secondary && REACTIONS.find(rule=>rule.pair.some(id=>id===build.primary)&&rule.pair.some(id=>id===build.secondary));
+  const advice={line:'Căn cùng độ cao với địch.',area:'Áp sát nhóm quái.',bolt:'Bắn theo hướng đang nhìn.',dash:'Lướt xuyên qua địch.',
+    heal:'Dùng khi đã mất HP.',shield:'Dùng trước lúc quái đánh trúng.',chain:'Đánh khi quái đứng sát nhau.',field:'Dụ địch vào vùng phép.'};
+  return main+' · '+skill.mana+' Mana · Hồi '+(castTicks(skill,build,stats)/60).toFixed(1)+' giây. '+advice[skill.shape]+
+    (fusion&&skill.shape!=='heal'&&skill.shape!=='shield'?' Đánh cùng mục tiêu bằng hai hệ trong 3 giây để kích hoạt '+fusion.name+'.':'');
 }

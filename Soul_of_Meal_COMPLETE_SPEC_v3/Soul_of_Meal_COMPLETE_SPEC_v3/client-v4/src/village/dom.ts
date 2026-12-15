@@ -2,7 +2,9 @@ import type { VillageService } from './service.ts';
 
 export type Snapshot = ReturnType<VillageService['snapshot']>;
 export type Run = (task: () => Promise<{ ok: boolean; message: string }>, effect?: 'plant' | 'water' | 'harvest') => Promise<boolean>;
-export type Panel = { host: HTMLElement; service: VillageService; snapshot: Snapshot; run: Run; signal: AbortSignal };
+export type Place='garden'|'kitchen'|'fishing'|'restaurant'|'bag'|'tower';
+export type Panel = { go: (place:Place, focus?:string)=>void; focus:string; remember:(focus:string)=>void;
+  chime:(sound:'water'|'cut'|'tap'|'catch'|'plant')=>void; host: HTMLElement; service: VillageService; snapshot: Snapshot; run: Run; signal: AbortSignal };
 
 export function node<K extends keyof HTMLElementTagNameMap>(parent: HTMLElement, tag: K, text = '', className = '') {
   const rendered = document.createElement(tag);

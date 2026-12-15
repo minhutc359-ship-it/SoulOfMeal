@@ -37,8 +37,12 @@ export const RECIPES = {
   mushroom_soup: { name: 'Canh nấm hành', icon: '🥣', ingredients: { shiitake: 1, scallion: 1 }, sale: 16, bonus: 'defense' },
   lotus_porridge: { name: 'Cháo hạt sen', icon: '🥣', ingredients: { lotus: 1, red_rice: 1 }, sale: 19, bonus: 'hp' },
   river_grill: { name: 'Cá rô nướng gừng', icon: '🍢', ingredients: { rock_perch: 1, ginger: 1 }, sale: 23, bonus: 'attack' },
-} satisfies Record<string, Recipe> as Record<RecipeId, Recipe>;
-export type RecipeId = 'herb_broth' | 'ginger_rice' | 'mushroom_soup' | 'lotus_porridge' | 'river_grill';
+  carp_soup: { name: 'Canh chép hành', icon: '🍲', ingredients: { river_carp: 1, scallion: 1 }, sale: 18, bonus:'hp' },
+  loach_rice: { name: 'Cơm chạch', icon: '🍚', ingredients: { river_loach: 1, red_rice: 1 }, sale: 21, bonus:'defense' },
+  prawn_grill: { name: 'Tôm rang gừng', icon: '🦐', ingredients: { river_prawn: 1, ginger: 1 }, sale: 27, bonus:'attack' },
+  moon_broth: { name: 'Canh nguyệt sen', icon: '🍲', ingredients: { moon_koi: 1, lotus: 1 }, sale: 32, bonus:'energy' },
+} satisfies Record<RecipeId, Recipe> as Record<RecipeId, Recipe>;
+export type RecipeId = 'herb_broth' | 'ginger_rice' | 'mushroom_soup' | 'lotus_porridge' | 'river_grill' | 'carp_soup' | 'loach_rice' | 'prawn_grill' | 'moon_broth';
 
 export const EQUIPMENT = {
   spice_blade: { name: 'Dao gia vị', slot: 'weapon', cost: 35, essence: 2, effect: 'attack', power: 6 },

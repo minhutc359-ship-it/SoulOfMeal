@@ -60,6 +60,7 @@ const board = [
   ['garden','Vườn làng','Gieo hạt và thu hoạch rau củ.', 'garden'],
   ['fishing','Bến cá','Thả câu ở sông Lam và suối Diệp.', 'dock'],
   ['kitchen','Bếp làng','Nấu món ăn từ nguyên liệu trong túi.', 'kitchen'],
+  ['bag','Túi đồ','Rèn đồ, chọn Vị Linh và gói cơm lên Tháp.', 'shop'],
   ['restaurant','Quán Vạn Vị','Dọn món cho khách để kiếm vàng.', 'shop'],
 ] as const;
 for (const [door, label, intro, scene] of board) {
@@ -76,7 +77,27 @@ for (const [door, label, intro, scene] of board) {
   });
   element('activity-doors').append(button);
 }
-more.addEventListener('click', () => activities.showModal());
+const nextQuest=document.createElement('button');
+nextQuest.className='lilia-route';
+nextQuest.innerHTML='<b></b><span></span>';
+element('activity-doors').prepend(nextQuest);
+more.addEventListener('click', async () => {
+  activities.showModal();
+  const snapshot=store?.inspect();
+  let next:Door='garden';
+  let title='Chiếc bát mất tên',objective='Trồng hành lá và nấm hương để nấu canh cho Lilia.';
+  if(snapshot && 'save' in snapshot) {
+    try {
+      const {guidance}=await import('./village/supper.ts');
+      const [name,hint,route]=guidance(snapshot.save);
+      title=name;next=route;
+      objective=route==='garden'?'Trồng hành lá và nấm hương để nấu canh.':route==='tower'?'Lên Tháp với bữa cơm làng.':route==='bag'?'Xem hành trang và món đã nấu.':hint;
+    } catch {objective='Mở Vườn làng để bắt đầu.';}
+  }
+  nextQuest.firstElementChild!.textContent=title;
+  nextQuest.lastElementChild!.textContent=objective;
+  nextQuest.onclick=()=>{activities.close();launch(next);};
+});
 
 function message(text = '') {
   feedback.textContent = text;
@@ -158,12 +179,12 @@ async function openSave(next: Door, resetProfile = false) {
       const { mountTower } = await import('./tower/entry.ts');
       game.hidden = true;
       tower.hidden = false;
-      disposeScene = mountTower(tower, store, returnToTitle, audio.music);
+      disposeScene = mountTower(tower, store, returnToTitle, audio.music, () => { returnToTitle(); launch('bag'); });
     } else {
       const { mountAdventure } = await import('./adventure/entry.ts');
       game.hidden = true;
       adventure.hidden = false;
-      disposeScene = mountAdventure(adventure, store, returnToTitle, audio.music, notice, next);
+      disposeScene = mountAdventure(adventure, store, returnToTitle, audio.music, notice, next, () => { returnToTitle(); launch('tower'); });
     }
   } catch {
     returnToTitle();

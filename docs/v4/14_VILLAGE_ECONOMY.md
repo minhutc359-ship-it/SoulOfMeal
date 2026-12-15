@@ -2,15 +2,15 @@
 
 ## Playable routes
 
-Open the V4 profile and choose **Sinh hoạt làng**. Clear Chapter I to unlock the Suối Diệp fishing spot and the restaurant. The first recipe, Canh thảo mộc, is earned during that chapter.
+Choose **Hoạt động** from the V4 home screen. See [V4.3 village and tower](21_VILLAGE_AND_TOWER.md) for parcels, gear and Lilia’s story. Clear Chapter I to unlock the Suối Diệp fishing spot and the restaurant. The first recipe, Canh thảo mộc, is earned during that chapter.
 
 | Activity | Implemented loop |
 |---|---|
 | Garden | Six plots, five seed types, optional spirit assignment, watering and once-only harvesting |
-| Kitchen | Five recipes, ingredient reservations, preparation timing, heat and seasoning. Three quality tiers and timing assistance |
-| Fishing | Two spots, five fish, optional bait, casting, bite timing and line tension. First spot has a free cast |
+| Kitchen | Nine recipes, ingredient reservations, preparation timing, heat and seasoning. Three quality tiers and timing assistance |
+| Fishing | Two spots, five fish, optional bait, casting, bite timing and line tension. First spot has a free cast. Sell fish directly or use them in recipes |
 | Restaurant | Choose up to three dishes. Stocked meals fill three seeded guest orders. Different prep and serving roles alter timers and tips |
-| Bag and growth | Shared inventory and overflow inbox, accumulated XP, skills up to rank 5, craft/equip across three slots and one prepared meal for the lead spirit's next forest encounter |
+| Bag and growth | Shared inventory and overflow inbox, accumulated XP, skills up to rank 5, craft/equip across three slots and separate meals for the next forest encounter and one Tower adventure |
 
 ## Save behavior
 

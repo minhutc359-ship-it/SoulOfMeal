@@ -1,75 +1,151 @@
 import { SPIRITS, isSpirit } from '../adventure/content.ts';
-import { LEVEL_CAP, STACK_LIMIT, xpForLevel } from '../core/inventory.ts';
-import { EQUIPMENT, MAX_RANK, QUALITY, RECIPES, itemIcon, itemName, mealId, rankCost } from './content.ts';
-import type { GearId, RecipeId } from './content.ts';
-import { button, node, selector } from './dom.ts';
+import { storyActors, portraits } from '../adventure/art.ts';
+import { LEVEL_CAP, xpForLevel } from '../core/inventory.ts';
+import { EQUIPMENT, MAX_RANK, QUALITY, RECIPES, itemName, rankCost, FISH, CROPS } from './content.ts';
+import type { GearId, Fish } from './content.ts';
+import { button,node } from './dom.ts';
 import type { Panel } from './dom.ts';
+import { validParcel, VILLAGE_VALUES, SUPPER_VALUES, HEIRLOOM_VALUES, STAT_NAMES, findMeal } from './supper.ts';
+import { stamp } from './art.ts';
 
-export function bagView({ host, service, snapshot, run }: Panel) {
-  const { save, village } = snapshot;
-  const { level, experience, gold, essence } = save.profile;
-  const progression = node(host, 'div', '', 'village-summary');
-  node(progression, 'strong', `Cấp ${level} · ${experience} XP`);
-  node(progression, 'span', level >= LEVEL_CAP ? 'Đã đạt giới hạn cấp V4'
-    : `Còn ${Math.max(0, xpForLevel(level + 1) - experience)} XP tới cấp ${level + 1}`);
-  node(progression, 'span', `${gold} vàng · ${essence} tinh hoa`);
-  const inventory = node(host, 'div', '', 'village-cards');
-  for (const [id, count] of Object.entries(save.inventory.stacks)) {
-    const item = node(inventory, 'article', '', 'village-card item-card');
-    node(item, 'strong', `${itemIcon(id)} ${itemName(id)}`);
-    node(item, 'span', `×${count}`);
+const effects={burn:'Gây bỏng',wet:'Làm ướt',root:'Trói chân',shield:'Tạo khiên',curse:'Nguyền rủa'};
+export function bagView(panel:Panel) {
+  const {host,service,snapshot:{save,village},run,go}=panel;
+  const {level,gold,essence,experience}=save.profile;
+  const owned=save.collection.filter(isSpirit);
+  const entries=Object.entries(save.inventory.stacks).sort(([a],[b])=>Number(!!findMeal(b))-Number(!!findMeal(a)));
+  const [oldTab,oldSpirit,oldItem]=panel.focus.split('/');
+  let actor=owned.find(id=>id===oldSpirit)??owned[0]!;
+  let tab=oldTab || 'pack', selected=oldItem??'';
+  const shell=node(host,'div','','satchel');
+  const stage=node(shell,'section','','v-identity');
+  const face=node(stage,'img','','v-figure');
+  const identity=node(stage,'b');
+  const roster=node(stage,'div','','v-portraits');
+  const pouch=node(shell,'div','','satchel-body');
+  const summary=node(pouch,'div','','v-progress');
+  node(summary,'strong','Cấp '+level);
+  const xp=node(summary,'progress');xp.setAttribute('aria-label','Kinh nghiệm');
+  xp.max=level===LEVEL_CAP?1:xpForLevel(level+1)-xpForLevel(level);
+  xp.value=level===LEVEL_CAP?1:experience-xpForLevel(level);
+  node(summary,'small',level===LEVEL_CAP?'Tối đa':xp.value+' / '+xp.max+' XP');
+  const tabs=node(pouch,'div','','v-tabs'), grid=node(pouch,'div','','pack-grid');
+  const inspect=node(shell,'div','','inspect');
+  const parcel=save.quest.parcel;
+  const pack=validParcel(parcel)?parcel:null;
+  for(const id of owned){
+    const portrait=button(roster,'',()=>{actor=id;draw();});
+    portrait.dataset.actor=id;
+    const hero=node(portrait,'img');hero.src=portraits[id];hero.alt=SPIRITS[id].name;
   }
-  if (!inventory.children.length) node(inventory, 'p', 'Túi đang trống. Hãy thu hoạch hoặc đi câu.');
-  const overflow = Object.entries(save.inventory.inbox ?? {});
-  if (overflow.length) {
-    node(host, 'h3', 'Hòm dự trữ');
-    node(host, 'p', overflow.map(([id, count]) => `${itemName(id)} ×${count}`).join(' · '));
-    button(host, 'Nhận vật phẩm còn chỗ', () => void run(() => service.recoverOverflow()));
-    node(host, 'small', `Mỗi chồng mới chứa tối đa ${STACK_LIMIT} vật phẩm.`);
+  for(const [id,name] of Object.entries({pack:'Vật phẩm',equip:'Rèn đồ',skills:'Kỹ năng'})){
+    const control=button(tabs,name,()=>{tab=id;selected='';draw();});
+    control.dataset.stash=id;
   }
-
-  node(host, 'h3', 'Món dùng trước trận');
-  if (village.buff) {
-    node(host, 'p', `Đã chuẩn bị ${RECIPES[village.buff.recipe].name} · ${QUALITY[village.buff.quality]} cho Vị Linh dẫn đầu trận Phiêu lưu tiếp theo.`);
-  } else {
-    const prepared = node(host, 'div', '', 'village-tools');
-    for (const recipe of Object.keys(RECIPES) as RecipeId[]) {
-      for (const quality of [0, 1, 2] as const) {
-        if (!save.inventory.stacks[mealId(recipe, quality)]) continue;
-        button(prepared, `Dùng ${itemName(mealId(recipe, quality))}`, () => void run(() => service.prepareMeal(recipe, quality)), false, true);
+  function add(id:string,name:string,badge:string,disabled=false){
+    const slot=button(grid,'',()=>{selected=id;draw();},disabled);
+    stamp(slot,id);
+    slot.setAttribute('aria-pressed',String(selected===id));
+    slot.setAttribute('aria-label',name);
+    node(slot,'small',badge);
+    node(slot,'b',name);
+    return slot;
+  }
+  function draw(){
+    const hero=SPIRITS[actor];
+    face.src=actor in storyActors?storyActors[actor as keyof typeof storyActors]:portraits[actor];
+    face.alt=hero.name;identity.textContent=hero.name;
+    for(const c of roster.querySelectorAll('button'))c.setAttribute('aria-pressed',String(c.dataset.actor===actor));
+    for(const c of tabs.querySelectorAll('button'))c.setAttribute('aria-pressed',String(c.dataset.stash===tab));
+    grid.replaceChildren();inspect.replaceChildren();
+    const line=(text:string)=>node(inspect,'p',text);
+    const title=(id:string,name:string)=>{
+      const label=node(inspect,'h3',name);
+      stamp(label,id);
+    };
+    const empty=()=>{for(let i=grid.children.length;i<8;i++)node(grid,'span','','empty-slot');};
+    if(tab==='pack'){
+      if(!entries.some(([id])=>id===selected))selected=entries[0]?.[0]??'';
+      entries.forEach(([id,qty])=>add(id,itemName(id),'×'+qty));
+      empty();
+      if(selected) {
+        title(selected,itemName(selected));
+        const meal=findMeal(selected);
+        if(meal){
+          const spec=RECIPES[meal.recipe];
+          const key=spec.bonus;
+          line('Tháp · +'+SUPPER_VALUES[key]*(1+meal.quality)+' '+STAT_NAMES[key]+' trong một lượt Hành trình.');
+          button(inspect,pack?'Đã có hộp cơm':'Gói lên Tháp',()=>void run(()=>service.packTower(meal.recipe,meal.quality),'harvest'),!!pack);
+          const label=key==='energy'?'Năng lượng':STAT_NAMES[key];
+          button(inspect,village.buff?'Đã chuẩn bị cho Rừng':'Để dành cho Rừng · +'+VILLAGE_VALUES[key]*(meal.quality+1)+' '+label,
+            ()=>void run(()=>service.prepareMeal(meal.recipe,meal.quality)),!!village.buff,true);
+          if(save.quest.forestMemory==='completed')button(inspect,'Dọn ở quán · từ '+(spec.sale+meal.quality*3)+' vàng',()=>go('restaurant'),false,true);
+        }else{
+          const fish=Object.hasOwn(FISH,selected)?selected as Fish:undefined;
+          const source=fish?(fish==='moon_koi'||fish==='river_prawn'?'Suối Diệp':fish==='rock_perch'?'Cả hai bến':'Sông Lam'):
+            Object.hasOwn(CROPS,selected)?'Vườn làng':'Rừng Nguyên Liệu';
+          line('Nguồn · '+source+(selected==='scallion'?' · Có thể làm mồi câu.':''));
+          for(const [id,r] of Object.entries(RECIPES))if(r.ingredients[selected])
+            button(inspect,'Nấu '+r.name,()=>go('kitchen',id));
+          if(fish)button(inspect,'Bán 1 · '+(FISH[fish].rarity==='rare'?12:5)+' vàng',()=>void run(()=>service.sellFish(fish),'harvest'),false,true);
+        }
+      }else if(!pack){
+        title('bag','Túi đang trống');
+        line('Trồng nấm hương và hành lá để nấu canh tăng phòng thủ. Hoặc rèn một món cho '+hero.name+'.');
+        button(inspect,'Ra vườn',()=>go('garden','shiitake'));
+        button(inspect,'Chọn trang bị',()=>{tab='equip';selected='';draw();},false,true);
       }
+      if(pack){
+        node(inspect,'strong','Đã gói · '+RECIPES[pack.recipe].name+' · '+QUALITY[pack.quality]);
+        button(inspect,'Mang cơm đến Tháp',()=>go('tower'));
+        button(inspect,'Trả món vào túi',()=>void run(()=>service.unpackTower()),false,true);
+      }
+      if(village.buff)line('Đã dành cho Rừng · '+RECIPES[village.buff.recipe].name);
+      const overflow=Object.entries(save.inventory.inbox??{});
+      if(overflow.length){
+        line('Hòm dự trữ · '+overflow.map(([id,count])=>itemName(id)+' ×'+count).join(', '));
+        button(inspect,'Nhận vật phẩm còn chỗ',()=>void run(()=>service.recoverOverflow()));
+      }
+    } else if(tab==='equip'){
+      if(!Object.hasOwn(EQUIPMENT,selected))selected='spice_blade';
+      const id=selected as GearId;
+      for(const [gear,spec] of Object.entries(EQUIPMENT)){
+        const item=village.gear.find(g=>g.id===gear);
+        add(gear,spec.name,!item?'Rèn':item.owner===actor?'Đang mặc':item.owner?'Đã gắn':'Kho');
+      }
+      const spec=EQUIPMENT[id];
+      const item=village.gear.find(g=>g.id===id);
+      const owner=item?.owner&&isSpirit(item.owner)?SPIRITS[item.owner].name:null;
+      title(id,spec.name);
+      line('Rừng · +'+spec.power+' '+STAT_NAMES[spec.effect]);
+      line('Hành trình Tháp mới · +'+HEIRLOOM_VALUES[id]+' '+STAT_NAMES[spec.effect]+'. Chọn cùng Vị Linh khi xuất phát.');
+      if(item){
+        if(owner)line('Đang dùng · '+owner);
+        const remove=item.owner===actor;
+        button(inspect,remove?'Tháo ra':(owner?'Chuyển cho ':'Trang bị cho ')+hero.name,()=>void run(()=>service.equipGear(id,remove?null:actor),'harvest'));
+      }else{
+        const can=gold>=spec.cost&&essence>=spec.essence;
+        button(inspect,'Rèn · '+spec.cost+' vàng + '+spec.essence+' tinh hoa',()=>void run(()=>service.craftGear(id),'harvest'),!can);
+        if(!can)line('Bán cá lấy vàng. Hạ boss Tháp lần đầu để nhận tinh hoa.');
+      }
+      button(inspect,'Đến Tháp',()=>go('tower'),false,true);
+    } else {
+      const skills=[hero.skill1,hero.skill2,hero.ultimate];
+      if(!['0','1','2'].includes(selected))selected='0';
+      for(const [i,ability] of skills.entries()){
+        const choice=add(String(i),ability.label,i===2?'Tuyệt kỹ':'Chiêu '+(i+1));
+        choice.querySelector('i')!.remove();
+        stamp(choice,['weapon','amulet','relic'][i]!);
+      }
+      const skill=skills[Number(selected)]!;
+      const rank=village.ranks[actor]??1;
+      const cost=rankCost(rank);
+      title('essence',skill.label);
+      line('Rừng · '+Math.round(skill.power/100)+'% công mỗi nhịp'+(skill.status?' · '+effects[skill.status]:'')+(skill.heal?' · Hồi '+skill.heal+' HP':''));
+      line('Bậc '+rank+'/'+MAX_RANK+' · Tăng 7,5% sát thương kỹ năng Rừng và 3% sức mạnh nguyên tố Tháp mới mỗi bậc thêm. Học chiêu Tháp ở bảng Linh Ấn.');
+      button(inspect,rank===MAX_RANK?'Đã tối đa':'Nâng bậc · '+cost.gold+' vàng + '+cost.essence+' tinh hoa',()=>void run(()=>service.rankUp(actor),'harvest'),rank>=MAX_RANK||gold<cost.gold||essence<cost.essence);
     }
-    if (!prepared.children.length) node(prepared, 'p', 'Chưa có món đã nấu trong túi.');
+    panel.remember([tab,actor,selected].join('/'));
   }
-
-  const owned = save.collection.filter(isSpirit);
-  node(host, 'h3', 'Chế tạo và trang bị');
-  const equipment = node(host, 'div', '', 'village-cards');
-  const slots = { weapon: 'Vũ khí', accessory: 'Phụ kiện', charm: 'Bùa' };
-  const effects = { attack: 'tấn công', defense: 'phòng thủ', hp: 'HP' };
-  for (const [id, spec] of Object.entries(EQUIPMENT)) {
-    const card = node(equipment, 'article', '', 'village-card');
-    node(card, 'h4', spec.name);
-    node(card, 'p', `${slots[spec.slot]} · +${spec.power} ${effects[spec.effect]}`);
-    const item = village.gear.find(value => value.id === id);
-    if (!item) button(card, `Chế tạo · ${spec.cost} vàng + ${spec.essence} tinh hoa`,
-      () => void run(() => service.craftGear(id as GearId)), gold < spec.cost || essence < spec.essence);
-    else {
-      const assignment = selector(card, 'Trang bị cho', [['', 'Trong kho'], ...owned.map<[string, string]>(spirit => [spirit, SPIRITS[spirit].name])]);
-      assignment.value = item.owner ?? '';
-      button(card, `Lưu người dùng ${spec.name}`, () => void run(() => service.equipGear(id as GearId, assignment.value || null)));
-    }
-  }
-
-  node(host, 'h3', 'Kỹ năng Phiêu lưu');
-  const ranks = node(host, 'div', '', 'village-cards');
-  for (const character of owned) {
-    const rank = village.ranks[character] ?? 1;
-    const cost = rankCost(rank);
-    const card = node(ranks, 'article', '', 'village-card');
-    node(card, 'h4', SPIRITS[character].name);
-    node(card, 'p', `Bậc kỹ năng ${rank}/${MAX_RANK}`);
-    button(card, rank === MAX_RANK ? 'Đã đạt bậc tối đa' : `Nâng bậc · ${cost.gold} vàng + ${cost.essence} tinh hoa`,
-      () => void run(() => service.rankUp(character)), rank === MAX_RANK || gold < cost.gold || essence < cost.essence, true);
-  }
+  draw();
 }

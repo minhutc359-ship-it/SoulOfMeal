@@ -1,7 +1,7 @@
 import { createSeededRng } from '../core/clock.ts';
-import { BASIC, BASIC_CHAIN, ITEMS, REACTIONS, RECIPES, RUNES, SKILLS, gainExperience, loot, powerOf } from './progression.ts';
+import { castValue,castTicks,BASIC, BASIC_CHAIN, ITEMS, REACTIONS, SKILLS, gainExperience, loot, powerOf } from './progression.ts';
 import type { Build, Element, Find, Skill } from './progression.ts';
-import { HEIGHT, PHYSICS, RECOVERY_Y, WIDTH, floorSeed, hazardPhase, move, scaling } from './world.ts';
+import { ECHO_GIFTS, echoGift, HEIGHT, PHYSICS, RECOVERY_Y, WIDTH, floorSeed, hazardPhase, move, scaling } from './world.ts';
 import type { Affix, Body, Encounter, Floor, Landmark, Point, Surface } from './world.ts';
 
 const FALL_TICKS = 25;
@@ -132,11 +132,17 @@ export class TowerBattle {
     const done = group.filter(unit => unit.hp <= 0).length;
     return { complete:done === group.length, done,total:group.length };
   }
-  refreshPower() {
+  refreshPower(equipping = false) {
     const prev = this.power;
     this.power = powerOf(this.build);
-    if (this.hero.hp > 0) this.hero.hp = bounded(this.hero.hp + Math.max(0, this.power.hp - prev.hp), this.power.hp, 1);
-    this.hero.mana = bounded(this.hero.mana + Math.max(0, this.power.mana-prev.mana), this.power.mana);
+    // Preserve resource fractions on gear changes, even at 1 HP. Level gains still add capacity.
+    if (equipping) {
+      this.hero.hp = bounded(this.hero.hp * (this.power.hp / prev.hp), this.power.hp);
+      this.hero.mana = bounded(this.hero.mana * (this.power.mana / prev.mana), this.power.mana);
+      return;
+    }
+    if (this.hero.hp > 0) this.hero.hp = bounded(this.hero.hp + this.power.hp - prev.hp, this.power.hp, 1);
+    this.hero.mana = bounded(this.hero.mana + this.power.mana-prev.mana, this.power.mana);
   }
   drain() { return this.events.splice(0); }
   emit(type: Event['type'], p: Point, cue: Omit<Partial<Event>,'type'|'x'|'y'> = {}) {
@@ -185,6 +191,23 @@ export class TowerBattle {
     }
     if (object.type==='herbs') this.build.ingredients+=3;
     if (object.type==='memory') this.build.points++;
+    let blessing:ReturnType<typeof echoGift>|undefined;
+    if (object.type==='echo') {
+      this.build.ingredients++;
+      if(this.state.opened.includes('echo0') && this.state.opened.includes('echo1')) {
+        item=loot(this.map.seed,this.map.floor,31,this.map.floor%7===0);
+        traded=!this.give(item);
+      } else {
+        blessing=echoGift(this.map,object.id);
+        const rate=ECHO_GIFTS[blessing].fraction;
+        if(blessing==='mana')this.hero.mana=bounded(mana+Math.ceil(rate*this.power.mana),this.power.mana);
+        if(blessing==='health')this.hero.hp=bounded(hp+Math.ceil(rate*this.power.hp),this.power.hp);
+        if(blessing==='guard'){
+          this.hero.shield=Math.max(shield,Math.ceil(rate*this.power.hp));
+          this.hero.shieldUntil=Math.max(this.hero.shieldUntil,this.tick+480);
+        }
+      }
+    }
     if (object.type==='pouch') this.build.gold += 12 + Math.floor(Math.sqrt(this.map.floor)*3);
     if (object.type==='potion') this.hero.hp = bounded(hp+Math.ceil(this.power.hp*.24),this.power.hp);
     if (object.type==='ward') {
@@ -194,7 +217,8 @@ export class TowerBattle {
     const receipt: Find = {kind:object.chest ?? object.type,floor:this.map.floor,item,traded,gold:this.build.gold-gold,
       ingredients:this.build.ingredients-ingredients,hp:Math.ceil(this.hero.hp-hp),mana:Math.ceil(this.hero.mana-mana),points:this.build.points-points,shield:this.hero.shield-shield};
     if (object.type!=='merchant' && object.type!=='key') this.build.lastFind=receipt;
-    this.emit('reward',object,{fx:object.type==='chest'?'pickups/chest-open':object.type==='key'?'pickups/key-glint':
+    this.emit('reward',object,{fx:blessing==='guard'?'holy/divine-shield':blessing==='health'?'holy/heal':
+      blessing==='mana'?'arcane/rune-circle':object.type==='chest'?'pickups/chest-open':object.type==='key'?'pickups/key-glint':
       ['rest','well','shrine','potion'].includes(object.type)?'holy/heal':object.type==='ward'?'holy/divine-shield':object.type==='memory'?'arcane/rune-circle':'pickups/collect-burst'});
     return receipt;
   }
@@ -371,7 +395,7 @@ export class TowerBattle {
       h.chainUntil=0;
     }
     h.mana -= skill.mana;
-    h.cooldowns[skill.id] = this.tick + Math.max(skill.duration,Math.round(skill.cooldown*(1-this.power.haste)*(this.build.meal===2?.90:1)));
+    h.cooldowns[skill.id] = this.tick + castTicks(skill,this.build,this.power);
     const target = this.activeEnemies.filter(unit => unit.hp > 0 && Math.abs(unit.y-h.y) < 66 &&
       distance(h,unit) <= skill.reach && (unit.x-h.x)*h.facing >= -7).sort((a,b) => distance(h,a)-distance(h,b))[0];
     h.cast = { skill:skill.id,from:this.tick,hit:this.tick+skill.windup,end:this.tick+skill.duration,
@@ -385,17 +409,14 @@ export class TowerBattle {
       ? {x:action.target,y:hero.y} : hero;
     this.emit('effect',point,{ fx:skill.fx, element:skill.element, direction:action.direction, skill:skill.id, size:skill.reach,
       source:this.heroSprite,chain:action.chain, seconds:skill.shape === 'field' ? .95 : .5 });
-    if (skill.shape === 'heal') { hero.hp = bounded(hero.hp + Math.round(this.power.hp * skill.power), this.power.hp); return; }
+    const power=castValue(skill,this.build,this.power);
+    if (skill.shape === 'heal') { hero.hp=bounded(hero.hp+power,this.power.hp);return; }
     if (skill.shape === 'shield') {
-      hero.shield = Math.max(hero.shield,Math.round(this.power.hp*skill.power));
+      hero.shield = Math.max(hero.shield,power);
       hero.shieldUntil = this.tick + 210;
-      if (skill.id === 'overcharge') hero.cooldowns.basic = this.tick;
+      if (skill.id==='overcharge')hero.cooldowns.basic=this.tick;
       return;
     }
-    const evolved = this.build.learned.some(id => RUNES[id]?.kind === 'evolve' && RUNES[id]?.skill === skill.id);
-    const meal = this.build.meal === null ? undefined : RECIPES[this.build.meal];
-    const power = this.power.attack * skill.power * (skill.element === 'neutral' ? 1 : this.power.elementPower) *
-      (meal?.element === skill.element || meal?.element === 'all' ? 1.17 : 1) * (evolved ? 1.42 : 1);
     if (skill.shape === 'bolt') {
       this.addShot({ x:hero.x, id:this.state.nextId++,vx:action.direction*5.6,y:hero.y-23,life:Math.ceil(skill.reach/5.6),
         damage:power,skill:skill.id,hostile:false,element:skill.element,source:this.heroSprite });

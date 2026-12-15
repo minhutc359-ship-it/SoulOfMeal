@@ -1,3 +1,5 @@
+import lilia from './art/lilia.webp';
+import { stamp } from './art.ts';
 import { SPIRITS, isSpirit } from '../adventure/content.ts';
 import { stage } from '../adventure/progress.ts';
 import { GUESTS, RECIPES, mealId } from './content.ts';
@@ -9,6 +11,9 @@ import type { Panel } from './dom.ts';
 
 export function restaurantView({ host, service, snapshot, run }: Panel) {
   const { save, village, time } = snapshot;
+  const clerk=node(host,'img','','hostess');clerk.src=lilia;clerk.alt='Lilia';
+  host=node(host,'section','','shop-menu');
+  node(host,'h3','Lilia · Quán Vạn Vị');
   if (stage(save) !== 'completed') {
     node(host, 'p', 'Hoàn thành Chương I với Lilia và Diệp Nhi để mở Quán Vạn Vị.', 'village-note');
     return;
@@ -21,6 +26,7 @@ export function restaurantView({ host, service, snapshot, run }: Panel) {
       expired: 'Khách đã rời bàn', cancelled: 'Đã hủy' };
     current.orders.forEach((order, index) => {
       const table = node(tables, 'article', '', 'village-card');
+      stamp(table,order.recipe);
       node(table, 'h3', `Bàn ${index + 1} · ${GUESTS[order.guest].name}`);
       node(table, 'p', RECIPES[order.recipe].name);
       const label = node(table, 'strong', statusText[order.status]);
@@ -43,6 +49,7 @@ export function restaurantView({ host, service, snapshot, run }: Panel) {
     if (!canCook(save, id)) continue;
     const inBag = ([0, 1, 2] as const).reduce<number>((sum, level) => sum + (save.inventory.stacks[mealId(id, level)] ?? 0), 0);
     const check = checkbox(choices, `${RECIPES[id].name} · ${inBag} phần`);
+    stamp(check.parentElement!,id);
     check.checked = current?.menu.includes(id) ?? false;
     chosen.set(id, check);
   }

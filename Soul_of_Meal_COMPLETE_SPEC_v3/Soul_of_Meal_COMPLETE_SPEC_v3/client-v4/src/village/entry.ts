@@ -1,7 +1,17 @@
-import kitchen from '../../../client/assets/original/scenes/village_kitchen.webp';
-import garden from '../../../client/assets/original/scenes/orchard.webp';
-import harbor from '../../../client/assets/original/scenes/harbor.webp';
-import village from '../../../client/assets/original/scenes/village.webp';
+import lilia from './art/lilia.webp';
+import { stamp } from './art.ts';
+import { guidance, validParcel } from './supper.ts';
+import { CROPS } from './content.ts';
+import type { Panel, Place } from './dom.ts';
+import water from '../../../client/assets/audio/sfx_element_water_impact.ogg';
+import plant from '../../../client/assets/audio/sfx_footstep_leaves_a.ogg';
+import cut from '../../../client/assets/audio/sfx_hit.ogg';
+import tap from '../../../client/assets/audio/sfx_ui_confirm.ogg';
+import reward from '../../../client/assets/audio/sfx_skill_ready.ogg';
+import kitchen from './art/kitchen.webp';
+import garden from './art/garden.webp';
+import harbor from './art/river.webp';
+import village from '../../../client/assets/original/scenes/village_merchant.webp';
 import type { Save, SaveStore } from '../core/save.ts';
 import { animateOverlay, fxOverlay } from '../fx/scene.js';
 import { getSave } from '../adventure/progress.ts';
@@ -26,36 +36,82 @@ const tabs = {
 export type VillageTab = keyof typeof tabs;
 
 export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save: Save) => void,
-  initialTab: VillageTab = 'garden') {
+  initialTab: VillageTab = 'garden', toTower?: () => void) {
   const service = new VillageService(saves);
   const controller = new AbortController();
   let view: AbortController | undefined;
   let selected: VillageTab = initialTab;
   let working = false;
-  const farmPreference = { crop: 'scallion' as Crop };
+  const farmPreference = { crop: 'scallion' as Crop, spot:-1,from:-1 };
+  const sounds={water,plant,cut,tap,catch:reward};
+  const channels=Object.fromEntries(Object.entries(sounds).map(([key,url])=>[key,new Audio(url)]));
+  const reduced=getSave(saves).settings.reducedMotion===true || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const volume=getSave(saves).settings.sfx;
+  const chime:Panel['chime']=(name)=>{
+    const clip=channels[name]!;
+    clip.volume=.38*(typeof volume==='number'?Math.max(0,Math.min(100,volume))/100:.8);
+    if(!clip.volume)return;
+    clip.currentTime=0;void clip.play().catch(()=>{});
+  };
+  let focus='',noticeTimer=0;
+  const go=(place:Place, id='')=>{
+    if(working)return;
+    if(place==='tower'){toTower?.();return;}
+    focus=id;
+    if(place==='garden'&&Object.hasOwn(CROPS,id))farmPreference.crop=id as Crop;
+    selected=place;
+    notice.textContent='';
+    render();
+    heading.focus({preventScroll:true});
+  };
   const cookAssist = { value: false };
   const fishAssist = { value: false };
   const { rollback, capped } = service.snapshot();
   const section = node(root, 'section', '', 'adventure village-life');
   const hero = node(section, 'header', '', 'village-cover');
   const top = node(hero, 'div', '', 'village-cover-actions');
-  node(top, 'span', 'Sinh hoạt · Làng Khởi Vị', 'edition');
-  button(top, 'Quay lại', () => { if (!working) onExit(getSave(saves)); }, false, true);
+  section.dataset.still=String(reduced);
+  const guide=node(section,'dialog','','lilia-guide');
+  const story=button(top,'',()=>{
+    const [title,line,destination]=guidance(getSave(saves));
+    guide.replaceChildren();
+    const img=node(guide,'img'); img.src=lilia;img.alt='Lilia';
+    const script=node(guide,'div');
+    node(script,'b','LILIA   •   BẾP TRƯỞNG');
+    node(script,'h3',title);node(script,'p',line);
+    button(script,destination==='tower'?'Lên Tháp':tabs[destination].name,()=>{guide.close();go(destination);});
+    button(script,'Để sau',()=>guide.close(),false,true);
+    guide.showModal();
+  });
+  story.className='quest-orb';
+  node(story,'img').src=lilia;
+  const caption=node(story,'span');
+  const back=button(top, 'Quay lại', () => { if (!working) onExit(getSave(saves)); }, false, true);
+  top.prepend(back);
+  back.classList.add('village-exit');
   const cues = { plant: 'nature/healing-bloom', water: 'water/splash',
     harvest: 'pickups/collect-burst', service: 'ui/coin-collect' };
-  const fxCanvas = fxOverlay(hero, 360, 120);
+  const fxCanvas = fxOverlay(section, 480, 270);
   const fx = animateOverlay(fxCanvas, Object.values(cues), {
     signal: controller.signal,
     reduced: getSave(saves).settings.reducedMotion === true || matchMedia('(prefers-reduced-motion: reduce)').matches,
   });
   const heading = node(hero, 'h2');
   heading.tabIndex = -1;
-  const gold = node(hero, 'p');
+  const purse=node(hero,'div','','v-purse');
+  stamp(purse,'gold');
+  const gold = node(purse, 'p');
+  const gem=node(purse,'div');stamp(gem,'essence');const count=node(gem,'strong');
   const nav = node(section, 'nav', '', 'village-nav');
   nav.setAttribute('aria-label', 'Sinh hoạt làng');
   const notice = node(section, 'p', '', 'village-note');
   notice.setAttribute('role', 'status');
   const host = node(section, 'fieldset', '', 'village-content');
+  const depart=button(nav,'Lên Tháp',()=>go('tower'));
+  depart.hidden=!toTower; stamp(depart,'lotus_charm');
+  section.addEventListener('click',e=>{
+    if((e.target as HTMLElement).closest('button:enabled'))chime('tap');
+  },{signal:controller.signal});
   host.setAttribute('aria-label', 'Hoạt động đang chọn');
   const buttons = new Map<VillageTab, HTMLButtonElement>();
 
@@ -66,32 +122,40 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     const tab = key as VillageTab;
     buttons.set(tab, button(nav, item.name, () => {
       if (working || selected === tab) return;
-      selected = tab;
-      render();
-      heading.focus();
+      go(tab);
     }, false, true));
+    stamp(buttons.get(tab)!,({garden:'sprout',kitchen:'herb_broth',fishing:'river_carp',restaurant:'ginger_rice',bag:'bag'})[tab]);
   }
 
+  nav.append(depart);
   const run: Run = async (task, effect) => {
     if (working || controller.signal.aborted) return false;
     working = true;
     const active = document.activeElement;
+    const keyboardFocus = active?.matches(':focus-visible');
     host.disabled = true;
-    const plot = active instanceof HTMLElement ? active.closest<HTMLElement>('.garden-card')?.dataset.plot : undefined;
+    const plot = active instanceof HTMLElement ? active.closest<HTMLElement>('[data-plot]')?.dataset.plot : undefined;
+    const rect = active instanceof HTMLElement ? active.getBoundingClientRect():null;
+    const bounds=section.getBoundingClientRect();
     try {
       const result = await task();
       if (controller.signal.aborted) return false;
       notice.textContent = result.message;
+      clearTimeout(noticeTimer);
+      noticeTimer=window.setTimeout(()=>{notice.textContent='';},3500);
       host.disabled = false;
       if (result.ok) {
-        if (effect) fx?.play(cues[effect], { x: 260, y: 90 }, { durationScale: .55 });
+        if (effect) {
+          chime(effect==='harvest'?'catch':effect);
+          if(rect) fx?.play(cues[effect], {x:480*(rect.left+rect.width/2-bounds.left)/bounds.width,y:270*(rect.top+rect.height*.47-bounds.top)/bounds.height},{durationScale:.65});
+        }
         const restoreFocus = host.contains(active);
         render();
         if (restoreFocus) {
           const next = plot ? host.querySelector(`[data-plot="${plot}"]`) : host;
           const control = [...(next?.querySelectorAll<HTMLButtonElement>('button:enabled') ?? [])]
             .find(candidate => !candidate.closest('[hidden]'));
-          (control ?? heading).focus();
+          if(keyboardFocus)(control ?? heading).focus({preventScroll:true});
         }
       }
       return result.ok;
@@ -107,13 +171,19 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     host.replaceChildren();
     const snapshot = service.snapshot();
     heading.textContent = tabs[selected].name;
-    hero.style.backgroundImage = `linear-gradient(90deg, #211a13ea, #211a1342), url("${tabs[selected].cover}")`;
+    section.style.backgroundImage=`url("${tabs[selected].cover}")`;
+    section.dataset.place=selected;
+    count.textContent=String(snapshot.save.profile.essence);
+    count.title='Tinh hoa · dùng rèn đồ và tăng bậc';
+    caption.textContent=guidance(snapshot.save)[0];
+    story.setAttribute('aria-label','Lilia · '+caption.textContent);
+    depart.dataset.packed=String(validParcel(snapshot.save.quest.parcel));
     gold.textContent = `${snapshot.save.profile.gold} vàng`;
     for (const [id, control] of buttons) {
       if (id === selected) control.setAttribute('aria-current', 'page');
       else control.removeAttribute('aria-current');
     }
-    const panel = { host, service, snapshot, run, signal: view.signal };
+    const panel:Panel = { host, service, snapshot, run, signal: view.signal, go, focus, remember:id=>{focus=id;},chime };
     if (selected === 'garden') farmView(panel, farmPreference);
     if (selected === 'kitchen') cookingView(panel, cookAssist);
     if (selected === 'fishing') fishingView(panel, fishAssist);
@@ -127,6 +197,10 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
       const { save, village: state, time } = service.snapshot();
       for (const timer of host.querySelectorAll<HTMLElement>('[data-harvest-at]')) {
         const left = Number(timer.dataset.harvestAt) - time;
+        if(left<=0) {
+          const card=timer.closest<HTMLElement>('[data-plot]')!;
+          card.dataset.growth='ripe';
+        } else if(left<Number(timer.dataset.duration)*.5) timer.closest<HTMLElement>('[data-plot]')!.dataset.growth='leaf';
         timer.textContent = left > 0 ? `Chín sau ${seconds(left)}` : 'Có thể thu hoạch';
       }
       for (const control of host.querySelectorAll<HTMLButtonElement>('[data-unlock-at]')) {
@@ -142,7 +216,7 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
         void service.sync().then(() => {
           if (controller.signal.aborted) return;
           if (selected === 'restaurant' && getSave(saves).profile.gold > save.profile.gold) {
-            fx?.play(cues.service, { x: 260, y: 90 }, { durationScale: .65 });
+            fx?.play(cues.service, { x: 240, y: 150 }, { durationScale: .65 });
           }
           if (selected === 'restaurant' || selected === 'bag') render();
           else gold.textContent = `${getSave(saves).profile.gold} vàng`;
@@ -162,6 +236,8 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     .finally(() => { working = false; });
   const heartbeat = window.setInterval(updateTimers, 1000);
   return () => {
+    clearTimeout(noticeTimer);
+    for(const sound of Object.values(channels))sound.pause();
     controller.abort();
     view?.abort();
     window.clearInterval(heartbeat);

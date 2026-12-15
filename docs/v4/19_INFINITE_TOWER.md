@@ -1,5 +1,7 @@
 # Tháp Linh Hồn Vô Tận
 
+Xem [Chiếc bát mất tên](21_VILLAGE_AND_TOWER.md) để biết thay đổi V4.3 về địa hình phiên bản 3, bản đồ tương tác, phúc lành, trang bị và hành trang Làng.
+
 Ngày 09/12/2026 · Nhánh `feature/soul-of-meal-v4-remake` · Các số liệu gameplay ở trạng thái **PROPOSED**.
 
 ## Luồng chơi
