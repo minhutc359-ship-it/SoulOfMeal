@@ -114,6 +114,7 @@ export class ChessReplay {
   }
 
   cueAt(actor, kind, element) {
+    if (this.assetOnly) return { kind, element, actorId: actor.actorId };
     const { x, y } = boardPoint(actor.viewX, actor.viewY, this.hex);
     return { kind, element, x: x / REPLAY_WIDTH, y: (y - 21) / REPLAY_HEIGHT };
   }

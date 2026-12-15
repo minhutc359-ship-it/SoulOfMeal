@@ -1,5 +1,7 @@
+import { choreography, cutIn } from './combat-art.ts';
+import type { Guide } from './combat-art.ts';
 import type { Challenge } from './challenge-content.ts';
-import { arenaAppearance, drawSprite, imageAsset, loadSprites } from './art.ts';
+import { arenaAppearance, drawSprite, imageAsset, loadSprites, portraits } from './art.ts';
 import { ENEMIES, FIELD, OBSTACLES, SPIRITS } from './content.ts';
 import type { Encounter, Point, SpiritId } from './content.ts';
 import { ENEMY_SHOT_SPEED, PROJECTILE_SPEED } from './combat.ts';
@@ -14,7 +16,10 @@ import stove from '../../../client/assets/original/props/boss_stove.webp';
 
 type View = ReturnType<Combat['snapshot']>;
 type Floater = { text: string; point: Point; start: number; tone: string };
-// A short status above a threatening boss replaces range lines on the ground.
+
+const cuts = import.meta.glob<string>('../../../client/assets/original/cutins/*.webp', {
+  eager: true, query: '?url', import: 'default',
+});
 function warnBoss(ctx: CanvasRenderingContext2D, point: Point, parryable: boolean) {
   ctx.save();
   ctx.font = 'bold 10px system-ui';
@@ -48,6 +53,12 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
     Promise.all(Object.entries(trails).map(async ([element, url]) => [element as Element, await imageAsset(url)] as const)),
 
   ]);
+  const banners = new Map<SpiritId, HTMLImageElement>();
+  if (!reduced) await Promise.all(ids.map(async id => {
+    const url = cuts['../../../client/assets/original/cutins/' + id + '.webp'] ?? portraits[id];
+    if (url) try { banners.set(id, await imageAsset(url)); } catch { /* Optional overlay. */ }
+  }));
+  context.setTransform(canvas.width / FIELD.w, 0, 0, canvas.height / FIELD.h, 0, 0);
   const vignette = context.createRadialGradient(FIELD.w / 2, 165, 55, FIELD.w / 2, 165, 254);
   vignette.addColorStop(0, '#1c221720');
   vignette.addColorStop(1, '#161a14a6');
@@ -97,9 +108,9 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
       }
       while (floaters.length > 28) floaters.shift();
     },
-    render(state: View, delta: number, paused: boolean) {
+    render(state: View, delta: number, paused: boolean, guide?: Guide) {
       const ctx = context;
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true;
       ctx.drawImage(backdrop, 0, 0, FIELD.w, FIELD.h);
       if (look.tint) {
         ctx.fillStyle = '#4a9ac577';
@@ -114,6 +125,7 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
       const casting = state.cast && tick < state.cast.ends;
       if (!paused) fx.tick(tick, delta / 1000, state);
       fx.draw(ctx, 'back');
+      choreography(ctx, state, tick, reduced, guide);
       const actors = [
         { id: active.id, point: player, draw: () => {
           if (active.hp <= 0 && tick - (down.get(active.id) ?? -100) >= fallTicks) return;
@@ -185,15 +197,23 @@ export async function arenaView(canvas: HTMLCanvasElement, ids: SpiritId[], enco
       for (const enemy of state.enemies) if (!state.outcome && enemy.kind === 'boss' && enemy.tell && enemy.hp > 0) {
         warnBoss(ctx, enemy.position, enemy.tell.parryable);
       }
+      if (!reduced) cutIn(ctx, state, tick, banners.get(active.id));
       while (floaters[0] && tick - floaters[0].start > 25) floaters.shift();
       for (const item of floaters) {
-        ctx.font = 'bold 11px system-ui';
+        ctx.save();
+        if (!reduced) {
+          const age = Math.max(0, tick - item.start);
+          ctx.translate(0, -19 * (1 - Math.exp(-age / 11)));
+          ctx.globalAlpha = Math.min(1, Math.max(0, (25 - age) / 8));
+        }
+        ctx.font = '900 11px "Nunito Variable", system-ui';
         ctx.textAlign = 'center';
         ctx.lineWidth = 3;
         ctx.strokeStyle = '#302219';
         ctx.strokeText(item.text, item.point.x, item.point.y - 32);
         ctx.fillStyle = item.tone;
         ctx.fillText(item.text, item.point.x, item.point.y - 32);
+        ctx.restore();
       }
       return fx.pending || Boolean(casting) || missileInFlight || floaters.length > 0
         || [...down.values()].some(at => tick - at < fallTicks)

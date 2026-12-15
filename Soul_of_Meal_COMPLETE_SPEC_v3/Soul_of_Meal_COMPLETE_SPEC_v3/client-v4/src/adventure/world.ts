@@ -18,7 +18,7 @@ import type { TrailStep } from './story-trail.ts';
 import { chapterMaps, colliders, isRoom, townMaps, WORLD_HEIGHT, WORLD_WIDTH } from './world-layout.ts';
 import type { Activity, Landmark, Room } from './world-layout.ts';
 import { gap, navigation } from './world-navigation.ts';
-import { createCamera, drawMinimap, drawPin, drawProp, loadProps } from './world-view.ts';
+import { createCamera, drawMinimap, drawPin, drawProp, loadProps, pathAndPetals, tappedSign } from './world-view.ts';
 
 export type Area = 'village' | 'forest' | Room | StoryRegion;
 export type Transition = { area: Area } | { encounter: Encounter } | { activity: Activity }
@@ -575,7 +575,10 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || !ready || hasModal()) return;
     const point = canvasPoint(canvas, event);
-    route = walk.route(position, { x: point.x / resolution, y: point.y / resolution });
+    const tapped = { x: point.x / resolution, y: point.y / resolution };
+    const sign = ctx && tappedSign(ctx, tapped, visibleNodes, near, target);
+    if (sign && sign === near) useLandmark();
+    else route = sign ? routeToLandmark(sign) : walk.route(position, tapped);
   }, { signal });
   interact.addEventListener('click', useLandmark, { signal });
   get('world-back').addEventListener('click', onReturn, { signal });
@@ -648,6 +651,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         paint.fillRect(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
         if (!hasModal()) worldFx?.tick(delta / 1000);
         worldFx?.draw(paint, 'back');
+        pathAndPetals(paint, framePosition, route, tick, initialArea === 'village', reduce);
         const layers = props
           .filter(prop => !prop.appearsAt || visibleNodes.some(node => node.id === prop.appearsAt))
           .map(prop => ({ depth: prop.y, draw: () => {
@@ -687,7 +691,7 @@ export function openWorld(host: HTMLElement, saves: SaveStore, initialArea: Area
         }
         layers.sort((a, b) => a.depth - b.depth).forEach(layer => layer.draw());
         worldFx?.draw(paint, 'front');
-        for (const node of visibleNodes) drawPin(paint, node, node === near, node.id === target);
+        for (const node of visibleNodes) drawPin(paint, node, node === near, node.id === target, reduce ? 0 : tick);
         camera.follow(framePosition);
         const mapKey = `${Math.round(position.x)}:${Math.round(position.y)}:${target}:${visibleNodes.length}`;
         if (mapKey !== minimapKey) {

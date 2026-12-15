@@ -59,7 +59,7 @@ export class GameAudio {
   updateLoops() {
     if (!this.unlocked) return;
     const music = DEFAULT_SOUNDTRACKS[this.scene];
-    this.updateLoop('music', this.soundtracks[this.scene] ?? music, music);
+    this.updateLoop('music', this.preview?.track(this.scene) ?? this.soundtracks[this.scene] ?? music, music);
     const wind = this.scene === 'forest' ? 'forest_wind.ogg' : undefined;
     this.updateLoop('ambience', wind, wind);
   }
@@ -115,7 +115,8 @@ export class GameAudio {
   }
 
   startLoop(channel, preferred, fallback, path) {
-    const audio = this.createTrack(path);
+    const audio = channel === 'music' && this.preview?.track(this.scene) === path
+      ? new Audio(path) : this.createTrack(path);
     audio.loop = true;
     const track = { audio, preferred, fallback, path, requested: false, failed: false, attempt: 0 };
     this.loops[channel] = track;
@@ -183,6 +184,7 @@ export class GameAudio {
     const now = performance.now();
     if (now - (this.lastPlayed.get(id) ?? -Infinity) < 110) return;
     this.lastPlayed.set(id, now);
+    this.preview?.cue(id, 100 * this.volume('sfx') * gain);
     const audio = this.createTrack(id + '.ogg');
     audio.volume = Math.min(1, this.volume('sfx') * gain);
     const release = () => this.active.delete(audio);
@@ -197,6 +199,7 @@ export class GameAudio {
   }
 
   volume(channel) {
+    if (channel === 'music' && this.preview?.muted()) return 0;
     const level = Math.min(1, Math.max(0, (this.settings[channel] ?? 0) / 100));
     return level * (channel === 'sfx' ? .44 : .65);
   }

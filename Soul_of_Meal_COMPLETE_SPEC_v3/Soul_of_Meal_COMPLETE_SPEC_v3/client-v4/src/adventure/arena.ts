@@ -5,6 +5,7 @@ import { takeCombatLoadout } from '../village/loadout.ts';
 import { FixedClock } from '../core/clock.ts';
 import type { Receipt, SaveStore } from '../core/save.ts';
 import { combatAudio, skillCue } from './audio.ts';
+import { assistAttack, closestTarget, practiceLoadout } from './assist.ts';
 import { arenaView } from './arena-view.ts';
 import { arenaAppearance, artwork, elementIcons, portraits } from './art.ts';
 import { CHALLENGE_BOSSES, CHALLENGE_LEVELS, CHALLENGE_RULES, challengeScore } from './challenge-content.ts';
@@ -45,9 +46,7 @@ function renderRadar(ctx: CanvasRenderingContext2D, state: ReturnType<Combat['sn
     ctx.fillRect(enemy.position.x - size / 2, enemy.position.y - size / 2, size, size);
   }
   ctx.fillStyle = '#b9ffda';
-  ctx.beginPath();
-  ctx.arc(state.position.x, state.position.y, 11, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.fillRect(state.position.x-10,state.position.y-10,20,20);
 }
 
 export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encounter, onReturn: () => void) {
@@ -82,7 +81,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     <section class="field-shell arena-shell" aria-labelledby="arena-title"
       style="--field-art: url('${isBossChallenge ? artwork.forest : arenaAppearance(encounter).art}')">
       <div id="arena-stage" class="field-stage" hidden>
-        <canvas id="arena-canvas" class="field-canvas" width="480" height="270" tabindex="0"
+        <canvas id="arena-canvas" class="field-canvas" width="960" height="540" tabindex="0"
           aria-label="Đấu trường. Dùng WASD hoặc phím mũi tên để di chuyển."></canvas>
         <div class="arena-hud">
           <div class="fighter-card">
@@ -97,7 +96,10 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
               </div>
             </div>
           </div>
-          <canvas id="arena-radar" width="96" height="54" aria-hidden="true"></canvas>
+          <div class="tactics">
+            <canvas id="arena-radar" width="96" height="54" aria-hidden="true"></canvas>
+            <button type="button" id="arena-assist" aria-pressed="false" title="Đứng yên để tự đánh thường khi có mục tiêu trong tầm." ${isBossChallenge ? 'hidden' : ''}>Tự đánh</button>
+          </div>
         </div>
         <div class="arena-objective">
           <div class="arena-round"><strong id="arena-wave"></strong><span id="arena-time"></span><small id="arena-remaining" aria-live="polite" ${campaign ? '' : 'hidden'}></small></div>
@@ -134,6 +136,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
       <div id="arena-lobby" class="field-menu">
         ${isBossChallenge ? '<div id="boss-lobby"></div>' : ''}
         <p>Chọn tối đa 4 Vị Linh. Vị Linh đầu tiên vào trận trước.</p>
+        ${encounter === 'training' ? '<p class="practice-tip">Mỗi Vị Linh có sẵn một tuyệt kỹ (R). Đợi quái đến gần rồi tung chiêu. Bật Tự đánh để đánh thường khi đứng yên.</p>' : ''}
         <fieldset id="arena-roster"><legend>Đội hình</legend></fieldset>
         <button id="arena-start" type="button">Vào trận</button>
       </div>
@@ -183,6 +186,15 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
   const retrySave = get<HTMLButtonElement>('arena-retry-save');
   const actionButtons = [...get('arena-actions').querySelectorAll<HTMLButtonElement>('button')];
   const party = get('arena-party');
+  const assist = get<HTMLButtonElement>('arena-assist');
+  let automatic = false;
+  assist.addEventListener('click', () => {
+    if (isBossChallenge || paused || !battle || battle.snapshot().outcome) return;
+    automatic = !automatic;
+    assist.setAttribute('aria-pressed', String(automatic));
+    assist.textContent = automatic ? 'Tự đánh ✓' : 'Tự đánh';
+    canvas.focus();
+  }, { signal });
   const radar = get<HTMLCanvasElement>('arena-radar').getContext('2d');
   radar?.scale(.2, .2);
   const portrait = get<HTMLImageElement>('fighter-portrait');
@@ -266,7 +278,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
     if (!battle || paused || event.button !== 0) return;
     const point = canvasPoint(canvas, event);
     const from = battle.snapshot().position;
-    dispatch({ type: 'aim', direction: { x: point.x - from.x, y: point.y - from.y } });
+    dispatch({ type: 'aim', direction: { x: point.x * FIELD.w / canvas.width - from.x, y: point.y * FIELD.h / canvas.height - from.y } });
     dispatch({ type: 'action', action: 'attack' });
   }, { signal });
   function clearAim() {
@@ -279,17 +291,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
 
   function chooseTarget(action: Action) {
     const ability = battle?.abilityFor(action);
-    if (!battle || !ability || ability.shape === 'circle') return;
-    const state = battle.snapshot();
-    let best: Point | undefined;
-    let shortest = ability.range + 12;
-    for (const enemy of state.enemies) {
-      if (enemy.hp <= 0) continue;
-      const offset = { x: enemy.position.x - state.position.x, y: enemy.position.y - state.position.y };
-      const distance = Math.hypot(offset.x, offset.y);
-      if (distance < shortest) { shortest = distance; best = offset; }
-    }
-    return best;
+    if (battle && ability) return closestTarget(battle.snapshot(), ability);
   }
 
   function moveAim(event: PointerEvent) {
@@ -332,6 +334,7 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
   }
 
   function renderHud(state: ReturnType<Combat['snapshot']>) {
+    assist.disabled = paused || Boolean(state.outcome);
     const fighter = state.party[state.slot]!;
     const spirit = SPIRITS[fighter.id];
     const maxHp = fighter.maxHp ?? spirit.maxHp;
@@ -507,11 +510,13 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
         draft => {
           if (challenge && questStage(draft) !== 'completed') throw new Error('Boss rewards are locked');
           if (region && storyStep(draft, region) !== 'battle') throw new Error('Story encounter is locked');
+          if (encounter === 'training') return practiceLoadout(ids);
           return encounter === 'forest' || region ? takeCombatLoadout(draft, ids) : {};
         }) : {};
       if (signal.aborted) { if (recorded) await rewards.abandon(id); return; }
       attemptId = recorded ? id : undefined;
       const match = new Combat(seed, encounter, ids, loadout, rulesVersion, challenge?.choice);
+      root.toggleAttribute('data-reduced', reduced);
       root.style.setProperty('--field-art', `url('${look.art}')`);
       battle = match;
       party.replaceChildren(...ids.map((spiritId, index) => {
@@ -533,7 +538,13 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
       const frame = (now: number) => {
         const delta = Math.min(100, now - previous);
         previous = now;
-        if (!paused) clock.advance(delta, ticks => match.advance(ticks));
+        if (!paused) clock.advance(delta, ticks => {
+          if (!automatic || aiming) return match.advance(ticks);
+          for (let i = 0; i < ticks; i++) {
+            assistAttack(match);
+            match.advance(1);
+          }
+        });
         const snapshot = match.snapshot();
         const events = match.drainEvents();
         loaded.events(events, snapshot);
@@ -547,7 +558,10 @@ export function openArena(host: HTMLElement, saves: SaveStore, encounter: Encoun
           if (event.type === 'hit' && event.amount > 0) audio?.play('impact');
           if (event.type === 'defense' && event.action === 'parry') audio?.play('guard');
         }
-        const waiting = loaded.render(snapshot, document.hidden ? 0 : delta, paused);
+        const ability = aiming && match.abilityFor(aiming.action);
+        const guide = aiming && ability ? { ability,
+          dir: direction(aiming.vector ?? closestTarget(snapshot, ability) ?? snapshot.aim) } : undefined;
+        const waiting = loaded.render(snapshot, document.hidden ? 0 : delta, paused, guide);
         if (snapshot.outcome) pause.disabled = true;
         if (snapshot.tick !== hudTick) {
           hudTick = snapshot.tick;

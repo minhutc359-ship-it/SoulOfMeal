@@ -1,3 +1,7 @@
+import { liveBoard } from './live-board.js';
+import { normalize, pendingMix, prefsKey } from '../core/mix.ts';
+import { browserSaveStore } from '../core/save.ts';
+import { handheldTrack, menuTone, musicMuted, muteKey } from '../core/handheld.ts';
 import { configureStrategyPreview } from '../../../client/src/main.js';
 import { cardCues } from '../fx/card-cues.js';
 import './strategy.css';
@@ -33,13 +37,30 @@ window.addEventListener('pagehide', clear);
 
 const mode = new URL(location.href).searchParams.get('mode');
 document.documentElement.classList.add('strategy-preview');
+document.documentElement.dataset.mode = mode;
 const display = strategyDisplay();
 if (matchMedia('(display-mode: standalone)').matches) void display.enter();
+function deviceMix() {
+  try {
+    const pending = pendingMix();
+    const profile = browserSaveStore().inspect();
+    return pending ?? (profile.kind === 'ready' ? normalize(profile.save.settings) : {});
+  } catch { return {}; }
+}
+const levels = deviceMix();
+function updateMix(settings, key) {
+  Object.assign(levels, normalize(settings));
+  try {
+    localStorage.setItem(prefsKey, JSON.stringify(levels));
+    if (key === 'music') localStorage.setItem(muteKey, String(levels.music === 0));
+  } catch { /* The in-memory mix still works. */ }
+}
 configureStrategyPreview({
-  mode: mode === 'gacha' ? 'gacha' : 'tcg', cue, clear, display, towerRewards,
+  liveBoard, mode: ['gacha', 'chess'].includes(mode) ? mode : 'tcg',
+  audio: { levels, updateMix, track: handheldTrack, muted: musicMuted, cue: menuTone }, cue, clear, display, towerRewards,
   pending: () => Boolean(paint?.pending()),
 });
 document.addEventListener('click', event => {
-  const button = event.target.closest?.('[data-strategy-landscape], [data-strategy-start], [data-page="tcg"], [data-enter]');
+  const button = event.target.closest?.('[data-strategy-landscape], [data-strategy-start], [data-page="tcg"], [data-page="chess"], [data-enter]');
   if (button) void display.enter(button.hasAttribute('data-strategy-landscape'));
 }, { capture: true });

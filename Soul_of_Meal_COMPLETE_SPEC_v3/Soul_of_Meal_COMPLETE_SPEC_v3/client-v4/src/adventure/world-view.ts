@@ -1,3 +1,4 @@
+import { stamp, ring, waypoints } from '../art/marks.ts';
 import { imageAsset } from './art.ts';
 import type { Point } from './content.ts';
 import { WORLD_HEIGHT, WORLD_WIDTH } from './world-layout.ts';
@@ -48,23 +49,56 @@ export function drawProp(paint: CanvasRenderingContext2D, prop: Awaited<ReturnTy
   paint.drawImage(image, prop.x - prop.width / 2, prop.y - height, prop.width, height);
 }
 
-export function drawPin(paint: CanvasRenderingContext2D, node: Landmark, active: boolean, goal: boolean) {
+function pinWidth(paint: CanvasRenderingContext2D, node: Landmark) {
+  paint.font = '900 7px "Nunito Variable", system-ui';
+  return Math.ceil(paint.measureText(node.name).width) + 10;
+}
+
+export function tappedSign(paint: CanvasRenderingContext2D, point: Point, nodes: readonly Landmark[],
+  active: Landmark | undefined, goal: string) {
+  return nodes.find(node => (node === active || node.id === goal || node.sign || node.actor)
+    && Math.abs(point.x - node.x) <= pinWidth(paint, node) / 2 + 2 && Math.abs(point.y - node.y - 8) <= 8);
+}
+
+export function drawPin(paint: CanvasRenderingContext2D, node: Landmark, active: boolean, goal: boolean, tick = 0) {
   if (!active && !goal && !node.sign && !node.actor) return;
   const y = node.y + 8;
-  paint.font = `${active || goal ? '700' : '600'} 7px system-ui`;
+  paint.save();
+  paint.font = '900 7px "Nunito Variable", system-ui';
   paint.textAlign = 'center';
   paint.textBaseline = 'middle';
-  const name = goal ? `◆ ${node.name}` : node.name;
-  const width = Math.ceil(paint.measureText(name).width) + 9;
-  paint.fillStyle = '#182219ed';
-  paint.strokeStyle = active || goal ? '#eac285' : '#b9b38a95';
-  paint.lineWidth = .7;
-  paint.beginPath();
-  paint.roundRect(node.x - width / 2, y - 5.5, width, 11, 2);
-  paint.fill();
-  paint.stroke();
-  paint.fillStyle = active || goal ? '#ffe4ac' : '#ede4cf';
-  paint.fillText(name, node.x, y);
+  paint.strokeStyle = goal ? '#8a2d15' : '#391628';
+  paint.lineWidth = 2.6;
+  paint.lineJoin = 'round';
+  paint.strokeText(node.name,node.x,y+.4);
+  paint.fillStyle = goal ? '#ffef84' : active ? '#affff3' : '#fff6dd';
+  paint.fillText(node.name,node.x,y+.4);
+  if (goal) stamp(paint,8,node.x,node.y-(node.actor?46:20)+1.6*Math.sin(tick*.12),25);
+  paint.restore();
+}
+
+export function pathAndPetals(ctx: CanvasRenderingContext2D, player: Point,
+  route: readonly Point[], tick: number, village: boolean, reduce: boolean) {
+  ctx.save();
+  let last = player;
+  for (const point of route) {
+    waypoints(ctx,last.x,last.y,point.x,point.y,10,12,reduce?0:tick*.36%12,11);
+    last=point;
+  }
+  stamp(ctx,ring.light,player.x,player.y-1,32,11);
+  if (!reduce && village) {
+    for (let i = 0; i < 26; i++) {
+      const angle = i * 4.9 + tick * .05;
+      const x = (i * 113 + tick * .32 + Math.sin(angle) * 7) % WORLD_WIDTH;
+      const y = (i * 107 + tick * (.28 + (i % 3) * .069)) % WORLD_HEIGHT;
+      ctx.save();
+      ctx.translate(x,y);
+      ctx.rotate(angle);
+      stamp(ctx,9,0,0,10,5+Math.abs(Math.sin(angle))*5);
+      ctx.restore();
+    }
+  }
+  ctx.restore();
 }
 
 export function drawMinimap(paint: CanvasRenderingContext2D, scene: CanvasImageSource, position: Point,
@@ -82,9 +116,6 @@ export function drawMinimap(paint: CanvasRenderingContext2D, scene: CanvasImageS
     paint.fillRect(x(node) - pin / 2, y(node) - pin / 2, pin, pin);
   }
   paint.fillStyle = '#9ce5df';
-  paint.strokeStyle = '#072725';
-  paint.beginPath();
-  paint.arc(x(position), y(position), pin, 0, Math.PI * 2);
-  paint.fill();
-  paint.stroke();
+  paint.fillRect(x(position)-pin*.75,y(position)-pin*.75,pin*1.5,pin*1.5);
+  stamp(paint,ring.water,x(position),y(position),pin*2.6);
 }

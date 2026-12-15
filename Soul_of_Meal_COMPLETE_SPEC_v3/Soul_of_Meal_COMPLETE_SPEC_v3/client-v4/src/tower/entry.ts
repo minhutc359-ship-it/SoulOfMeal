@@ -18,10 +18,10 @@ import type { ChestKind, Landmark } from './world.ts';
 import { HEROES, towerSummons } from './heroes.ts';
 import { HEIGHT, HZ, TYPES, WIDTH, chestNames, generateFloor, landmarkAction, layoutNames, objectNames, hazardPhase } from './world.ts';
 import { AUDIO_GROUP } from './progression.ts';
-import { chapterEntry, towerJournal } from './story.ts';
+import { chapterEntry, towerJournal, letter, keepsakes, leavePromise } from './story.ts';
 import { paintRuneLinks, runeArt, runeBoard, runeDetails } from './rune-screen.ts';
 import { towerView, warmTowerArt } from './view.ts';
-import cover from '../../../client/assets/original/scenes/sanctum.webp';
+import cover from '../art/moon-tower.png';
 import spirit from '../../../client/assets/original/items/flavor_seal.webp';
 import './tower.css';
 
@@ -54,6 +54,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   host.innerHTML = `
     <section class="tower" aria-label="Tháp Linh Hồn" style="--tower-cover:url('${cover}')">
       <div class="tower-cover" id="tower-lobby"></div>
+      <dialog id="tower-letter" aria-labelledby="letter-title"></dialog>
       <div class="tower-field" id="tower-field" hidden>
         <canvas id="tower-canvas" width="${WIDTH}" height="${HEIGHT}" aria-label="Bản đồ Tháp Linh Hồn" tabindex="0"></canvas>
         <div class="tower-hud">
@@ -152,11 +153,35 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     musicKey=key;
     musicScene(key,true);
   }
+  const book = get<HTMLDialogElement>('tower-letter');
+  let promise = letter(0, saved?.quest.towerPromise).selected;
+  function readLetter(page?: number) {
+    const story = letter(towerStatus(store).best, promise, promise ? page : 0);
+    const speaker = ({ 'Hỏa Linh':'chr_bunbo_holinh','Bạch Ngọc':'chr_banhbao_bachngoc',
+      'Diệp Nhi':'chr_goicuon_diepnhi','Lam Vũ':'chr_pho_lamvu','Dạ Vũ':'chr_caphe_davu' } as const)[story.speaker];
+    book.innerHTML = `<header><small>THƯ NHÀ · ${story.page + 1} / 11</small>
+        <button class="secondary" data-letter-close>Đóng</button></header>
+      <h2 id="letter-title" tabindex="-1">${story.title}</h2>
+      <div class="letter-voice"><img alt="" src="${portraits[speaker]}"><div><strong>${story.speaker}</strong>
+        <p>${story.line}</p></div></div>
+      ${promise ? `<div class="letter-reply"><strong>${keepsakes[promise]}</strong><p>${story.reply}</p></div>
+        <div class="tower-dialog-actions">
+          ${story.page ? `<button class="secondary" data-letter="${story.page-1}">Thư trước</button>` : ''}
+          ${story.page < story.last ? `<button data-letter="${story.page+1}">Thư sau</button>` : ''}
+        </div>` : `<p>Trước khi lên tháp, mình để lại gì cho người về muộn?</p>
+        <div class="tower-dialog-actions"><button data-promise="bowl">${keepsakes.bowl}</button>
+          <button data-promise="bell">${keepsakes.bell}</button></div>
+        <p><small>Chọn một lần cho hồ sơ này. Lựa chọn sẽ thay đổi những lá thư sau.</small></p>`}
+      <small role="status">${story.page===story.last && story.last<10 ? 'Thư tiếp theo mở khi vượt tầng '+(story.last+1)*10+'.' : ''}</small>`;
+    if (!book.open) book.showModal();
+    get('letter-title').focus();
+  }
   function showLobby() {
     tab='lobby';
     const record=towerStatus(store);
     field.hidden=true;
     lobby.hidden=false;
+    const story=letter(record.best,promise);
     const recent=record.runs[mode];
     const recruits=towerSummons();
     const available=recent&&(mode!=='daily'||recent.day===dailyKey())?recent:undefined;
@@ -166,8 +191,11 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
           <button type="button" class="secondary" data-tower="exit">Về sảnh</button>
           ${displayButton()}
         </div>
-        <h1 tabindex="-1">Tháp Linh Hồn<br>Vô Tận</h1>
-        <p>Linh hồn của những món ăn còn sót lại trong Tháp. Hỏa Linh đi tìm người giữ bếp cuối cùng của từng miền.</p>
+        <h1 tabindex="-1">Tháp Linh Hồn <br>Vô Tận</h1>
+        <button class="tower-letter-open" data-letter="latest"><b>Thư nhà · ${promise ? story.title : 'Tro bếp còn ấm'}</b><span>Đọc thư</span></button>
+        <div class="tower-chapter"><span>${record.best>=100?'Vô tận':'Chương '+(story.page+1)+' · '+story.title}</span>
+          <span>Tầng ${record.best} / ${(Math.floor(record.best/10)+1)*10}</span></div>
+        <progress aria-label="Đường tới boss" max="10" value="${record.best%10}"></progress>
         <div class="tower-records"><span>Kỷ lục <b>${record.best?number.format(record.best):'—'}</b></span>
           <span>Hardcore <b>${record.hardcore?number.format(record.hardcore):'—'}</b></span>
           ${record.mastery?`<span>Thông thạo <b>${record.mastery}</b></span>`:''}</div>
@@ -489,7 +517,8 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       <div class="tower-market">${RECIPES.map((meal,index)=>`<button type="button" class="secondary" data-recipe="${index}" ${build.ingredients<meal.ingredients?'disabled':''}>
         ${meal.name} · ${meal.ingredients} nguyên liệu</button>`).join('')}</div>`;
     const record=next==='journal'?towerStatus(store):null;
-    if (record) body=`<div class="tower-runes">${towerJournal(Math.max(record.best,run!.reached),record.bosses)
+    if (record) body=`<div class="tower-runes">
+      ${promise?`<article><strong>Thư nhà · ${keepsakes[promise]}</strong><p>${letter(record.best,promise).reply}</p></article>`:''}${towerJournal(Math.max(record.best,run!.reached),record.bosses)
       .filter(chapter=>chapter.intro).map(chapter=>`<article><small>${chapter.region}</small><strong>${chapter.title}</strong>
         <p>${chapter.intro}</p>${chapter.ending?`<p>${chapter.ending}</p>`:''}</article>`).join('')}</div>`;
     if (next==='options') body=`<div class="tower-mix">${Object.entries({music:'Nhạc nền',ambience:'Môi trường',sfx:'Chiến đấu',ui:'Giao diện'})
@@ -754,6 +783,20 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     const button=(event.target as Element).closest<HTMLButtonElement>('button');
     if (!button||button.disabled) return;
     const d=button.dataset;
+    if (d.letter!==undefined) {readLetter(Number(d.letter));return;}
+    if (d.letterClose!==undefined) {book.close();return;}
+    if (d.promise==='bowl'||d.promise==='bell') {
+      book.querySelectorAll<HTMLButtonElement>('[data-promise]').forEach(b=>b.disabled=true);
+      void leavePromise(store,d.promise).then(choice=>{
+        if (signal.aborted) return;
+        promise=choice;
+        if (book.open) readLetter(0);
+      }).catch(()=>{
+        book.querySelectorAll<HTMLButtonElement>('[data-promise]').forEach(b=>b.disabled=false);
+        book.querySelector('[role=status]')!.textContent='Chưa thể lưu lời hẹn. Hãy thử lại.';
+      });
+      return;
+    }
     if (d.mode) {mode=d.mode as Mode;showLobby();return;}
     const command=d.tower;
     if (command==='exit') {exit();return;}

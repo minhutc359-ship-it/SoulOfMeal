@@ -3,7 +3,7 @@ import { PixelFxBridge, spriteActor } from '../fx/bridge.js';
 import { retimeAct } from '../fx/timing.js';
 import { bossEffects, reactionEffects } from './effects.js';
 import { preloadEffects } from '../fx/scene.js';
-import { SPIRITS, HEAVY } from './content.ts';
+import { SPIRITS, HEAVY, FIELD } from './content.ts';
 import { drawSprite } from './art.ts';
 
 export async function createEffects(canvas, sprites, ids, reducedMotion, encounter, challenge) {
@@ -27,7 +27,7 @@ export async function createEffects(canvas, sprites, ids, reducedMotion, encount
     drawSprite(paint, sprites.get(id), 'idle', 0, 32, 58, 1, 64);
     masks.set(id, spriteActor(paint.getImageData(0, 0, 64, 64), { x: 32, y: 58 }));
   }
-  const bridge = new PixelFxBridge({ width: canvas.width, height: canvas.height, quality: 'low' });
+  const bridge = new PixelFxBridge({ width: FIELD.w, height: FIELD.h, quality: 'low' });
   const expiring = new Map();
   const tells = new Map();
   const groundAligned = new Set(['ice/ice-spikes', 'ice/snowflake-burst', 'fire/meteor',

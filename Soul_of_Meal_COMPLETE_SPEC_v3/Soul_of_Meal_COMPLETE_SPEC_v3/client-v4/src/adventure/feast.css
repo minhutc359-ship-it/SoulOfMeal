@@ -1,0 +1,100 @@
+/* Warm enamel and parchment match the title screen. Keep layout/safe areas in field.css. */
+:is(.world-shell, .arena-shell) {
+  --hud: #371626ee;
+  --hud-line: #ffd688bc;
+  --hud-ink: #fff7e0;
+  --hud-gold: #ffde8a;
+  --gold: #ffdb8b;
+  font-family: 'Nunito Variable', system-ui, sans-serif;
+}
+:is(.world-shell, .arena-shell) button { font-family: inherit; font-weight: 850; }
+.world-shell .world-hero, .arena-shell .fighter-card, .arena-shell .arena-objective > div,
+.world-shell #world-menu, .world-shell .world-map, .world-shell .world-tools [data-display],
+.arena-shell .field-toolbar button, #arena-assist {
+  background: linear-gradient(155deg, #662d2df5, #321523f5 55%, #1e1022ec);
+  border: 1px solid var(--hud-line);
+  border-radius: 10px;
+  box-shadow: inset 0 1px #fff4c03b, 0 2px 0 #451525, 0 4px 11px #1a070945;
+  color: var(--hud-ink);
+}
+.world-shell .world-hero, .arena-shell .fighter-card { border-radius: 30px 12px 12px 30px; }
+.world-shell .world-hero img, #fighter-portrait {
+  border: 2px solid #ffdd93;
+  background: #ffebb9;
+  border-radius: 50%;
+}
+.world-shell .world-quest {
+  background: linear-gradient(115deg, #fff8eaf4, #ffe5bcf0);
+  border: 1.5px solid #99371e;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 2px #ffda86, 0 3px 10px #37101d44;
+}
+.world-shell :is(#world-journal, #world-go) { color: #94291a; text-shadow: none; }
+.world-shell #world-journal strong { font-family: inherit; font-weight: 950; }
+.world-shell :is(#world-quest,#world-errand) { color: #451d1a; font-weight: 750; }
+.world-shell #world-interact {
+  background: radial-gradient(circle at 40% 15%, #f58e37, #b53513 70%, #5f1412);
+  text-shadow: 0 1px 2px #701315;
+  border-color: #ffe092;
+  color: white;
+}
+.world-shell #world-interact:disabled { filter: saturate(.55); }
+.world-shell .joystick, .arena-shell .joystick { border-color: #ffe6a3; background: #3d192a85; }
+.arena-shell #arena-canvas { image-rendering: auto; }
+.arena-shell .field-menu:not(#arena-result) {
+  background: linear-gradient(155deg, #5a2530f9, #2f1425fa 65%, #231424fc);
+  border-color: #fbd487;
+  border-radius: 22px;
+  box-shadow: 0 8px 36px #230818ac, inset 0 0 0 3px #6a302f;
+}
+.arena-shell .field-top h2, .world-hero h2 { font-family: inherit; font-weight: 950; }
+#arena-roster { border-radius: 12px; border-color: #ce9b5e82; }
+#arena-roster label { border-radius: 9px; font-weight: 850; background: #341d30; }
+#arena-roster label:has(:checked) { background: linear-gradient(120deg, #fff8dd, #ffdea1); border-color: #f0b749; color: #581d15; }
+#arena-roster input { accent-color: #ca401d; }
+#arena-roster img { border-radius: 50%; }
+#arena-start, #arena-assist[aria-pressed='true'] {
+  color: #5f1e0d;
+  background: linear-gradient(#fff8b3,#ffc343 70%,#f88024);
+  border: 1px solid #ffedaa;
+  box-shadow: 0 3px 0 #a03d19, inset 0 0 0 1px #bf6518;
+  text-shadow: 0 1px 0 #ffffff66;
+  border-radius: 10px;
+}
+#arena-start { width: 100%; font-size: 1.02rem; }
+#arena-lobby .practice-tip { font-size: .82rem; color: #ffd78f; }
+.tactics { display: flex; align-items: start; gap: .45rem; }
+#arena-assist { pointer-events: auto; min-height: 37px; padding: 0 .58rem; font-size: .75rem; }
+#arena-radar { border-radius: 9px; border-color: #eeb87f; }
+#arena-actions button { border-color: #f9d598; }
+#arena-actions [data-action=attack] { --tone: #b44420; --glow: #ffce5d; }
+#arena-actions [data-action=ultimate]:enabled { border-color: #ffe490; box-shadow: 0 0 14px #ffce6099, inset 0 0 8px #faaa46; }
+@media (prefers-reduced-motion: no-preference) {
+  .arena-shell:not([data-reduced]) #arena-actions [data-action=ultimate]:enabled::after {
+    content: ''; position: absolute; inset: -3px; border: 2px solid #fff1a3; border-radius: 50%;
+    pointer-events: none; animation: spirit-ready 1.6s ease-out infinite;
+  }
+}
+@keyframes spirit-ready { from { transform: scale(.98); opacity: .95; } to { transform: scale(1.28); opacity: 0; } }
+@media (max-width: 640px) and (orientation: portrait) {
+  .tactics { gap: .26rem; }
+  #arena-assist { font-size: .67rem; min-height: 35px; padding: 0 .34rem; }
+}
+@media (max-height: 515px) and (orientation: landscape) {
+  #arena-lobby:not(:has(#boss-lobby)) { padding: .7rem 1rem; }
+  #arena-lobby:not(:has(#boss-lobby)) p { font-size: .73rem; margin-bottom: .26rem; }
+  #arena-lobby:not(:has(#boss-lobby)) #arena-roster {
+    grid-template-columns: repeat(3,1fr); margin: .2rem 0 .42rem; padding: .28rem;
+  }
+  #arena-lobby:not(:has(#boss-lobby)) #arena-roster label { gap: .15rem; font-size: .66rem; min-height: 34px; }
+  #arena-lobby:not(:has(#boss-lobby)) #arena-roster img { width: 27px; }
+  #arena-assist { font-size: .68rem; min-height: 33px; }
+}
+@media (orientation: portrait) {
+  /* Reserve the left column, including the assist control, even at 320px. */
+  .arena-shell #arena-help, .arena-shell #arena-boss {
+    max-width: calc(100% - var(--fx) - var(--fr) - 166px);
+  }
+  .arena-shell #arena-help { padding: .18rem .28rem; font-size: .66rem; line-height: 1.15; }
+  .arena-shell { background-image: linear-gradient(#200f1df1, #3e1b2bd9 42%, #1e1022fa), var(--field-art); }
+}

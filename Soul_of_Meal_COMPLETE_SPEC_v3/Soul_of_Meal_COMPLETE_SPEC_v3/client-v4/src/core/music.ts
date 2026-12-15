@@ -1,7 +1,8 @@
 import { MusicCrossfade } from '../../../client/src/core/musicCrossfade.js';
 import tracks from '../../../client/assets/audio/soundtracks.json';
 
-type Scene = keyof typeof tracks;
+import { handheldTrack, selectSoundMode, soundMode } from './handheld.ts';
+import type { SoundMode, Scene } from './handheld.ts';
 type Track = { audio: HTMLAudioElement; fadeGain: number; failed: boolean };
 const urls = import.meta.glob<string>('../../../client/assets/audio/sound_track/*.mp3', {
   eager: true, query: '?url', import: 'default',
@@ -51,7 +52,7 @@ function schedule(immediate = false) {
   window.clearTimeout(startTimer);
   const start = () => {
     startTimer = undefined;
-    const url = urls[`../../../client/assets/audio/${tracks[scene]}`];
+    const url = handheldTrack(scene) ?? urls[`../../../client/assets/audio/${tracks[scene]}`];
     if (!url || document.hidden || !gain()) return;
     const audio = new Audio();
     audio.preload = 'none';
@@ -68,11 +69,17 @@ function schedule(immediate = false) {
   else startTimer = window.setTimeout(start, sceneDelayMs);
 }
 
-export function musicScene(next: Scene, crossfade = false) {
-  if (next === scene) return;
+export function changeScore(mode: SoundMode) {
+  if (mode === soundMode()) return;
+  selectSoundMode(mode);
+  musicScene(scene, true, true);
+}
+
+export function musicScene(next: Scene, crossfade = false, refresh = false) {
+  if (next === scene && !refresh) return;
   scene = next;
-  const url = urls[`../../../client/assets/audio/${tracks[scene]}`];
-  if (crossfade && current && url && !document.hidden && gain()) {
+  const url = handheldTrack(scene) ?? urls[`../../../client/assets/audio/${tracks[scene]}`];
+  if (crossfade && current && !current.failed && url && !document.hidden && gain()) {
     const old = current;
     const audio = new Audio(url);
     audio.loop = true;

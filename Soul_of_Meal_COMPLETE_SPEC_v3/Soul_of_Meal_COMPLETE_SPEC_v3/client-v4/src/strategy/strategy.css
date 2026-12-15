@@ -1,3 +1,4 @@
+@import '@fontsource-variable/nunito';
 .strategy-effects {
   position: fixed;
   inset: 0;
@@ -96,7 +97,7 @@
 .strategy-preview .main .chess-match .chess-controls,
 .strategy-preview .chess-hud { background: #112522f2; border-color: #aa946258; box-shadow: none; }
 .strategy-preview .main .chess-match .chess-board-fit {
-  background: #142d27 url('../../../client/assets/original/scenes/chess_court.webp') center / cover;
+  background: #142d27 url('../art/court.png') center / cover;
 }
 .strategy-preview .main .chess-match .chess-formation { background-image: none; box-shadow: none; }
 .strategy-preview .main .chess-match .chess-formation .chess-cell .board-chibi { height: 204%; }
@@ -164,3 +165,180 @@
   max-height: 56dvh;
   object-fit: contain;
 }
+
+.strategy-preview[data-mode=tcg] .entry {
+  background: linear-gradient(90deg,#150d29da 0%,#1f0a3066 36%,transparent 73%),
+    url('./duel.jpeg') center / cover no-repeat;
+}
+.strategy-preview .entry-copy .button { margin-left: .8rem; }
+.strategy-preview .entry-action { color: #662412; border-radius: 18px; box-shadow: 0 4px 0 #b65219,0 6px 5px #160c24; }
+.strategy-preview .entry h1 { font-size:clamp(3rem,6vw,6.4rem); line-height:1.04; letter-spacing:-.035em; }
+.strategy-preview .entry .entry-action b { display:none; }
+.strategy-preview .entry .entry-action { justify-content:center; }
+@media (max-width:680px), (max-height:460px) {
+  .strategy-preview .entry-copy { display:grid; justify-items:start; gap:.75rem; }
+  .strategy-preview .entry-copy > * { margin:0; }
+  .strategy-preview .entry-copy .button { margin-left:0; }
+}
+
+/* Keep the centre grid clear at every aspect ratio. Side panels only use the
+   empty space beside a full-size board on wide screens. */
+.strategy-preview .shell:is([data-screen=chess],[data-screen=tcg]) .main {
+  background: radial-gradient(ellipse at 18% 0%,#562947,#261735 55%,#181326);
+  font-family: 'Nunito Variable',system-ui,sans-serif;
+  --frame: #e7ad65;
+}
+.strategy-preview .strategy-header h1 {
+  font-family: 'Nunito Variable',system-ui,sans-serif;
+  font-weight: 1000;
+  color: #ffecb3;
+  text-shadow: 0 2px #751f18;
+}
+.strategy-preview .strategy-display, .strategy-preview .strategy-header summary,
+.strategy-preview .main .chess-match :is(.chess-bench,.chess-controls), .strategy-preview .chess-hud,
+.strategy-preview .main .tcg-match .tcg-hand-dock, .strategy-preview .tcg-match .stack-strip {
+  background: linear-gradient(140deg,#49263e,#24182f 65%,#28172e);
+  border: 1px solid #d09d63ba;
+  border-radius: 9px;
+  box-shadow: inset 0 1px #ffedc535,0 2px 4px #150c21aa;
+}
+.strategy-preview .main .chess-match .chess-board-fit {
+  border: 1px solid #daa962;
+  box-shadow: inset 0 0 28px #68351685;
+  position: relative;
+}
+.strategy-preview .main .chess-match .chess-formation {
+  background: #5126402b;
+  outline: 1px solid #fff4b874;
+  box-shadow: inset 0 0 15px #5e331c60;
+  border-radius: 11px;
+}
+.strategy-preview .chess-match .formation-label { background: #351b2cee; color: #fff7e3; border: 1px solid #efbe7e; border-radius: 7px; pointer-events:none; }
+.strategy-preview .main .chess-match :is(.bench-slot,.bench-unit,.shop-unit) {
+  background: linear-gradient(#513449,#30192b); color: #fff4d6; border-radius: 7px;
+}
+.strategy-preview .main .chess-match .bench-unit[aria-pressed=true] { outline: 2px solid #ffdf86; }
+.strategy-preview .main .chess-match .shop-unit .card-copy small { color: #ffdc96; }
+.strategy-preview .main .chess-match .shop-unit:not(.shop-empty) { box-shadow: 0 2px 0 #1a0c24, inset 0 0 0 1px #feda998c; }
+.strategy-preview .chess-match .button.light { background: linear-gradient(#6e4260,#40253c); border-color:#da9b61; color:#fff5d9; }
+.strategy-preview .main [data-chess-fight], .strategy-preview .main .tcg-actions .button:not(.light,.danger) {
+  border: 1px solid #ffec97; background:linear-gradient(#fffba7,#ffbc43 68%,#f2842e); color:#5d1b10;
+  border-radius:10px; font-weight:900; box-shadow: 0 2px 0 #8c361b;
+}
+.strategy-preview .main .tcg-match .duel-field { border-color:#f2b855; }
+.strategy-preview .main .tcg-match .duel-field .empty-slot {
+  border: 1px solid #aaddff80; border-radius: 8px;
+  background:linear-gradient(150deg,#45b9ff36,#4937a940); box-shadow: inset 0 0 13px #2775e940;
+}
+.strategy-preview .main .tcg-match .duel-field .unit-row:first-of-type .empty-slot,
+.strategy-preview .main .tcg-match .duel-field .enemy-row .empty-slot {
+  background:linear-gradient(#fb667337,#fd964f28); border-color:#ffba8e88;
+}
+.strategy-preview .main .tcg-match .tcg-unit-avatar { border-radius:7px; border-color:#ffe194; }
+.strategy-preview .main .tcg-match .tcg-hand-dock .playing-card { border-radius:9px; }
+.formation-coach, .formation-traits { display:none; }
+@container (min-aspect-ratio: 29/10) and (min-width: 850px) and (min-height: 208px) {
+  .formation-coach, .formation-traits {
+    display:block; position:absolute; width:min(18cqw,200px); top:50%; transform:translateY(-50%);
+    padding:10px; font-size:clamp(12px,1.12cqw,15px); line-height:1.27;
+    color:#ffecce; background:linear-gradient(140deg,#502537f7,#251a31ea);
+    border:1px solid #ffd185; border-radius:13px; box-shadow:0 4px 10px #37161759;
+  }
+  .formation-traits {right:2cqw}
+  .formation-coach {left:2cqw}
+  :is(.formation-coach,.formation-traits) > b {color:#ffdf93; font-size:1.11em; }
+  .formation-coach p {color:inherit; margin:7px 0;}
+  .formation-coach div {display:flex; gap:2px; flex-wrap:wrap;}
+  .formation-coach div img {width:29px; height:29px; object-fit:cover; border:1px solid #ffde8b; border-radius:50%;}
+  .formation-traits .synergy-list {display:grid; grid-template-columns:1fr; gap:2px; margin-top:6px;}
+  .formation-traits .synergy-row {display:flex;align-items:center; padding:4px; min-height:0; gap:5px; color:#ffecc6; background:#25172d8f; border:0;}
+  .formation-traits .synergy-row b {margin-left:auto; color:#ffcf7f;}
+  .formation-traits .synergy-row.active {background:#175c4d;}
+  .formation-traits .synergy-row small {display:none;}
+}
+.strategy-preview .formation-traits .synergy-row strong { color:#fff1cf; font-size:12px; }
+
+/* One court. All coordinates below belong to the preparation grid. */
+.strategy-preview .main .chess-match .chess-board-fit {
+  background-color: #875737;
+}
+.strategy-preview .main .chess-match .chess-formation {
+  position:relative;
+}
+.strategy-preview .main .chess-match .chess-formation .chess-grid .chess-cell,
+.strategy-preview .chess-scout-grid.chess-hex .chess-scout-cell {
+  background: transparent !important;
+  box-shadow:none !important;
+  border:1px solid transparent !important;
+  clip-path:none !important;
+  position:relative;
+  overflow:visible;
+}
+.strategy-preview .main .chess-match .chess-formation .chess-cell::before,
+.strategy-preview .chess-scout-cell::before {
+  content:"";
+  position:absolute;
+  pointer-events:none;
+  inset:-12% -10%;
+  background: url('../art/marks.png') 66.6667% 33.3333% / 400% 400% no-repeat;
+  opacity:.65;
+  z-index:-1;
+}
+.strategy-preview .main .chess-match .chess-formation .rival-cell::before,
+.strategy-preview .chess-scout-cell::before { background-position-x:100%; opacity:.44; }
+.strategy-preview .main .chess-match .chess-formation .chess-cell:is(.occupied,.place-target,:hover,:focus-visible,[data-drop-state=valid])::before {
+  opacity:1; filter:brightness(1.22) drop-shadow(0 2px 4px #fff49d);
+}
+.strategy-preview .main .chess-match .chess-formation .chess-cell:is(.selected,[data-drop-state=valid])::before { filter:hue-rotate(-75deg) brightness(1.24); }
+.strategy-preview .main .chess-match[data-live-phase] .chess-formation .chess-cell::before { opacity:.25; filter:none; }
+.strategy-preview .chess-match[data-live-phase="lock"] .formation-coach,
+.strategy-preview .chess-match[data-live-phase] .formation-divider,
+.strategy-preview .chess-match:has(.live-pieces) .chess-cell > :is(small,span) { visibility:hidden; }
+.chess-match[data-live-phase] .chess-controls { position:relative; }
+.chess-match[data-live-phase] .chess-controls > [inert] { opacity:.42; }
+.chess-match .live-tools { position:absolute; inset:0; z-index:6; display:grid; place-items:center; background:#231126a1; }
+.chess-match .live-tools .replay-controls { display:flex; flex-direction:column; gap:4px; padding:4px; width:min(95%,390px); }
+.chess-match .live-tools .match-actions { display:flex; justify-content:center; gap:5px; flex-wrap:nowrap; }
+.chess-match .live-tools .button { min-height:36px; padding:5px 10px; }
+.chess-match .live-tools progress { width:100%; height:7px; accent-color:#ffce66; }
+.live-pieces { position:absolute; inset:0; z-index:5; pointer-events:none; }
+.live-piece,.live-trail,.live-hit { position:absolute; left:0; top:0; pointer-events:none; will-change:transform; }
+.live-piece .board-chibi,.live-piece .chess-portrait {
+  position:absolute; inset:auto auto -7% 50%; translate:-50% 0; width:min(145%,122px); height:204%; object-fit:contain;
+  filter:drop-shadow(0 2px 2px #30172da8);
+}
+.live-piece .chess-portrait { height:110%; width:100%; bottom:0; }
+.live-piece .live-shield { position:absolute; left:-20%; bottom:0; width:140%; height:160%; object-fit:contain; opacity:.67; }
+.live-bars { position:absolute; bottom:1%; left:50%; translate:-50% 0; width:clamp(21px,69%,58px); padding:1px; background:#25152b; border-radius:2px; }
+.live-bars b,.live-bars i { display:block; height:clamp(2px,.45dvh,5px); background:#69ff99; }
+.enemy .live-bars b { background:#ff6455; }
+.live-bars i { background:#48beff; height:2px; margin-top:1px; }
+.live-bars span { position:absolute; font:bold 9px/1 system-ui; color:#fff49a; text-shadow:0 1px 2px #33111f; left:0; bottom:100%; }
+.live-trail,.live-hit { z-index:2000; }
+.live-trail { width:clamp(36px,9dvh,84px); aspect-ratio:1; background:center/contain no-repeat; }
+.live-hit { font:1000 clamp(14px,2.2dvh,23px)/1 'Nunito Variable', sans-serif; color:#ffeaac; text-shadow:0 2px 2px #24132a,1px 0 2px #24132a,-1px -1px 2px #24132a; }
+.live-hit.heal { color:#97ffa9; }
+.live-hit.cast { color:#ffaf66; }
+
+.strategy-preview .formation-coach ol { padding:0; margin:.6em 0 0; display:flex; flex-direction:column; gap:.45em; max-height:68cqh; overflow:auto; }
+.strategy-preview .formation-coach li { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.15em .5em; }
+.strategy-preview .formation-coach li span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.strategy-preview .formation-coach meter { grid-column:1/-1; height:7px; width:100%; }
+.strategy-preview .live-summary { text-align:center; color:#ffdf9d; font-size:14px; }
+.strategy-preview .court-result { background:#2f192ef5; border:2px solid #ffc976; border-radius:18px; }
+.strategy-preview .court-result::backdrop { background:#1f132752; backdrop-filter:none; }
+@media(max-width:600px) and (orientation:portrait) {
+  .strategy-preview .live-summary { font-size:12px; }
+  .strategy-preview .chess-match .live-tools .button { padding:4px 6px; }
+}
+.strategy-preview .court-result .result-box p,
+.strategy-preview .court-result .result-box b { color:#ffe5bc; font:700 clamp(14px,1.9dvh,18px)/1.45 'Nunito Variable',system-ui,sans-serif; }
+.strategy-preview .court-result .result-box strong { color:#ffe196; }
+.strategy-preview .court-result .result-box.defeat strong { color:#ffac94; }
+.strategy-preview .court-result .result-box .action-row { justify-content:center; }
+.strategy-preview .chess-match[data-live-phase=lock] .chess-controls::after {
+  position:absolute; inset:0; z-index:5; display:grid; place-items:center; content:'Đã khóa đội hình';
+  font-size:clamp(16px,2.8dvh,24px); font-weight:900; color:#ffecb7; background:#311b2ea8;
+}
+.strategy-preview .chess-match[data-live-phase] .chess-board-fit .chess-cell > :is(small,span) { pointer-events:none; }
+.strategy-preview .chess-match .chess-formation .chess-cell[data-drop-state=blocked]::before { filter:grayscale(.8); opacity:.24; }

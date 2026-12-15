@@ -165,3 +165,32 @@ Never overwrite prior session evidence. If user changes direction, record new AD
 
 - The V4 title opens the Tower before the existing Adventure door. Adventure Tower, Hardcore, Daily and practice use the side-scrolling field, fixed 60 Hz combat, seeded chunk generator and device save transactions. Leaderboard and cross-mode strategy ownership remain follow-up.
 - [Infinite Tower](19_INFINITE_TOWER.md) documents the asset inventory, map verification, implemented skills and release gaps. The generated terrain is original project art. PixelFX comes from the previously pinned catalog and its preserved license.
+
+## Session 2026-12-14 — Feast preview, local handoff
+
+Branch `feature/soul-of-meal-v4-remake` at `48098d57553de5db0ddbe66430da859207a2b9df`. Local implementation commits `117fa48`, `3e6f24f` and `8eebb9f`. No push, merge or deployment.
+
+| Area | Evidence | Status |
+|---|---|---|
+| M2-05, M2-06 | Arena renders at 960×540 in a 480×270 logical world. Enemy shapes use the current tell, aim follows the captured pointer, and elemental rings and cut-ins follow the replay clock. Opt-in stationary basic attacks record ordinary aim and attack commands. No assist in Boss Challenge. | PARTIAL pending human review of the reused art and combat tuning |
+| M3-01, M3-04 | Five main doors in the combined build, four shortcuts, clickable signs, trail dots, new quest pins, six milestone claims, persistence and damage recovery. | Local scope DONE. Broader device acceptance PARTIAL |
+| M7-02, M7-04 | Restored chess import, navigation and guest save. TCG backgrounds resolve against the HTML entry. Existing decks, units and recorded battles retained. Wide boards show live trait counts. | PARTIAL pending native V4 integration and full tournament acceptance |
+| M10-01 | Eight original synthesized tracks, sound previews, cross-scene mix and elemental cues. Classic music remains the default. | PARTIAL pending listening and physical device QA |
+
+**Save and balance.** V4 uses the existing versioned save transactions and `quest.feast_*` flags. Optional chess and TCG stamps live in the local guest profile. There is no server change. Training starts at 100 energy per character with zero stat bonuses, without using food. The training loadout is embedded in the existing replay format. Practice energy, assist and the 20/30/20/20/35/50 gold rewards are PROPOSED. Damage, reaction and encounter timing still come from Combat.
+
+**Checks.** The package validator checked 941 indexed files. The V4 pack validator checked 52 tickets and 244 effects. Strict validation of the eight existing Bún Bò poses passed with rights and identity review warnings. There were 66 Python tests, 219 client tests and 63 client-v4 tests passing. Both typechecks and the V3 and combined builds passed. The 62 V4 browser tests passed on desktop and emulated Pixel 7 Chromium. The final combined build passed 12 browser tests on both layouts including delayed rewards, save failures covered by the unit suite, a won and replayed training battle, guest chess reload, settings and TCG scene URLs. Browser counts are totals across the two layouts. The final launcher was exercised over loopback, including an MP3 byte-range request. Both offline manifests matched their packaged file digests (533 and 630 entries). The local gameplay reel uses actual browser footage with a separate mix of game music and effects.
+
+**Run.** Use Node 24 in the nested `client-v4` directory. Install both clients with `npm --prefix ../client ci --include=dev` and `npm ci --include=dev`, then `npm run play`. Open http://127.0.0.1:4174/ on the same device. Run `npm run test:e2e -- --config=playwright.preview.config.mjs --workers=2` against a freshly built combined preview.
+
+**Remaining.** See `client-v4/licenses/Feast.md` for source records. No new character frame sets were produced. Review the inherited poses and user-provided key art before release. The build still reports large legacy chunks and mixed JSON import attributes. Next, measure frame pacing, audio unlock and touch hit areas on physical iOS and Android devices. Full roster synchronization, online matchmaking, production deployment and backend work are outside this local preview.
+
+## 2026-12-15 · M3-04, M7-04, M10-01 · Tower and court preview
+
+Implementation commit `386689c` on `feature/soul-of-meal-v4-remake` follows the local preview at `2008861`. The last known upstream base in the workspace is `48098d5`.
+
+- The primary door opens Infinite Tower. The village retains the old campaign and saves. One optional promise persists in `quest.towerPromise` and changes eleven letters, unlocked from floor 0 through 100. Three additional one-time gold tasks at 5/10/20 are PROPOSED.
+- The V4 Auto Chess lock, motion, results and review reuse a single formation and the deployed character images. Simulation still runs once in the existing combat engine. Presentation consumes recorded events, fits movement to actual staggered cells, shows attack clips, trails, hit feedback, shields, health, mana and cumulative damage. The shop and bench remain on screen and inert. Next round reopens placement. Standalone V3.2 retains its existing renderer.
+- Art uses new raster court, moon tower and marks atlas plus existing character sprites and PixelFX. See `client-v4/licenses/TowerCourt.md` for production notes and references. No new character frames. Data bars, text, clipping masks and interface controls remain programmatic.
+- Package validation passed for 941 indexed files. Python 66, V3 client 219, V4 client 65 and Chromium 62 development plus 16 combined preview cases passed. Both type checks and builds passed. Browser coverage includes drag from shop, two independent deployed actors, natural clock expiry, pause, rotation, 2×, skip, payout-safe replay and restoring a promise. The final expiry test waits for the real clock, avoiding a race with the pagehide save. Launcher tested on loopback with Node 24. Verified offline manifests for 535 and 639 entries by hash.
+- Strict sprite QA passed on 8 existing Hỏa Linh frames. Human identity, license and listening review, balance and physical iOS/Android acceptance remain open. Large bundle warnings remain. No production deployment or merge. No multiplayer or cloud sync added.

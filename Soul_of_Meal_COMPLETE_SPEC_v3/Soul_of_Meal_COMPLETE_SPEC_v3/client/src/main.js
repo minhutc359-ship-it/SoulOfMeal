@@ -64,7 +64,15 @@ let webStage;
 let strategyPreview;
 export function configureStrategyPreview(preview) {
   strategyPreview = preview;
+  runtime.audio.preview = preview.audio;
+  applyPreviewMix();
   if (runtime.page === 'title') render();
+}
+function applyPreviewMix() {
+  if (!strategyPreview?.audio) return;
+  Object.assign(runtime.save.settings, strategyPreview.audio.levels);
+  runtime.audio.setSettings(runtime.save.settings);
+  syncMotion();
 }
 const responsePending = match => tcgResponsePending(match, Boolean(strategyPreview));
 let offlineDownload;
@@ -241,7 +249,7 @@ async function loadContent(report) {
   const signal = AbortSignal.timeout(15000);
   const message = 'Đang tải dữ liệu hành trình…';
   report(0, message);
-  const files = strategyPreview ? contentFiles.slice(0, 2) : contentFiles;
+  const files = strategyPreview ? contentFiles.slice(0, 4) : contentFiles;
   const [cards, deck, unitsData, shopConfig, ...maps] = await Promise.all(
     files.map(async (file) => {
       const response = await fetch('../examples/' + file, { signal });
@@ -254,9 +262,9 @@ async function loadContent(report) {
   report(75, 'Đang chuẩn bị Vị Linh và bản đồ…');
   runtime.cards = cards;
   runtime.deck = deck;
+  runtime.units = unitsData.units;
+  runtime.shopConfig = shopConfig;
   if (!strategyPreview) {
-    runtime.units = unitsData.units;
-    runtime.shopConfig = shopConfig;
     runtime.maps = createAdventureMapRegistry(maps);
     const position = safeAdventurePosition(runtime.adventure.map, runtime.adventure, runtime.maps);
     runtime.adventure.x = position.x;
@@ -292,11 +300,19 @@ function saveNow() {
     const tcgData = ['tcg','deck'].includes(page) ? structuredClone({match:tcg, fields:Object.fromEntries(
       ['tcgDeck','tcgDecks','tcgActiveDeck','tcgChallengeBests'].filter(key=>Object.hasOwn(save,key)).map(key=>[key,save[key]]))
     }) : null;
+    const chessData = page === 'chess' ? structuredClone(runtime.chess) : null;
     const settings = page==='gacha' ? {reducedSummonMotion:save.settings.reducedSummonMotion}
       : page==='settings' ? {...save.settings} : null;
     const persist = () => {
-      if (!tcgData && !settings) return true;
+      if (!tcgData && !chessData && !settings) return true;
       const disk = loadSave();
+      if (chessData) disk.modes.chess = chessData;
+      if (chessData?.board?.length || tcgData?.match?.round > 1) {
+        disk.feastStamps = {
+          chess: disk.feastStamps?.chess === true || Boolean(chessData?.board?.length),
+          tcg: disk.feastStamps?.tcg === true || Boolean(tcgData?.match?.round > 1),
+        };
+      }
       if (tcgData) {
         disk.modes.tcg = tcgData.match;
         Object.assign(disk,tcgData.fields);
@@ -373,7 +389,9 @@ async function enterGame(report) {
       }
       if (changed && !persistSave(disk)) throw new Error('Chưa ghi được thưởng Tháp vào hồ sơ thiết bị.');
       runtime.save = disk;
+      applyPreviewMix();
       runtime.tcg = disk.modes.tcg;
+      runtime.chess = disk.modes.chess;
     };
     if (navigator.locks) await navigator.locks.request(SAVE_KEY, applyTowerRewards);
     else applyTowerRewards();
@@ -619,7 +637,7 @@ const sceneNavigation = bindSceneNavigation({
 });
 
 function navigate(page, options) {
-  if (strategyPreview && !['home','tcg','deck','gacha','roster','settings'].includes(page)) return;
+  if (strategyPreview && !['home','tcg','deck','chess','gacha','roster','settings'].includes(page)) return;
   const show = () => sceneNavigation.go(page, options);
   if (!confirmSceneExit(page, show)) show();
 }
@@ -634,6 +652,7 @@ function showScene(page) {
   runtime.worldStick = null;
   setAdventureInput(runtime.adventure, 0, 0);
   if (runtime.page !== page) {
+    clearLiveRound();
     strategyPreview?.clear();
     boardSprites.clear();
     duelEffects.clear();
@@ -763,7 +782,7 @@ function renderHome() {
   if (strategyPreview) {
     shell(`<section class="panel strategy-hall">
       <h1>Vạn Vị Chi Giới</h1>
-      <div class="action-row"><a class="button" href="../../">Tháp Linh Hồn</a>${navButton('tcg', 'TCG')}${navButton('gacha', 'Gacha')}</div>
+      <div class="action-row"><a class="button" href="../../">Màn hình chính</a>${navButton('chess', 'Auto Chess')}${navButton('tcg', 'TCG')}${navButton('gacha', 'Gacha')}</div>
     </section>`);
     return;
   }
@@ -2039,6 +2058,13 @@ function matchCardArt(card) {
     : cardArt(card);
 }
 
+// CSS custom properties resolve relative URLs from the compiled stylesheet.
+// The strategy package keeps the original scene assets beside the HTML entry.
+function backdropForStyle(element) {
+  const src = cardBackdrop(element);
+  return strategyPreview ? new URL(src, document.baseURI).href : src;
+}
+
 function matchHeader(title, controls) {
   if (strategyPreview) return `<header class="match-header strategy-header"><h1>${title}</h1>
     <span data-strategy-rotate-hint role="status" hidden>Xoay ngang để chơi rộng hơn</span>
@@ -2183,7 +2209,7 @@ function renderTcg(resultReady = false) {
     const detail = card.type === 'unit' ? `${card.atk}/${card.max_def}`
       : card.type === 'trap' ? TCG_TRAP_LABELS[card.trigger?.when] : tcgEffectBadge(card);
     return `<div class="hand-card"><button class="playing-card has-splash rarity-${String(card.rarity || 'R').toLowerCase()} element-${card.element} ${selected ? 'selected' : ''} ${card.requires_character ? 'ultimate-card' : ''}" data-card="${escapeAttr(card.instance_id)}" ${opening || table || card.type.endsWith('_spell') ? `aria-pressed="${selected}"` : ''} ${reason ? `disabled title="${escapeAttr(reason)}"` : ''}>
-      <span class="card-cost ${cost < card.cost ? 'resonant' : ''}" aria-label="${cost} mana${cost < card.cost ? ', đã giảm 1 nhờ Cộng hưởng' : ''}">${cost}</span><span class="card-thumb card-illustration" style="--card-backdrop:url('${cardBackdrop(card.element)}')"><img src="${escapeAttr(matchCardArt(card))}" alt=""></span>
+      <span class="card-cost ${cost < card.cost ? 'resonant' : ''}" aria-label="${cost} mana${cost < card.cost ? ', đã giảm 1 nhờ Cộng hưởng' : ''}">${cost}</span><span class="card-thumb card-illustration" style="--card-backdrop:url('${backdropForStyle(card.element)}')"><img src="${escapeAttr(matchCardArt(card))}" alt=""></span>
       <span class="card-copy"><strong>${escapeHtml(cardName(card))}</strong><small>${card.requires_character ? 'Tuyệt kỹ' : CARD_TYPES[card.type]}${detail ? ' · ' + escapeHtml(detail) : ''}</small></span></button>
       <button type="button" class="hand-inspect" data-view-tcg-card="${escapeAttr(card.card_id)}" data-inspect-instance="${escapeAttr(card.instance_id)}" aria-label="Chi tiết ${escapeAttr(cardName(card))}">i</button></div>`;
   }).join('');
@@ -2743,7 +2769,7 @@ function tcgLanes(units, friendly, declared, blocked, targetIds, defending, canS
     const identity = `data-duel-id="${escapeAttr(unit.instance_id)}" data-ready="${tcgCanAttack(unit)}" data-rooted="${Boolean(unit.rootedUntil)}" ${guard ? 'data-guard' : ''} ${frontline ? 'data-frontline' : ''} ${timing}`;
     const atk = tcgUnitAttack(unit);
     const shield = unit.shield ? `<span class="lane-shield" title="Hộ thuẫn ${unit.shield}">+${unit.shield}</span>` : '';
-    const content = `<span class="tcg-unit-avatar card-illustration" style="--card-backdrop:url('${cardBackdrop(unit.element)}')">${portrait}</span><b>${escapeHtml(cardName(unit))}</b>
+    const content = `<span class="tcg-unit-avatar card-illustration" style="--card-backdrop:url('${backdropForStyle(unit.element)}')">${portrait}</span><b>${escapeHtml(cardName(unit))}</b>
       <span class="lane-stats" aria-label="${atk} tấn công, ${unit.current_def} phòng thủ${unit.shield ? ', ' + unit.shield + ' hộ thuẫn' : ''}"><b class="${unit.attackBuff < 0 ? 'lane-weakened' : unit.attackBuff > 0 ? 'lane-boost' : ''}">${atk}</b> / <b>${unit.current_def}</b>${shield}</span>
       <small class="lane-state" title="${badge}" aria-label="${badge}">${mark}</small>${frontline ? '<span class="tcg-frontline-label">Chủ chiến</span>' : ''}${guard ? '<span class="lane-guard" title="Hộ vệ" aria-label="Hộ vệ">◆</span>' : ''}${tcgImpact(unit.instance_id)}`;
     if (targetIds.has(unit.instance_id)) {
@@ -2850,7 +2876,7 @@ function renderDeck() {
       <p data-deck-empty hidden>Không có thẻ khớp bộ lọc.</p>
       <div class="deck-grid">${library.map((card) => {
         const copies = draft[card.card_id] ?? 0;
-        return `<article class="deck-card element-${card.element}" style="--card-backdrop:url('${cardBackdrop(card.element)}')" data-deck-entry="${card.card_id}"><img data-deck-drag="${card.card_id}" src="${escapeAttr(matchCardArt(card))}" alt="" loading="lazy"><div><button class="deck-card-name" type="button" data-view-tcg-card="${escapeAttr(card.card_id)}">${escapeHtml(cardName(card))}</button><small>${card.requires_character ? 'Tuyệt kỹ' : CARD_TYPES[card.type]} · ${card.cost} mana</small></div><div class="deck-count"><button class="button light" data-deck-id="${card.card_id}" data-change="-1" aria-label="Bớt ${escapeAttr(cardName(card))}" ${copies === 0 ? 'disabled' : ''}>−</button><b>${copies}</b><button class="button light" data-deck-id="${card.card_id}" data-change="1" aria-label="Thêm ${escapeAttr(cardName(card))}" ${copies === 2 || count >= TCG_TABLE_DECK_SIZE ? 'disabled' : ''}>+</button></div></article>`;
+        return `<article class="deck-card element-${card.element}" style="--card-backdrop:url('${backdropForStyle(card.element)}')" data-deck-entry="${card.card_id}"><img data-deck-drag="${card.card_id}" src="${escapeAttr(matchCardArt(card))}" alt="" loading="lazy"><div><button class="deck-card-name" type="button" data-view-tcg-card="${escapeAttr(card.card_id)}">${escapeHtml(cardName(card))}</button><small>${card.requires_character ? 'Tuyệt kỹ' : CARD_TYPES[card.type]} · ${card.cost} mana</small></div><div class="deck-count"><button class="button light" data-deck-id="${card.card_id}" data-change="-1" aria-label="Bớt ${escapeAttr(cardName(card))}" ${copies === 0 ? 'disabled' : ''}>−</button><b>${copies}</b><button class="button light" data-deck-id="${card.card_id}" data-change="1" aria-label="Thêm ${escapeAttr(cardName(card))}" ${copies === 2 || count >= TCG_TABLE_DECK_SIZE ? 'disabled' : ''}>+</button></div></article>`;
       }).join('')}</div>
     </section>`);
   const rows = [...app.querySelectorAll('[data-deck-entry]')];
@@ -2965,8 +2991,22 @@ function showBattleResult(title, content) {
     '<div class="action-row"><button type="button" class="button light" data-result-home>Về sảnh</button></div>');
   dialog.querySelector('[data-result-home]').addEventListener('click', () => { dialog.close(); navigate('home'); }, { once: true });
   dialog.addEventListener('cancel', event => event.preventDefault());
-  bindBattleResultCover(dialog);
+  if (strategyPreview?.liveBoard && runtime.page === 'chess') {
+    dialog.querySelector('[data-result-continue]').remove();
+    dialog.querySelector('[data-result-details]').hidden = false;
+    dialog.classList.remove('battle-result-cover');
+    dialog.classList.add('court-result');
+    dialog.querySelector('button')?.focus({ preventScroll:true });
+  } else bindBattleResultCover(dialog);
   return dialog;
+}
+
+// V4 keeps the formation mounted through lock, combat, the result and replay.
+// Standalone retains its canvas renderer. Neither view can resolve a second payout.
+let liveRound;
+function clearLiveRound() {
+  liveRound?.stop();
+  liveRound = undefined;
 }
 
 function renderChess() {
@@ -3043,103 +3083,133 @@ function renderChess() {
       ${run.result.rewardItem ? `<p>Nhặt được <b>${CHESS_ITEMS[run.result.rewardItem].name}</b>. Trang bị từ băng ghế ở vòng sau.</p>` : ''}
       <div class="action-row"><button class="button" data-chess-next>${run.hp <= 0 || !remaining || (run.lobby?.finish_condition !== 'last_survivor' && run.round >= (run.lobby?.max_rounds ?? 10)) ? 'Xem kết quả' : 'Sang vòng tiếp'}</button>${run.combat?.startActors ? '<button class="button light" data-chess-replay>Xem lại</button>' : ''}</div></div>` : '';
   const hasSelection = runtime.selectedBench !== null || runtime.selectedBoard !== null;
-  shell(`
-    ${matchHeader('Đấu trường linh thú', `
-      ${hasSelection ? '<button type="button" data-chess-inspect>Chi tiết quân đang chọn</button>' : ''}
-      ${preparing && opponent ? '<button type="button" data-chess-scout>Do thám đội hình</button>' : ''}
-      <button type="button" data-chess-standings>Bảng xếp hạng · ${remaining + Number(run.hp > 0)}/8</button>
-      ${run.phase !== 'finished' ? '<button type="button" data-chess-reset>Ván mới</button>' : ''}
-      ${hasSelection || !preparing ? `<button type="button" data-chess-synergy>Hiệp lực · ${activeSynergies}</button>` : ''}
-      <button type="button" data-chess-log>Nhật ký</button>`)}
-    <div class="chess-hud" aria-label="Trạng thái đấu trường">
-      <div><small>${round.neutral ? 'Vòng quái' : 'Vòng'}</small><b>${run.lobby ? round.label : run.round + '/10'}</b></div>
-      <div><small>Chỉ huy</small><b>${run.hp} HP</b></div>
-      <div><small>Cấp ${run.level}</small><b>${xp ? `${run.experience}/${xp} XP` : 'Tối đa'}</b></div>
-      <div title="Lãi +${Math.min(Math.floor(run.gold / 10), 5)} vàng"><small>Vàng</small><b class="chess-gold">◈ ${run.gold}</b></div>
-      <div><small>${locking ? 'Đã khóa' : preparing ? 'Chuẩn bị' : replaying ? 'Giao tranh' : 'Kết quả'}</small>
-        ${preparing ? `<b class="${run.preparationSeconds <= 5 ? 'clock-urgent' : ''}" data-chess-clock role="timer">${Math.ceil(run.preparationSeconds)} s</b>` : `<b>${run.wins}T · ${run.losses}B</b>`}</div>
-    </div>
-    <div class="match-layout chess-match" data-chess-phase="${preparing ? 'prep' : replaying ? 'combat' : locking ? 'locking' : 'result'}"><section class="chess-stage" aria-label="Bàn cờ">
-      ${replaying ? '<div class="chess-replay-stage"><canvas class="chess-replay" id="chess-replay" width="760" height="480" aria-label="Giao tranh Auto Chess"></canvas></div>'
-        : !preparing ? '<div class="chess-result-stage" aria-hidden="true"></div>' : `<div class="chess-board-fit"><div class="chess-formation ${run.lobby ? 'chess-hex' : ''}">
-          <div class="formation-label rival-label">${escapeHtml(opponentName)}${opponent ? `${opponent.neutral ? '' : ` <span>${opponent.hp} HP</span>`}<span class="rival-lineup" aria-hidden="true">${opponent.units.map(chessPortrait).join('')}</span>` : ''}</div>
-          <div class="chess-grid enemy-formation" role="group" aria-label="Nửa bàn đối thủ">${enemyCells}</div>
-          <div class="formation-divider" aria-hidden="true"><i>◆</i></div>
-          <div class="chess-grid player-formation" role="group" aria-label="Nửa bàn của bạn, 7 cột 4 hàng">${boardCells}</div>
-          <div class="formation-label">Đội hình <span>${run.board.length}/${run.level} quân</span></div>
-        </div></div>`}
-      ${preparing ? `<div class="chess-bench"><div class="bench-heading"><strong>Băng ghế · ${run.bench.length}/9</strong>${run.lobby ? renderChessItemBelt(run) : ''}</div><div class="bench-row" data-chess-bench-zone>${bench}</div></div>` : ''}
-    </section>${preparing || replaying || locking ? `<section class="match-command chess-controls" aria-label="Điều khiển đấu cờ">
-      ${replaying ? '<div class="replay-controls"><progress data-chess-replay-progress max="1" value="0" aria-label="Tiến độ giao tranh"></progress><div class="match-actions"><button class="button light" data-chess-pause>Tạm dừng</button><button class="button light" data-chess-speed aria-pressed="false">2×</button><button class="button" data-chess-skip>Bỏ qua</button></div></div>' : ''}
-      ${preparing ? `<div class="shop-heading"><strong>Cửa hàng</strong><span>${activeItem || hasSelection ? escapeHtml(selectionHint) : `<span class="chess-odds" title="${escapeAttr(oddsLabel)}" aria-label="Tỷ lệ cửa hàng. ${escapeAttr(oddsLabel)}">${odds.map(([cost, chance]) => `<b data-shop-tier="${cost}">${chance}%</b>`).join('')}</span>`}</span></div>
-      <div class="shop-row">${shop}</div><div class="chess-shop-actions"><div class="match-actions shop-tools">
-        <button class="button light" data-chess-refresh ${run.gold < 2 || run.shopLocked ? 'disabled' : ''}>Làm mới · 2 ◈</button>
-        <button class="button light" data-chess-xp ${run.gold < 4 || run.level >= 9 ? 'disabled' : ''}>${run.lobby ? '+4 XP' : 'Nâng cấp'} · 4 ◈</button>
-        <button class="button light" data-chess-lock aria-pressed="${run.shopLocked}">${run.shopLocked ? 'Mở khóa' : 'Khóa chợ'}</button>
+  const live = strategyPreview?.liveBoard;
+  const playbackTools = '<div class="replay-controls"><progress data-chess-replay-progress max="1" value="0" aria-label="Tiến độ giao tranh"></progress><div class="match-actions"><button class="button light" data-chess-pause>Tạm dừng</button><button class="button light" data-chess-speed aria-pressed="false">2×</button><button class="button" data-chess-skip>Bỏ qua</button></div></div>';
+  const reuse = live && app.querySelector('.chess-match[data-live-phase]') &&
+    (replaying || (result && run.phase !== 'finished' && liveRound));
+  if (!reuse) {
+    clearLiveRound();
+    shell(`
+      ${matchHeader('Đấu trường linh thú', `
+        ${hasSelection ? '<button type="button" data-chess-inspect>Chi tiết quân đang chọn</button>' : ''}
+        ${preparing && opponent ? '<button type="button" data-chess-scout>Do thám đội hình</button>' : ''}
+        <button type="button" data-chess-standings>Bảng xếp hạng · ${remaining + Number(run.hp > 0)}/8</button>
+        ${run.phase !== 'finished' ? '<button type="button" data-chess-reset>Ván mới</button>' : ''}
+        ${hasSelection || !preparing ? `<button type="button" data-chess-synergy>Hiệp lực · ${activeSynergies}</button>` : ''}
+        <button type="button" data-chess-log>Nhật ký</button>`)}
+      <div class="chess-hud" aria-label="Trạng thái đấu trường">
+        <div><small>${round.neutral ? 'Vòng quái' : 'Vòng'}</small><b>${run.lobby ? round.label : run.round + '/10'}</b></div>
+        <div><small>Chỉ huy</small><b>${run.hp} HP</b></div>
+        <div><small>Cấp ${run.level}</small><b>${xp ? `${run.experience}/${xp} XP` : 'Tối đa'}</b></div>
+        <div title="Lãi +${Math.min(Math.floor(run.gold / 10), 5)} vàng"><small>Vàng</small><b class="chess-gold">◈ ${run.gold}</b></div>
+        <div><small>${locking ? 'Đã khóa' : preparing ? 'Chuẩn bị' : replaying ? 'Giao tranh' : 'Kết quả'}</small>
+          ${preparing ? `<b class="${run.preparationSeconds <= 5 ? 'clock-urgent' : ''}" data-chess-clock role="timer">${Math.ceil(run.preparationSeconds)} s</b>` : `<b>${run.wins}T · ${run.losses}B</b>`}</div>
       </div>
-      <div class="match-actions chess-ready ${runtime.selectedBoard !== null ? 'has-board-selection' : ''}">
-        ${hasSelection ? `${runtime.selectedBoard !== null ? `<button class="button light" data-chess-bench ${run.bench.length >= 9 ? 'disabled' : ''}>Rút về ghế</button>` : ''}
-          <button class="button danger" data-chess-sell data-chess-sell-zone>Bán quân</button>` : `<button type="button" class="button light" data-chess-synergy>Hiệp lực · ${activeSynergies}</button><span class="chess-sell-zone" data-chess-sell-zone>Kéo để bán</span>`}
-        <button class="button" data-chess-fight ${!run.board.length || !opponent ? 'disabled' : ''}>Chiến đấu</button>
-      </div></div>` : ''}
-      ${locking ? '<p class="match-hint" role="status">Đang vào giao tranh…</p>' : ''}
-      ${runtime.notice ? `<p class="notice" role="status">${escapeHtml(runtime.notice)}</p>` : ''}
-    </section>` : ''}</div>
-  `);
-  if (result) showBattleResult('Kết quả đấu cờ', result);
-  app.querySelector('[data-chess-log]').addEventListener('click', () => openInfoDialog('Nhật ký đấu trường', renderTextLog(run.log)));
-  app.querySelector('[data-chess-standings]').addEventListener('click', () => showChessStandings(run));
-  for (const button of app.querySelectorAll('[data-chess-item]')) button.addEventListener('click', () => {
-    const index = Number(button.dataset.chessItem);
-    runtime.selectedChessItem = runtime.selectedChessItem === index ? null : index;
-    runtime.selectedBench = runtime.selectedBoard = null;
-    renderChess();
-  });
-  app.querySelector('[data-chess-reset]')?.addEventListener('click', () => {
-    const dialog = openInfoDialog('Ván đấu cờ mới', '<p>Ván đang chơi sẽ kết thúc. Bắt đầu lại với bàn lục giác và bảy đối thủ bot.</p><button type="button" class="button" data-chess-confirm-new>Bắt đầu ván mới</button>');
-    dialog.querySelector('[data-chess-confirm-new]').addEventListener('click', () => {
-      dialog.close();
-      startNewChessRun();
+      <div class="match-layout chess-match" data-chess-phase="${preparing || live ? 'prep' : replaying ? 'combat' : locking ? 'locking' : 'result'}"><section class="chess-stage" aria-label="Bàn cờ">
+        ${replaying && !live ? '<div class="chess-replay-stage"><canvas class="chess-replay" id="chess-replay" width="760" height="480" aria-label="Giao tranh Auto Chess"></canvas></div>'
+          : !preparing && !live ? '<div class="chess-result-stage" aria-hidden="true"></div>' : `<div class="chess-board-fit"><div class="chess-formation ${run.lobby ? 'chess-hex' : ''}">
+            <div class="formation-label rival-label">${escapeHtml(opponentName)}${opponent ? `${opponent.neutral ? '' : ` <span>${opponent.hp} HP</span>`}<span class="rival-lineup" aria-hidden="true">${opponent.units.map(chessPortrait).join('')}</span>` : ''}</div>
+            <div class="chess-grid enemy-formation" role="group" aria-label="Nửa bàn đối thủ">${enemyCells}</div>
+            <div class="formation-divider" aria-hidden="true"><i>◆</i></div>
+            <div class="chess-grid player-formation" role="group" aria-label="Nửa bàn của bạn, 7 cột 4 hàng">${boardCells}</div>
+            <div class="formation-label">Đội hình <span>${run.board.length}/${run.level} quân</span></div>
+          </div>${strategyPreview ? `<aside class="formation-traits" aria-label="Hiệp lực đội hình">
+            <b>Hiệp lực · ${activeSynergies}</b>${synergies}
+          </aside><aside class="formation-coach"><b>${run.board.length ? 'Đội hình của bạn' : 'Xếp quân đầu tiên'}</b>
+            <p>${run.board.length >= run.level ? 'Nâng cấp để đưa thêm quân ra sân.' :
+              run.bench.length ? 'Chọn quân ở băng ghế, rồi chạm ô sáng bên phía bạn.' :
+              run.board.length ? 'Mua thêm quân hoặc bắt đầu giao tranh.' : 'Kéo một quân từ cửa hàng vào nửa bàn màu xanh.'}</p>
+            <div>${run.board.map(chessPortrait).join('')}</div></aside>` : ''}</div>`}
+        ${preparing || live ? `<div class="chess-bench"><div class="bench-heading"><strong>Băng ghế · ${run.bench.length}/9</strong>${run.lobby ? renderChessItemBelt(run) : ''}</div><div class="bench-row" data-chess-bench-zone>${bench}</div></div>` : ''}
+      </section>${preparing || replaying || locking || live ? `<section class="match-command chess-controls" aria-label="Điều khiển đấu cờ">
+        ${replaying && !live ? playbackTools : ''}
+        ${preparing || live ? `<div class="shop-heading"><strong>Cửa hàng</strong><span>${activeItem || hasSelection ? escapeHtml(selectionHint) : `<span class="chess-odds" title="${escapeAttr(oddsLabel)}" aria-label="Tỷ lệ cửa hàng. ${escapeAttr(oddsLabel)}">${odds.map(([cost, chance]) => `<b data-shop-tier="${cost}">${chance}%</b>`).join('')}</span>`}</span></div>
+        <div class="shop-row">${shop}</div><div class="chess-shop-actions"><div class="match-actions shop-tools">
+          <button class="button light" data-chess-refresh ${run.gold < 2 || run.shopLocked ? 'disabled' : ''}>Làm mới · 2 ◈</button>
+          <button class="button light" data-chess-xp ${run.gold < 4 || run.level >= 9 ? 'disabled' : ''}>${run.lobby ? '+4 XP' : 'Nâng cấp'} · 4 ◈</button>
+          <button class="button light" data-chess-lock aria-pressed="${run.shopLocked}">${run.shopLocked ? 'Mở khóa' : 'Khóa chợ'}</button>
+        </div>
+        <div class="match-actions chess-ready ${runtime.selectedBoard !== null ? 'has-board-selection' : ''}">
+          ${hasSelection ? `${runtime.selectedBoard !== null ? `<button class="button light" data-chess-bench ${run.bench.length >= 9 ? 'disabled' : ''}>Rút về ghế</button>` : ''}
+            <button class="button danger" data-chess-sell data-chess-sell-zone>Bán quân</button>` : `<button type="button" class="button light" data-chess-synergy>Hiệp lực · ${activeSynergies}</button><span class="chess-sell-zone" data-chess-sell-zone>Kéo để bán</span>`}
+          <button class="button" data-chess-fight ${!run.board.length || !opponent ? 'disabled' : ''}>Chiến đấu</button>
+        </div></div>` : ''}
+        ${locking ? '<p class="match-hint" role="status">Đang vào giao tranh…</p>' : ''}
+        ${runtime.notice ? `<p class="notice" role="status">${escapeHtml(runtime.notice)}</p>` : ''}
+      </section>` : ''}</div>
+    `);
+    app.querySelector('[data-chess-log]').addEventListener('click', () => openInfoDialog('Nhật ký đấu trường', renderTextLog(run.log)));
+    app.querySelector('[data-chess-standings]').addEventListener('click', () => showChessStandings(run));
+    for (const button of app.querySelectorAll('[data-chess-item]')) button.addEventListener('click', () => {
+      const index = Number(button.dataset.chessItem);
+      runtime.selectedChessItem = runtime.selectedChessItem === index ? null : index;
+      runtime.selectedBench = runtime.selectedBoard = null;
+      renderChess();
     });
-  });
-  app.querySelector('[data-chess-synergy]')?.addEventListener('click', () => openInfoDialog('Hiệp lực đội hình', synergies));
-  if (preparing) {
-    bindChessDrag(run);
-    const merge = strategyPreview && app.querySelector('[data-chess-merge]');
-    if (merge && !runtime.chessUpgrade.played) {
-      runtime.chessUpgrade.played = true;
-      strategyPreview.cue('legendary', merge.closest('button'));
+    app.querySelector('[data-chess-reset]')?.addEventListener('click', () => {
+      const dialog = openInfoDialog('Ván đấu cờ mới', '<p>Ván đang chơi sẽ kết thúc. Bắt đầu lại với bàn lục giác và bảy đối thủ bot.</p><button type="button" class="button" data-chess-confirm-new>Bắt đầu ván mới</button>');
+      dialog.querySelector('[data-chess-confirm-new]').addEventListener('click', () => {
+        dialog.close();
+        startNewChessRun();
+      });
+    });
+    app.querySelector('[data-chess-synergy]')?.addEventListener('click', () => openInfoDialog('Hiệp lực đội hình', synergies));
+    if (preparing) {
+      bindChessDrag(run);
+      const merge = strategyPreview && app.querySelector('[data-chess-merge]');
+      if (merge && !runtime.chessUpgrade.played) {
+        runtime.chessUpgrade.played = true;
+        strategyPreview.cue('legendary', merge.closest('button'));
+      }
+    }
+    app.querySelectorAll('[data-buy]').forEach((button) => button.addEventListener('click', () => updateChess(() => buyChessOffer(runtime.chess, Number(button.dataset.buy)))));
+    app.querySelectorAll('[data-chess-bench-slot]').forEach(button => button.addEventListener('click', () => {
+      if (runtime.selectedChessItem !== null) {
+        if (button.hasAttribute('data-bench')) placeChessItem(run, runtime.selectedChessItem, 'bench', Number(button.dataset.bench));
+        return;
+      }
+      const slot = Number(button.dataset.chessBenchSlot);
+      const source = selectedChessSource();
+      if (source) updateChess(() => arrangeChessUnit(run, source, { zone: 'bench', slot }));
+      else if (button.hasAttribute('data-bench')) { runtime.selectedBench = Number(button.dataset.bench); renderChess(); }
+    }));
+    app.querySelector('[data-chess-inspect]')?.addEventListener('click', () => showChessUnit(run, selectedChessSource()));
+    app.querySelectorAll('[data-cell]').forEach(button => button.addEventListener('click', () => {
+      if (runtime.selectedChessItem === null) return onChessCell(button.dataset.cell);
+      if (button.hasAttribute('data-chess-board-index')) placeChessItem(run, runtime.selectedChessItem, 'board', Number(button.dataset.chessBoardIndex));
+    }));
+    app.querySelector('[data-chess-refresh]')?.addEventListener('click', () => updateChess(() => refreshChessShop(runtime.chess, runtime.units, runtime.shopConfig)));
+    app.querySelector('[data-chess-lock]')?.addEventListener('click', () => updateChess(() => toggleChessLock(runtime.chess)));
+    app.querySelector('[data-chess-bench]')?.addEventListener('click', () => updateChess(() => benchChessUnit(runtime.chess, runtime.selectedBoard)));
+    app.querySelector('[data-chess-scout]')?.addEventListener('click', () => showChessScout(opponent, Boolean(run.lobby)));
+    app.querySelector('[data-chess-sell]')?.addEventListener('click', sellSelectedChessUnit);
+    app.querySelector('[data-chess-xp]')?.addEventListener('click', () => updateChess(() => buyChessExperience(runtime.chess, runtime.units, runtime.shopConfig)));
+    app.querySelector('[data-chess-fight]')?.addEventListener('click', lockChessRound);
+  }
+  if (live && !preparing) {
+    clearLiveRound();
+    if (replaying) {
+      liveRound = live.start(app, runtime.chessReplay, playbackTools);
+    } else {
+      live.freeze(app, locking ? 'lock' : 'result', locking ? 'Đã khóa' : 'Kết quả');
+      if (result) {
+        app.querySelector('.chess-hud > div:last-child b').textContent = run.wins + 'T · ' + run.losses + 'B';
+        app.querySelector('.chess-hud > div:nth-child(2) b').textContent = run.hp + ' HP';
+        app.querySelector('.chess-gold').textContent = '◈ ' + run.gold;
+      }
     }
   }
+  if (result) showBattleResult('Kết quả đấu cờ', result);
+  app.querySelector('[data-chess-replay]')?.addEventListener('click', () => {
+    if (live) app.querySelector('.battle-result-dialog')?.close();
+    startChessReplay(run.combat);
+    renderChess();
+  });
   if (replaying) {
     app.querySelector('[data-chess-pause]').textContent = runtime.chessReplayPaused ? 'Tiếp tục' : 'Tạm dừng';
     app.querySelector('[data-chess-speed]').setAttribute('aria-pressed', String(runtime.chessReplaySpeed === 2));
-    runtime.chessReplay.draw(app.querySelector('#chess-replay'), runtime.save.settings.effectsLimited);
+    if (!live) runtime.chessReplay.draw(app.querySelector('#chess-replay'), runtime.save.settings.effectsLimited);
   }
-  app.querySelectorAll('[data-buy]').forEach((button) => button.addEventListener('click', () => updateChess(() => buyChessOffer(runtime.chess, Number(button.dataset.buy)))));
-  app.querySelectorAll('[data-chess-bench-slot]').forEach(button => button.addEventListener('click', () => {
-    if (runtime.selectedChessItem !== null) {
-      if (button.hasAttribute('data-bench')) placeChessItem(run, runtime.selectedChessItem, 'bench', Number(button.dataset.bench));
-      return;
-    }
-    const slot = Number(button.dataset.chessBenchSlot);
-    const source = selectedChessSource();
-    if (source) updateChess(() => arrangeChessUnit(run, source, { zone: 'bench', slot }));
-    else if (button.hasAttribute('data-bench')) { runtime.selectedBench = Number(button.dataset.bench); renderChess(); }
-  }));
-  app.querySelector('[data-chess-inspect]')?.addEventListener('click', () => showChessUnit(run, selectedChessSource()));
-  app.querySelectorAll('[data-cell]').forEach(button => button.addEventListener('click', () => {
-    if (runtime.selectedChessItem === null) return onChessCell(button.dataset.cell);
-    if (button.hasAttribute('data-chess-board-index')) placeChessItem(run, runtime.selectedChessItem, 'board', Number(button.dataset.chessBoardIndex));
-  }));
-  app.querySelector('[data-chess-refresh]')?.addEventListener('click', () => updateChess(() => refreshChessShop(runtime.chess, runtime.units, runtime.shopConfig)));
-  app.querySelector('[data-chess-lock]')?.addEventListener('click', () => updateChess(() => toggleChessLock(runtime.chess)));
-  app.querySelector('[data-chess-bench]')?.addEventListener('click', () => updateChess(() => benchChessUnit(runtime.chess, runtime.selectedBoard)));
-  app.querySelector('[data-chess-scout]')?.addEventListener('click', () => showChessScout(opponent, Boolean(run.lobby)));
-  app.querySelector('[data-chess-sell]')?.addEventListener('click', sellSelectedChessUnit);
-  app.querySelector('[data-chess-xp]')?.addEventListener('click', () => updateChess(() => buyChessExperience(runtime.chess, runtime.units, runtime.shopConfig)));
-  app.querySelector('[data-chess-fight]')?.addEventListener('click', lockChessRound);
-  app.querySelector('[data-chess-replay]')?.addEventListener('click', () => { startChessReplay(run.combat); renderChess(); });
   app.querySelector('[data-chess-skip]')?.addEventListener('click', event => {
     if (!strategyPreview) { runtime.chessReplay = null; return renderChess(); }
     runtime.chessReplay.skipToFinalAction();
@@ -3181,7 +3251,10 @@ function lockChessRound() {
   if (runtime.chess.phase !== 'prepare' || runtime.chessLock !== null) return;
   runtime.chess.preparationSeconds = 0;
   runtime.chessLock = 1;
-  renderChess();
+  if (strategyPreview?.liveBoard) {
+    runtime.selectedBench = runtime.selectedBoard = runtime.selectedChessItem = null;
+    strategyPreview.liveBoard.freeze(app, 'lock', 'Đã khóa');
+  } else renderChess();
 }
 
 function updateChessClock(delta) {
@@ -3359,6 +3432,7 @@ function chessPortrait(unit) {
 
 function startChessReplay(combat) {
   runtime.chessReplay = new ChessReplay(combat, spriteRenderer, app.dataset.motion === 'reduced', Boolean(strategyPreview));
+  if (strategyPreview?.liveBoard) runtime.chessReplay.duration = Math.max(4, Math.min(11, combat.tick / 29));
   runtime.chessResultPause = strategyPreview && new ResultPause();
   runtime.chessReplayPaused = false;
   runtime.chessReplaySpeed = 1;
@@ -3366,14 +3440,16 @@ function startChessReplay(combat) {
 
 function drawChessReplay(delta) {
   const canvas = app.querySelector('#chess-replay');
-  if (!canvas || !runtime.chessReplay) return;
+  if ((!canvas && !liveRound) || !runtime.chessReplay) return;
   if (runtime.chessReplayPaused) return;
   const replay = runtime.chessReplay;
   const ended = replay.advance(delta * runtime.chessReplaySpeed * COMBAT_PLAYBACK_RATE, (event, point) => {
     if (event) runtime.audio.handle(event);
-    if (point) strategyPreview?.cue(point.kind, canvas, point);
+    if (point && liveRound) strategyPreview.cue(point.kind, liveRound.target(point.actorId), { ...point, x: .5, y: .25 });
+    else if (point) strategyPreview?.cue(point.kind, canvas, point);
   });
-  replay.draw(canvas, runtime.save.settings.effectsLimited);
+  if (liveRound) liveRound.paint(runtime.save.settings.effectsLimited);
+  else replay.draw(canvas, runtime.save.settings.effectsLimited);
   app.querySelector('[data-chess-replay-progress]').value = Math.min(1, replay.elapsed / replay.duration);
   if (ended && (!runtime.chessResultPause || runtime.chessResultPause.ready(delta * 1000, strategyPreview.pending()))) {
     runtime.chessReplay = null;
@@ -3402,6 +3478,7 @@ function sellSelectedChessUnit() {
 }
 
 function updateChess(action) {
+  if (strategyPreview?.liveBoard && (runtime.chessLock !== null || runtime.chessReplay)) return;
   try { runtime.chess = action(); runtime.selectedBench = null; runtime.selectedBoard = null; runtime.selectedChessItem = null; runtime.notice = ''; saveNow(); }
   catch (error) { runtime.notice = error.message; }
   render();
@@ -3650,7 +3727,7 @@ function renderRoster() {
   const party = adventureParty(save);
   const deployed = party.some(actor => actor.id === member?.id);
   const from = available.findIndex(spirit => spirit.id === definition.id);
-  shell(`<section class="spirit-profile" style="--spirit-backdrop:url('${cardBackdrop(element)}')" aria-label="Hồ sơ Vị Linh">
+  shell(`<section class="spirit-profile" style="--spirit-backdrop:url('${backdropForStyle(element)}')" aria-label="Hồ sơ Vị Linh">
       <div class="spirit-portrait" style="--unit-color:${elementColors[element]}" data-rarity="${rarity}">
         <div class="spirit-stage-art">${spiritImage(definition.id, true, { showcase: true })}</div>
         ${model ? `<div class="spirit-model" aria-label="Mô hình chibi" hidden>${model}</div>
@@ -3847,13 +3924,13 @@ function renderSettings(asOverlay = false) {
     ${asOverlay ? '' : guestActions}</section>${asOverlay ? '' : cloudPanel}${guestPanel}${hdPanel}`;
   const host = asOverlay ? openInfoDialog('Cài đặt', content) : app;
   if (!asOverlay) shell(pageHeader(runtime.cloud ? 'Tài khoản' : 'Thiết bị này', 'Cài đặt', '') + content);
-  host.querySelectorAll('[data-setting]').forEach((input) => input.addEventListener('input', () => { runtime.save.settings[input.dataset.setting] = Number(input.value); input.nextElementSibling.textContent = `${input.value}%`; runtime.audio.setSettings(runtime.save.settings); saveNow(); }));
+  host.querySelectorAll('[data-setting]').forEach((input) => input.addEventListener('input', () => { runtime.save.settings[input.dataset.setting] = Number(input.value); strategyPreview?.audio?.updateMix(runtime.save.settings, input.dataset.setting); input.nextElementSibling.textContent = `${input.value}%`; runtime.audio.setSettings(runtime.save.settings); saveNow(); }));
   host.querySelector('[data-setting-effects]')?.addEventListener('change', ({ target }) => {
     settings.effectsLimited = target.checked;
     target.nextElementSibling.textContent = settings.effectsLimited ? 'Bật' : 'Tắt';
     saveNow();
   });
-  host.querySelector('[data-setting-motion]')?.addEventListener('change', (event) => { runtime.save.settings.reducedMotion = event.target.checked; syncMotion(); saveNow(); event.target.nextElementSibling.textContent = settings.reducedMotion ? 'Bật' : 'Tắt'; });
+  host.querySelector('[data-setting-motion]')?.addEventListener('change', (event) => { runtime.save.settings.reducedMotion = event.target.checked; strategyPreview?.audio?.updateMix(settings, 'reducedMotion'); syncMotion(); saveNow(); event.target.nextElementSibling.textContent = settings.reducedMotion ? 'Bật' : 'Tắt'; });
   host.querySelector('[data-reset-save]')?.addEventListener('click', () => {
     if (!confirm('Xóa tiến trình đã lưu trên thiết bị này?')) return;
     localStorage.removeItem(SAVE_KEY);
@@ -3950,7 +4027,7 @@ function render() {
       accountApi ? async report => enterAccount(await accountApi.bootstrap(), report) : null);
     if (strategyPreview) {
       const entry = app.querySelector('[data-enter]');
-      entry.querySelector('span').textContent = strategyPreview.mode === 'gacha' ? 'Mở Gacha' : 'Vào TCG';
+      entry.querySelector('span').textContent = strategyPreview.mode === 'gacha' ? 'Mở Gacha' : strategyPreview.mode === 'chess' ? 'Vào Auto Chess' : 'Vào TCG';
       entry.insertAdjacentHTML('afterend', '<a class="button light" href="../../">Về màn hình chính</a>');
     }
     if (resume) {

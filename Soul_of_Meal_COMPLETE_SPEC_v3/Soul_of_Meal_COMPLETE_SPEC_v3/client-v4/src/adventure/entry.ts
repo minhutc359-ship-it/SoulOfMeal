@@ -13,9 +13,11 @@ import './play.css';
 import './field.css';
 import './story.css';
 import './world.css';
+import './feast.css';
 
 export function mountAdventure(host: HTMLElement, saves: SaveStore, onExit: () => void,
-  music: { muted: () => boolean; toggle: () => void }, notice = '') {
+  music: { muted: () => boolean; toggle: () => void }, notice = '',
+  door: 'adventure' | 'training' | 'spirits' | 'bag' = 'adventure') {
   let dispose: (() => void) | undefined;
   let active = true;
   let loading = false;
@@ -94,7 +96,11 @@ export function mountAdventure(host: HTMLElement, saves: SaveStore, onExit: () =
   }
 
   const save = getSave(saves);
-  if (stage(save) === 'new' && save.quest.v4OpeningSeen !== true && !save.legacyArchive) cinematic('opening', 'village', true);
+  if (door === 'training') challenge('training', onExit);
+  else if (door === 'spirits' || door === 'bag') {
+    musicScene('village');
+    void visit(door, onExit);
+  } else if (stage(save) === 'new' && save.quest.v4OpeningSeen !== true && !save.legacyArchive) cinematic('opening', 'village', true);
   else {
     const resumeForest = stage(save) === 'ready' && (
       save.quest.v4ForestArea === 'forest' || (save.quest.v4ForestArea !== 'village' && forestTrailProgress(save) > 0)

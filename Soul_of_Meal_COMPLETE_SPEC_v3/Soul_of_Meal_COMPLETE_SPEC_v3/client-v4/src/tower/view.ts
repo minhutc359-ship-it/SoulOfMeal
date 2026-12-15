@@ -1,9 +1,10 @@
+import { ring, stamp } from '../art/marks.ts';
 import { drawSprite, imageAsset, loadSprites } from '../adventure/art.ts';
 import type { Sprite } from '../adventure/art.ts';
 import { shieldArt, trails } from '../fx/art.ts';
 import { sceneEffects } from '../fx/scene.js';
 import { spriteActor } from '../fx/bridge.js';
-import { BASIC_CHAIN, SKILLS, COLORS, REACTIONS } from './progression.ts';
+import { AUDIO_GROUP, BASIC_CHAIN, SKILLS, COLORS, REACTIONS } from './progression.ts';
 import { actorSprite, bossName, ENEMY_FX } from './combat.ts';
 import type { Event, TowerBattle } from './combat.ts';
 import { HEIGHT, WIDTH, hazardPhase, landmarkName } from './world.ts';
@@ -305,8 +306,15 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           const warnY=y-size*.70;
           bar(x,warnY,enemy.hp/enemy.maxHp,enemy.type==='boss'?57:23,'#ef996c');
           if (cast && battle.tick<cast.hit) {
+            const threat = cast.phase>0 && cast.skill==='melee' ? cast.target-sx : x;
+            const charge = reduced ? 1 : Math.max(.25, 1-(cast.hit-battle.tick)/22);
+            context.save();
+            context.globalAlpha=.52+charge*.45;
+            stamp(context,ring.danger,threat,y,enemy.type==='boss'?86:52,18);
+            stamp(context,8,x,warnY-13,16+charge*6);
+            context.restore();
             if (cast.phase>0) frameText('Né khỏi vị trí!',x,warnY-7,10,'#ffb982');
-            else if (!combat) frameText('!',x,warnY-7,10,'#ffb982');
+
             if (cast.phase>0 && cast.skill==='melee') frameText('Né!',cast.target-sx,y-9,10,'#ffd583');
           } else if (enemy.type==='boss' && !battle.state.end) frameText(`${bossName(battle.map)} · ${enemy.phase+1}`,x,warnY-6);
           else if (enemy.affixes.length) frameText(enemy.affixes.map(affix=>AFFIX_LABELS[affix]).join(' · '),x,warnY-6,8,'#ffd477');
@@ -320,6 +328,21 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       const pose = dead?'defeat':cast?cast.skill==='basic'?(BASIC_CHAIN[cast.chain??0]?.clip ?? 'attack_a'):SKILLS[cast.skill]?.ultimate?'ultimate_01':'skill_01'
         : h.dashEnd>battle.tick || !h.grounded?'run':hurt?'hit':Math.abs(h.vx)>.1?'run':'idle';
       const age = dead?battle.tick-h.dead!:cast?retimedAge(cast,battle.tick):hurt?battle.tick-h.hurt:time*47;
+      if (cast && !dead && cast.skill !== 'basic') {
+        const skill=SKILLS[cast.skill];
+        if (skill) {
+          const windup = (battle.tick-cast.from)/Math.max(1,cast.hit-cast.from);
+          const amount = reduced ? 1 : Math.max(.1, Math.min(1,windup,(cast.end-battle.tick)/8));
+          const size = (skill.ultimate?110:68)*(.72+.28*amount);
+          context.save();
+          context.translate(hx,hy-2);
+          context.scale(1,.35);
+          context.rotate(reduced?0:windup*1.7);
+          context.globalAlpha=amount;
+          stamp(context,ring[AUDIO_GROUP[skill.element]],0,0,size);
+          context.restore();
+        }
+      }
       drawSprite(context,sprites.get(heroId)!,pose,reduced?0:age,hx,hy,cast?.direction??h.facing,79,dead?25:cast?cast.end-cast.from:undefined);
       if (h.shield>0) context.drawImage(shield,hx-24,hy-55,48,48);
       if (h.combo>=3 && h.comboEnd>battle.tick) frameText(`${h.combo} liên kích`,hx,hy-62,9,'#ffd783');

@@ -17,6 +17,9 @@ const expectPixels = canvas => expect.poll(() => canvas.evaluate(node => (
 
 test('Preview opens TCG, animates opening cards, and automatically reveals an armed trap', async ({ page }) => {
   const errors = [];
+  page.on('response', response => {
+    if (response.status() >= 400 && response.url().includes('/original/scenes/')) errors.push(response.url());
+  });
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/');
   await page.getByRole('link', { name: 'TCG', exact: true }).click();
@@ -59,12 +62,12 @@ test('Preview opens TCG, animates opening cards, and automatically reveals an ar
   expect(errors).toEqual([]);
 });
 
-test('Preview retains only Tower, TCG and Gacha and saves a boss-ticket summon across reloads', async ({ page }) => {
+test('Preview has five doors and saves a boss-ticket summon across reloads', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button',{name:'Tháp Linh Hồn',exact:true})).toBeVisible();
   await expect(page.getByRole('link',{name:'TCG',exact:true})).toBeVisible();
-  await expect(page.getByRole('link',{name:'Auto Chess',exact:true})).toHaveCount(0);
-  await expect(page.getByRole('button',{name:'Bắt đầu',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'Auto Chess',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Bắt đầu',exact:true})).toBeVisible();
   const legacy=createDefaultSave();
   legacy.meta.wallet.ticket=0;
   legacy.settings.reducedSummonMotion=true;
@@ -92,8 +95,8 @@ test('Preview retains only Tower, TCG and Gacha and saves a boss-ticket summon a
   expect(saved.meta.history).toHaveLength(1);
   expect(saved.towerSummonedHeroes).toContain(saved.meta.history[0].items[0].id);
   await page.goto('/strategy/client/index.html?mode=chess');
-  await page.getByRole('button',{name:'Vào TCG',exact:true}).click();
-  await expect(page.getByRole('heading',{name:'Thẻ chiến thuật'})).toBeVisible();
+  await page.getByRole('button',{name:'Vào Auto Chess',exact:true}).click();
+  await expect(page.locator('.chess-formation')).toBeVisible();
 });
 
 test('TCG tries landscape when entering and leaves the final blow visible before the result', async ({ page }, info) => {

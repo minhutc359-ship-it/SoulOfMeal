@@ -794,8 +794,8 @@
     },
     {
       "path": "client/src/main.js",
-      "bytes": 252459,
-      "sha256": "151dfe9730c3500a862c0464a7d6ae3b71dddf335224d83c7bcda9efa17b2b72"
+      "bytes": 256934,
+      "sha256": "ff3d5c25fb48f834886a75e14c3a6a93bdc3e201e8583bc6138532cad2933c2b"
     },
     {
       "path": "client/src/modes/adventure.js",
@@ -1474,8 +1474,8 @@
     },
     {
       "path": "client/src/core/audio.js",
-      "bytes": 8231,
-      "sha256": "adddd3e81e1606b269dfae7cc7c0ddffe9001efd3aaa46554c046f539ff9e249"
+      "bytes": 8480,
+      "sha256": "e09d84ee9fff14124de7f5902a6f9d3ad50886131be8fb65db503060d9dfbe74"
     },
     {
       "path": "client/src/modes/adventureBalance.js",
@@ -1489,8 +1489,8 @@
     },
     {
       "path": "client/src/render/chessReplay.js",
-      "bytes": 14924,
-      "sha256": "a748775d0abe2bd19f752038992ec4728118874359f56c0e8c298cfde8606187"
+      "bytes": 14998,
+      "sha256": "5b5177c25a62121b626a9c23eb486204c84316c2b4a73faf5f54a964c66f39a8"
     },
     {
       "path": "scripts/build_battle_poses.py",

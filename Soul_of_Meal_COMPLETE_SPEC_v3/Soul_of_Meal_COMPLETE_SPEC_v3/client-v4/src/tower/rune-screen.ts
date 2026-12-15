@@ -1,3 +1,4 @@
+import { waypoints } from '../art/marks.ts';
 import { elementIcons } from '../adventure/art.ts';
 import { ATTRIBUTES, AUDIO_GROUP, KEYSTONE_TEXT, LABELS, RUNES, SKILLS, runeIssue } from './progression.ts';
 import type { Build, Element, Rune, Shape } from './progression.ts';
@@ -100,12 +101,8 @@ export function paintRuneLinks(board: HTMLElement, selected: string | undefined)
     const x=a.left+a.width*.5-bounds.left,y=a.top+a.height*.5-bounds.top;
     const endX=b.left+b.width*.5-bounds.left,endY=b.top+b.height*.5-bounds.top;
     const active=traced.has(id) || target.dataset.runeState==='learned';
-    ctx.strokeStyle=active?'#e9c16f':'#637063a8';
-    ctx.lineWidth=active?2:1;
-    ctx.beginPath();
-    ctx.moveTo(x,y);
-    const middle=(x+endX)*.5;
-    ctx.bezierCurveTo(middle,y,middle,endY,endX,endY);
-    ctx.stroke();
+    ctx.globalAlpha=active?1:.42;
+    waypoints(ctx,x,y,endX,endY,active?17:12,13,0,11);
+    ctx.globalAlpha=1;
   }
 }

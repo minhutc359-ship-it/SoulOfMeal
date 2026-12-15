@@ -3,30 +3,67 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1d1914">
+  <meta name="theme-color" content="#231522">
   <title>Soul of Meal — Vạn Vị Chi Giới</title>
 </head>
 <body>
   <main id="game">
-    <section class="panel" aria-labelledby="scene-title">
-      <p class="edition">Soul of Meal</p>
+    <div class="embers" aria-hidden="true"></div>
+    <section class="launch" aria-labelledby="scene-title">
+      <div class="crest" role="img" aria-label="Soul of Meal"></div>
       <h1 id="scene-title" tabindex="-1">Vạn Vị Chi Giới</h1>
-      <p id="scene-detail">Đang kiểm tra hồ sơ trên thiết bị…</p>
+      <p id="scene-detail" hidden></p>
       <p id="feedback" role="status" hidden></p>
-      <div class="actions" id="title-actions">
-        <button id="open-tower" type="button" disabled>Tháp Linh Hồn</button>
-        <button id="open-save" type="button" hidden disabled>Đang tải…</button>
+      <div id="title-actions">
+        <button class="mode quest" id="open-tower" type="button" aria-label="Tháp Linh Hồn" aria-describedby="tower-action" disabled>
+          <i class="symbol pagoda" aria-hidden="true"></i>
+          <span>Tháp Linh Hồn<small id="tower-action">Hành trình · Tầng 1</small></span>
+          <b aria-hidden="true"></b>
+        </button>
+        <button class="mode village" id="open-save" type="button" disabled>
+          <i class="symbol map" aria-hidden="true"></i>
+          <span>Làng Ẩm Thực<small id="journey-action" hidden>Bắt đầu</small></span>
+        </button>
+        <a class="mode tcg" data-strategy-door hidden href="./strategy/client/index.html?mode=tcg">
+          <i class="symbol cards" aria-hidden="true"></i>TCG
+        </a>
+        <a class="mode chess" data-strategy-door hidden href="./strategy/client/index.html?mode=chess">
+          <i class="symbol crown" aria-hidden="true"></i>Auto Chess
+        </a>
+        <a class="mode gacha" data-strategy-door hidden href="./strategy/client/index.html?mode=gacha" aria-label="Gacha">
+          <i class="symbol star" aria-hidden="true"></i>Triệu hồi
+        </a>
+      </div>
+      <div id="repair">
         <button id="export-save" class="secondary" type="button" hidden>Tải bản sao lưu</button>
         <button id="reset-save" class="secondary" type="button" hidden>Tạo lại hồ sơ V4</button>
-        <a class="secondary strategy-door" data-strategy-door hidden href="./strategy/client/index.html?mode=tcg">TCG</a>
-        <a class="secondary strategy-door" data-strategy-door hidden href="./strategy/client/index.html?mode=gacha">Gacha</a>
         <button id="retry-save" class="secondary" type="button" hidden>Thử lại</button>
       </div>
     </section>
     <div class="title-toolbar">
-      <button id="music-toggle" type="button" class="secondary" aria-pressed="false">Tắt nhạc</button>
-      <button type="button" data-display class="secondary" aria-label="Toàn màn hình ngang" title="Toàn màn hình ngang" aria-pressed="false"><span class="display-icon" aria-hidden="true">⛶</span></button>
+      <button id="sound-settings" type="button" title="Nhạc và hiệu ứng" aria-haspopup="dialog">
+        <i class="mark music"></i><span>Âm thanh</span>
+      </button>
+      <button id="music-toggle" type="button" aria-label="Tắt nhạc" aria-pressed="false">
+        <span class="audible">Bật</span><span class="silent">Tắt</span>
+      </button>
+      <button type="button" data-display aria-label="Toàn màn hình ngang" title="Toàn màn hình ngang" aria-pressed="false">
+        <span aria-hidden="true">⛶</span>
+      </button>
     </div>
+    <nav class="home-dock" aria-label="Lối tắt">
+      <div class="purse" hidden><span id="balance"></span><span id="essence"></span></div>
+      <button type="button" class="shortcut" data-door="spirits"><i class="symbol bao" aria-hidden="true"></i>Vị Linh</button>
+      <button type="button" class="shortcut" id="missions" aria-haspopup="dialog">
+        <i class="mark scroll"></i>Nhiệm vụ
+      </button>
+      <button type="button" class="shortcut" data-door="training">
+        <i class="mark spoons"></i>Võ đường
+      </button>
+      <button type="button" class="shortcut" data-door="bag">
+        <i class="mark pack"></i>Túi đồ
+      </button>
+    </nav>
   </main>
   <main id="adventure-screen" hidden></main>
   <main id="tower-screen" hidden></main>
@@ -38,6 +75,25 @@
       <button class="secondary" value="cancel" autofocus>Hủy</button>
       <button value="reset">Tạo lại</button>
     </form>
+  </dialog>
+  <dialog id="sound-dialog" class="home-modal" aria-labelledby="sound-title">
+    <header><h2 id="sound-title">Nhạc và hiệu ứng</h2><form method="dialog"><button aria-label="Đóng" autofocus>×</button></form></header>
+    <div class="score-choices" role="group" aria-label="Phong cách âm thanh">
+      <button data-score="classic" aria-pressed="true">Nhạc gốc</button>
+      <button data-score="handheld" aria-pressed="false">RPG cầm tay</button>
+    </div>
+    <p id="sound-info"></p>
+    <label class="track-label">Nghe thử theo cảnh<select id="sound-scene"></select></label>
+    <button type="button" id="play-track">Nghe thử</button>
+    <p id="sound-message" role="status" hidden></p>
+    <label class="mix">Nhạc nền<input type="range" id="bgm" min="0" max="100" step="1"><output for="bgm"></output></label>
+    <label class="mix">Hiệu ứng<input type="range" id="sfx" min="0" max="100" step="1"><output for="sfx"></output></label>
+    <label class="less"><input type="checkbox" id="less-motion">Giảm chuyển động</label>
+    <details id="device"><summary>Dữ liệu trên thiết bị</summary><div class="data-controls"></div></details>
+  </dialog>
+  <dialog id="mission-dialog" class="home-modal" aria-labelledby="mission-title">
+    <header><h2 id="mission-title">Nhiệm vụ đầu bếp</h2><form method="dialog"><button aria-label="Đóng" autofocus>×</button></form></header>
+    <div id="mission-rows"></div><p id="mission-feedback" role="status"></p>
   </dialog>
   <script type="module" src="./src/main.ts"></script>
 </body>

@@ -1,3 +1,4 @@
+import { soundMode, tone } from '../core/handheld.ts';
 import warning from '../../../client/assets/audio/sfx_boss_warning.ogg';
 import impact from '../../../client/assets/audio/sfx_hit.ogg';
 import guard from '../../../client/assets/audio/sfx_guard_contact.ogg';
@@ -85,8 +86,10 @@ export function combatAudio(setting: unknown, extra: Record<string, { url: strin
     play(cue: string, rate = 1) {
       if (muted || !context || !gain || context.state !== 'running' || voices.size >= 5) return;
       const buffer = buffers.get(cue);
-      if (!buffer || context.currentTime - (previous.get(cue) ?? -1) < .07) return;
+      if (context.currentTime - (previous.get(cue) ?? -1) < .07) return;
       previous.set(cue, context.currentTime);
+      if (soundMode() === 'handheld') tone(context, gain, cue, rate);
+      if (!buffer) return;
       const voice = context.createBufferSource();
       voice.buffer = buffer;
       voice.playbackRate.value = rate;

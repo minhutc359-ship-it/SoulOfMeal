@@ -30,3 +30,69 @@ export function towerJournal(best: number, defeated: Biome[]) {
     ending:(index<10 ? best>=(index+1)*10 : defeated.includes(CYCLE[index]!.biome))?ending:'',
   }));
 }
+
+// The guest's promise is independent of seed, hero, daily reset and replays.
+export const keepsakes = {
+  bowl: 'Đặt thêm một chiếc bát',
+  bell: 'Treo chuông trước hiên',
+} as const;
+export type Keepsake = keyof typeof keepsakes;
+const letters = [
+  ['Hỏa Linh', 'Có ai vừa gõ cửa không? Từ đêm Thất Vị, cứ đến bữa là em lại nghe ba tiếng gõ.'],
+  ['Bạch Ngọc', 'Chiếc muôi Nấm Vương trả lại có ba vết khía ở cán. Lilia bảo mỗi vết là một lần có người đến ăn nhờ.'],
+  ['Diệp Nhi', 'Ở chân cối có vết phấn. Đứa trẻ năm ấy vẫn nhớ đường về.'],
+  ['Lam Vũ', 'Nước đã rút. Dưới nền bếp cũ là một hàng dấu chân nhỏ đi từ nhà này sang nhà khác.'],
+  ['Dạ Vũ', 'Tùng không để thuốc trên bậu cửa. Ông giấu nó trong bó củi để người nhận khỏi ngại.'],
+  ['Hỏa Linh', 'Bếp Trưởng vừa mở cửa. Trong hàng người mang củi, em nhận ra đứa bé ở chân cối. Tóc bà bạc trắng rồi.'],
+  ['Bạch Ngọc', 'Bên kia đèo đáp lại ba tiếng gõ. Hóa ra nhà nào cũng có một người như bà.'],
+  ['Diệp Nhi', 'Mỗi mảnh tinh thể kể một công thức khác. Nhưng ở cuối trang đều có cùng một dặn dò.'],
+  ['Lam Vũ', 'Lilia nhận ra nét chữ của mẹ mình. “Nấu dư một phần. Đừng hỏi khách từ đâu đến.”'],
+  ['Dạ Vũ', 'Bà cụ nhớ tên cả làng, trừ tên mình. Ta sẽ gọi bà bằng cái tên lũ trẻ vẫn gọi.'],
+  ['Hỏa Linh', 'Bà Ngoại! Cửa mở rồi. Ba tiếng gõ lần này vang từ phía trong.'],
+] as const;
+const answers = {
+  bowl: [
+    'Em úp chiếc bát cạnh nồi. Khi nào tìm ra chủ nhân tiếng gõ, mình sẽ mời người ấy ăn trước nhé.',
+    'Cái bát đã tự lật lên. Trong lòng bát có một hạt gạo còn nóng.',
+    'Đứa trẻ từng dùng ngón tay vẽ chiếc bát này lên đá để chỉ đường cho người đói.',
+    'Mình thả bát xuống. Nó trôi ngược dòng, dừng đúng chỗ mái nhà cuối cùng vừa nhô lên.',
+    'Trong bát có mùi gừng. Tùng đã trở về trước chúng ta.',
+    'Bà cầm bát bằng hai tay. “Nhà này vẫn để phần ta à?”',
+    'Chúng ta chuyền bát qua đèo. Đến làng cuối, bát vẫn đầy.',
+    'Ở mảnh đá cuối, em thấy chiếc bát trống đặt cạnh mâm cơm nhà mình.',
+    'Lilia múc thêm một muôi. Mẹ cô đã dạy cả làng nấu dư như thế.',
+    'Tôi khắc tên bà dưới đáy bát. Để ai ăn hết phần mình cũng nhìn thấy.',
+    'Bà đẩy bát sang cho em. “Cháu đi xa nhất, cháu ăn trước.” Lần đầu tiên em nhớ vị cơm nhà.',
+  ],
+  bell: [
+    'Em buộc sợi chỉ đỏ vào chuông. Người về muộn chỉ cần kéo nhẹ, cả bếp sẽ nghe thấy.',
+    'Gió im mà chuông reo ba lần. Ở phía tháp, có tiếng muôi gõ đáp.',
+    'Dấu phấn chỉ đúng về phía có tiếng chuông. Đứa trẻ đã dẫn cả xóm về đây.',
+    'Mỗi mái nhà nhô lên, chuông lại ngân một tiếng. Đủ mười hai nhà rồi.',
+    'Sợi chỉ đỏ còn vương trên bó củi. Tùng đã kéo chuông nhưng chẳng đợi ai ra đón.',
+    'Bà cụ cười. “Ngày ấy tay ta bé quá, không với đến sợi chỉ.”',
+    'Chuông nhà mình vừa dứt, chuông bên đèo đã nối lời. Chưa làng nào bị quên.',
+    'Tiếng chuông chạy qua từng mảnh đá. Chúng ghép thành hình một cánh cửa.',
+    'Lilia nối dài sợi chỉ để trẻ con cũng gọi được cửa.',
+    'Tôi khắc tên bà lên quả chuông. Mỗi lần có khách, cả làng sẽ gọi bà.',
+    'Bà kéo nhẹ sợi chỉ. Từ khắp các nẻo đường, những người từng ăn nhờ mang cơm tới mời bà.',
+  ],
+} as const;
+
+export function letter(best: number, choice: unknown, requested = Infinity) {
+  const last = Math.min(letters.length - 1, Math.max(0, Math.floor(best / 10)));
+  const page = Number.isInteger(requested) ? Math.max(0, Math.min(last, requested)) : last;
+  const [speaker, line] = letters[page]!;
+  const selected: Keepsake | undefined = choice === 'bell' || choice === 'bowl' ? choice : undefined;
+  return { page, last, speaker, line, selected, reply: selected ? answers[selected][page] : '',
+    title: page === 10 ? 'Cánh cửa mở vào trong' : chapters[page]![0] };
+}
+
+export function leavePromise(store: import('../core/save.ts').SaveStore, choice: Keepsake) {
+  return store.transact(draft => {
+    const saved = letter(0, draft.quest.towerPromise).selected;
+    if (saved) return { changed:false, value:saved };
+    draft.quest.towerPromise = choice;
+    return { changed:true, value:choice };
+  });
+}

@@ -16,7 +16,8 @@
     "benchmark": "node benchmark/run.mjs",
     "fx:catalog": "node tools/fx-catalog.mjs",
     "fx:contact-sheets": "node tools/fx-contact-sheets.mjs",
-    "build:preview": "node build/preview.mjs"
+    "build:preview": "node build/preview.mjs",
+    "play": "npm run build:preview && npm run preview"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1",
@@ -25,5 +26,8 @@
     "pixi.js": "8.16.0",
     "typescript": "5.9.3",
     "vite": "7.3.8"
+  },
+  "dependencies": {
+    "@fontsource-variable/nunito": "5.3.1"
   }
 }
