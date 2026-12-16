@@ -38,6 +38,7 @@ export function restaurantView(panel:Panel) {
   const bar=node(inn,'div','','inn-bar');
   const instruction=node(bar,'p','','inn-intro');
   instruction.setAttribute('aria-live','polite');
+  const paused=current?.pausedAt!==undefined;
   const seats:HTMLButtonElement[]=[];
   let holding:RecipeId|undefined;
   function serve(index:number) {
@@ -53,7 +54,7 @@ export function restaurantView(panel:Panel) {
     const guest=order?.guest??initial;
     const served=order?.status==='served';
     const waiting=order?.status==='waiting'||order?.status==='blocked';
-    const seat=button(tables,'',()=>serve(index),!manual||!waiting);
+    const seat=button(tables,'',()=>serve(index),!manual||paused||!waiting);
     seats.push(seat);
     seat.className='inn-seat';
     seat.dataset.seat=String(index);
@@ -68,8 +69,8 @@ export function restaurantView(panel:Panel) {
         status.textContent='Đã phục vụ';
         node(bubble,'em',`+${order.payout} vàng`);
       } else if(waiting && current?.manual) {
-        status.textContent=seconds(order.deadline-time);
-        status.dataset.deadline=String(order.deadline);
+        status.textContent=seconds(order.deadline-(current.pausedAt??time));
+        if(!paused)status.dataset.deadline=String(order.deadline);
       } else if(order.status==='waiting'){
         status.textContent='Gọi món sau '+seconds(order.readyAt-time);
         status.dataset.orderAt=String(order.readyAt);
@@ -82,7 +83,14 @@ export function restaurantView(panel:Panel) {
   });
 
   if(current?.open) {
-    instruction.textContent=manual?'Kéo món đến khách hoặc chạm món rồi chọn bàn. Dọn sớm để nhận thêm tiền boa.':
+    if(paused){
+      instruction.textContent='Đã giữ món và thời gian cho các bàn. Tiếp tục khi sẵn sàng.';
+      const actions=node(bar,'div','','inn-actions');
+      button(actions,'Tiếp tục dọn',()=>void run(()=>service.pauseShift(current.id,false)));
+      button(actions,'Đóng ca đang mở',()=>void run(()=>service.closeRestaurant(current.id)),false,true);
+      return;
+    }
+    instruction.textContent=manual?'Kéo món hoặc chạm món rồi chọn bàn. Rời quán bằng menu để giữ bàn.':
       'Ca tự động · Quán lấy món ngon nhất từ túi khi khách gọi.';
     const row=node(bar,'div','','inn-actions');
     const tray=node(row,'div','','inn-tray');
@@ -136,6 +144,14 @@ export function restaurantView(panel:Panel) {
   }
 
   const earned=current?.orders.reduce((sum,o)=>sum+o.payout,0)??0;
+  if(save.quest.supperGuest && !save.quest.guestFed){
+    const canServe=portions(save,'mushroom_soup')>0;
+    const guest=button(bar,canServe?'Mời Nấm Vương ăn canh':'Nấu canh cho Nấm Vương',()=>{
+      if(canServe)void run(()=>service.serveGuest(),'harvest');
+      else go('kitchen','mushroom_soup');
+    });
+    stamp(guest,'mushroom_soup');
+  }
   const choices=node(bar,'div','','inn-menu');
   const chosen=new Map<RecipeId,HTMLInputElement>();
   const catalog=(Object.keys(RECIPES) as RecipeId[]).filter(id=>canCook(save,id));

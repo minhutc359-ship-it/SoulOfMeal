@@ -32,7 +32,8 @@ export class Cooking {
     const accuracy = ([...this.cutScores].reduce((sum, score) => sum + score, 0) / 3 +
       this.hotTicks / 105 + this.correct / 3) / 3;
     const quality: Quality = accuracy >= .86 ? 2 : accuracy >= .60 ? 1 : 0;
-    return { phase: this.phase, knife: this.knife, cuts: this.cutScores.length, heat: Math.round(this.heat),
+    return { prepScore:Math.round(this.cutScores.reduce((sum,s)=>sum+s,0)*100/3),heatScore:Math.round(this.hotTicks*100/105),
+      seasoningScore:this.correct,phase: this.phase, knife: this.knife, cuts: this.cutScores.length, heat: Math.round(this.heat),
       heatTime: Math.max(0, (105 - this.heatTicks) / 30), seasoning: this.seasoning,
       recipeOrder: this.order.map(index => SEASONINGS[index]!), quality };
   }

@@ -1,9 +1,9 @@
 import lilia from './art/lilia.webp';
 import { hasItems } from '../core/inventory.ts';
-import { stage } from '../adventure/progress.ts';
+
 import { FISH, PONDS, RECIPES, itemName, CROPS, SEASONINGS } from './content.ts';
 import type { Pond, RecipeId, Fish } from './content.ts';
-import { canCook } from './service.ts';
+import { canCook,canVisitSpring,mastered } from './service.ts';
 import { button, checkbox, newid, node, seed, selector } from './dom.ts';
 import type { Panel } from './dom.ts';
 import { STAT_NAMES,SUPPER_VALUES } from './supper.ts';
@@ -32,6 +32,7 @@ export function atStove(panel:Panel, assisted:{value:boolean}) {
     selection.replaceChildren();
     node(selection,'b',spec.name);
     node(selection,'small','Tháp · +'+SUPPER_VALUES[spec.bonus]+' đến +'+3*SUPPER_VALUES[spec.bonus]+' '+STAT_NAMES[spec.bonus]);
+    if(mastered(save,id))button(selection,'Nấu nhanh · Thơm ngon',()=>void run(()=>service.cookQuick(id),'harvest'),!ready(id));
     const ingredients=node(selection,'div');
     for(const [key,qty] of Object.entries(spec.ingredients)) {
       const count=save.inventory.stacks[key]??0;
@@ -40,7 +41,7 @@ export function atStove(panel:Panel, assisted:{value:boolean}) {
       stamp(item,key);
       item.dataset.missing=String(count<qty);
     }
-    node(selection,'small',!canCook(save,id)?'Lilia dạy ở Chương I.':ready(id)?'Đã đủ nguyên liệu. Nấu khi sẵn sàng!':'Chọn nguyên liệu để đi tìm.');
+    node(selection,'small',!canCook(save,id)?'Mời Nấm Vương ăn canh sau tầng 10 hoặc tìm ở Rừng.':ready(id)?'Đã đủ nguyên liệu. Nấu khi sẵn sàng!':'Chọn nguyên liệu để đi tìm.');
   }
   for(const id of ids){
     const recipe=RECIPES[id];
@@ -63,8 +64,8 @@ export function atPier(panel:Panel, assisted:{value:boolean}) {
   const {host,service,snapshot,run}=panel;
   const setup=node(host,'div','','pier-setup');
   const pond=selector(setup,'Thủy vực',[['river',PONDS.river.name],['spring',PONDS.spring.name]]);
-  const unlocked=stage(snapshot.save)==='completed';
-  if(!unlocked) {pond.options[1]!.disabled=true;pond.options[1]!.text+=' · Sau Chương I';}
+  const unlocked=canVisitSpring(snapshot.save);
+  if(!unlocked) {pond.options[1]!.disabled=true;pond.options[1]!.text+=' · Tầng 10 hoặc Rừng';}
   if(unlocked && (panel.focus==='spring'||['river_prawn','moon_koi'].includes(panel.focus)))pond.value='spring';
   const bait=checkbox(setup,'Dùng 1 hành lá làm mồi');
   bait.disabled=!snapshot.save.inventory.stacks.scallion;

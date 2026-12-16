@@ -145,7 +145,7 @@ export function cookingView(panel: Panel, assisted: { value: boolean }) {
       fire(state.heat);
     }
     if (state.phase === 'season') tip.textContent = `Nêm theo thứ tự ${state.recipeOrder.join(' → ')}. Đã nêm ${state.seasoning}/3.`;
-    if (state.phase === 'done') tip.textContent = `Chất lượng ${QUALITY[state.quality]}.`;
+    if (state.phase === 'done') tip.textContent = `${QUALITY[state.quality]} · Cắt ${state.prepScore}% · Lửa ${state.heatScore}% · Nêm ${state.seasoningScore}/3${state.quality===2?' · Mở nấu nhanh':''}`;
     if (restoreFocus) {
       const next = state.phase === 'heat' ? stove.querySelector<HTMLButtonElement>('button:not(:disabled)')
         : state.phase === 'season' ? spices.querySelector<HTMLButtonElement>('button')
@@ -271,10 +271,10 @@ export function fishingView(panel: Panel, assisted: { value: boolean }) {
       meter[0]!.querySelector('meter')!.setAttribute('aria-label', 'Độ căng dây');
       tension(state.tension);
       stamina(state.stamina);
-      tip.textContent = 'Giữ để kéo · Duy trì 20–78% · Thả trước khi đứt dây.';
+      tip.textContent = state.surge?'Cá giật mạnh! Thả tay khi dây gần 78%.':'Giữ để kéo · Duy trì 20–78% · Thả trước khi đứt dây.';
     }
     if (endingNow) tip.textContent = !finished ? 'Dây câu đang lắng…'
-      : state.result ? `Đã câu được ${FISH[state.result].name}!` : 'Cá đã thoát. Có thể thử lượt mới.';
+      : state.result ? `Đã câu được ${FISH[state.result].name}! Dùng nấu ${Object.values(RECIPES).find(r=>r.ingredients[state.result!])?.name}.` : 'Cá đã thoát. Có thể thử lượt mới.';
     return !finished;
   }
   draw();

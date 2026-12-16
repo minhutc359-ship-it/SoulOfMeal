@@ -51,7 +51,20 @@ export function findMeal(id:string) {
   }
 }
 export function guidance(save:Save) {
-  if(save.quest.liliaReturned===true) return ['Chiếc bát đã về','Dưới đáy bát hiện tên ta, Lilia! Nhờ cậu mà ta nhớ ai đã nấu bữa tối ấy. Ta gửi hai gói tinh hoa để cậu rèn đồ. Quán Vạn Vị đã mở, đến dọn bữa cho khách cùng ta nhé!','restaurant'] as const;
+  if(save.quest.springCatch) return ['Gió trên tầng cao','Lên tầng 11 để lưu mốc hồi sinh. Mỗi mười tầng lại có một thủ lĩnh và một miền đất mới.','tower'] as const;
+  if(save.quest.guestFed && !save.quest.chef_herb_broth && (save.inventory.stacks.forest_herb??0)>=2)
+    return ['Món quà rừng sâu','Dùng hai lá thuốc của Nấm Vương nấu Canh thảo mộc để tăng HP.','kitchen'] as const;
+  if(save.quest.guestFed) return ['Theo dòng Suối Diệp','Đến Suối Diệp câu một mẻ cá. Cá nguyệt có thể nấu cùng sen để tăng Mana.','fishing'] as const;
+  if(save.quest.supperGuest){
+    const soup=Object.keys(save.inventory.stacks).some(id=>findMeal(id)?.recipe==='mushroom_soup');
+    if(soup)return ['Bàn của Nấm Vương','Chọn Canh nấm hành trong túi và mời Nấm Vương ăn. Cậu ấy đem theo một công thức từ rừng.','bag'] as const;
+    return ['Phần canh thứ hai','Nấm Vương đang ngồi đợi. Nấu Canh nấm hành bằng quà tầng 10. Nếu túi đầy, nhận nguyên liệu trong hòm dự trữ.','kitchen'] as const;
+  }
+  if(save.quest.liliaReturned===true && !readVillage(save,0).gear.length)
+    return ['Chiếc bát đã về','Ta gửi cậu hai gói tinh hoa. Mở Rèn đồ trong Túi và gắn vật phẩm cho Vị Linh trước lượt mới. Quán Vạn Vị cũng đã mở.','bag'] as const;
+  if(save.quest.liliaReturned===true && !readVillage(save,0).restaurant)
+    return ['Ba vị khách cũ','Gom ba phần ăn rồi tự tay dọn cho khách. Nấm Vương vẫn giữ chiếc muôi của ta trên tầng 10.','restaurant'] as const;
+  if(save.quest.liliaReturned===true) return ['Tiếng gõ từ tháp','Lên tầng 10 tìm Nấm Vương để trả lại chiếc muôi và mở Suối Diệp.','tower'] as const;
   if(validParcel(save.quest.parcel)) return ['Bữa cơm lên Tháp','Mở Hành trình mới hoặc tiếp tục lượt chưa nhận cơm. Vượt một tầng cùng món của làng để gọi tên người nấu.','tower'] as const;
   if(save.quest.liliaSent===true) return ['Đợi người về','Qua một tầng với hộp cơm, rồi quay về gặp ta. Hãy nghe xem chiếc bát gọi tên ai.','tower'] as const;
   const bag=save.inventory.stacks;

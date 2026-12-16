@@ -18,17 +18,24 @@ const yes = (message: string): ActionResult => ({ ok: true, message });
 const no = (message: string): ActionResult => ({ ok: false, message });
 const farmIssue = 'Ô vườn đã thay đổi. Hãy chọn lại.';
 const chapterComplete = (save: Save) => stage(save) === 'completed';
-export const canHost = (save:Save) => chapterComplete(save) || save.quest.liliaReturned===true;
+export const canVisitSpring = (save:Save) => chapterComplete(save) || save.quest.supperGuest===true;
+export const canHost = (save:Save) => canVisitSpring(save) || save.quest.liliaReturned===true;
 export const portions = (save:Save,id:RecipeId) => ([0,1,2] as const).reduce<number>((n,q)=>n+(save.inventory.stacks[mealId(id,q)]??0),0);
 export const canCook = (save: Save, id: RecipeId) => !RECIPES[id].advanced || save.quest.herbBrothRecipe === true;
 
+// Only the portions promised to a manual table are held. No inventory is copied.
+export function reserved(village:Village,id:RecipeId) {
+  const shift=village.restaurant;
+  return shift?.manual && shift.open ? shift.orders.filter(o=>o.recipe===id && ['waiting','blocked'].includes(o.status)).length : 0;
+}
+export const mastered=(save:Save,id:RecipeId)=>save.quest['chef_'+id]===true;
 function storeVillage(save: Save, village: Village) {
   save.modes.villageEconomy = village as unknown as Json;
 }
 
 function settleOrders(save: Save, village: Village, serveIndex?:number) {
   const restaurant = village.restaurant;
-  if (!restaurant?.open) return false;
+  if (!restaurant?.open || restaurant.pausedAt!==undefined) return false;
   let changed = false;
   for (const [index,order] of restaurant.orders.entries()) {
     if (order.status !== 'waiting' && order.status !== 'blocked') continue;
@@ -122,6 +129,20 @@ export class VillageService {
     });
   }
 
+  harvestAll(ids: string[]) {
+    return this.edit((save,village)=>{
+      let total=0;
+      for (const [slot,plot] of village.plots.entries()) {
+        if(!plot || !ids.includes(plot.id) || plot.readyAt===null || plot.readyAt>village.clock.time) continue;
+        const amount=plot.worker?3:2;
+        applyRewardLines(save,[{kind:'item',id:plot.crop,amount},{kind:'experience',amount:4}]);
+        village.plots[slot]=null;
+        total+=amount;
+      }
+      return total?yes('Đã hái '+total+' nguyên liệu. Chọn Bếp làng để nấu.'):no('Chưa có luống nào chín.');
+    });
+  }
+
   harvest(slot: number, id: string) {
     return this.edit((save, village) => {
       const plot = village.plots[slot];
@@ -160,9 +181,34 @@ export class VillageService {
       if (!order || id !== order.id || ![0, 1, 2].includes(quality)) return no('Món này đã được xử lý hoặc chưa bắt đầu.');
       applyRewardLines(save, [{ kind: 'item', id: mealId(order.recipe, quality), amount: 1 },
         { kind: 'experience', amount: 7 }]);
+      if(quality===2) save.quest['chef_'+order.recipe]=true;
       village.lastMeal = { id, recipe: order.recipe, quality };
       village.cooking = null;
       return yes(`${RECIPES[order.recipe].name} · ${QUALITY[quality]}. Đã cất vào túi.`);
+    });
+  }
+
+  cookQuick(recipe: RecipeId) {
+    return this.edit((save,village)=>{
+      if(!Object.hasOwn(RECIPES,recipe) || !canCook(save,recipe) || !mastered(save,recipe) || village.cooking) return no('Cần đạt Tuyệt phẩm cho món này và để bếp trống.');
+      const spec=RECIPES[recipe];
+      if(!spendItems(save,spec.ingredients)) return no('Chưa đủ nguyên liệu.');
+      addItems(save,{[mealId(recipe,1)]:1});
+      return yes(spec.name+' · Thơm ngon. Nấu tay để đạt Tuyệt phẩm.');
+    });
+  }
+
+  serveGuest() {
+    return this.edit((save,village)=>{
+      if(!save.quest.supperGuest || save.quest.guestFed) return no('Vị khách đã dùng bữa hoặc chưa về làng.');
+      const id='mushroom_soup';
+      const q=([0,1,2] as const).find(q=>hasItems(save,{[mealId(id,q)]:1}));
+      if(q===undefined || portions(save,id)<=reserved(village,id)) return no('Cần một phần Canh nấm hành chưa đặt bàn.');
+      spendItems(save,{[mealId(id,q)]:1});
+      save.quest.guestFed=true;
+      save.quest.herbBrothRecipe=true;
+      addItems(save,{forest_herb:2});
+      return yes('Nấm Vương để lại công thức Canh thảo mộc và 2 Thảo mộc rừng.');
     });
   }
 
@@ -170,7 +216,7 @@ export class VillageService {
     return this.edit((save, village) => {
       if (!Object.hasOwn(PONDS, pond) || !isId(id) || !isCount(seed) || village.lastCatch?.id === id) return no('Điểm câu không hợp lệ.');
       if (village.fishing) return no('Hãy tiếp tục lượt câu đang dở.');
-      if (pond === 'spring' && !chapterComplete(save)) return no('Hoàn thành Chương I để mở Suối Diệp.');
+      if (pond === 'spring' && !canVisitSpring(save)) return no('Vượt tầng 10 Hành trình hoặc hoàn thành Rừng để mở Suối Diệp.');
       if (bait && !spendItems(save, { scallion: 1 })) return no('Cần 1 hành lá để làm mồi.');
       village.fishing = { id, pond, bait, seed };
       return yes(bait ? 'Đã dùng 1 hành lá làm mồi.' : 'Đã chuẩn bị cần câu.');
@@ -185,6 +231,7 @@ export class VillageService {
       }
       if (fish) {
         applyRewardLines(save, [{ kind: 'item', id: fish, amount: 1 }, { kind: 'experience', amount: 6 }]);
+        if(order.pond==='spring' && save.quest.guestFed) save.quest.springCatch=true;
         village.caught[fish] = (village.caught[fish] ?? 0) + 1;
       }
       village.lastCatch = { id, fish };
@@ -219,10 +266,27 @@ export class VillageService {
     });
   }
 
+  pauseShift(id:string,pause:boolean) {
+    return this.edit((_save,village)=>{
+      const shift=village.restaurant;
+      if(!shift?.open || !shift.manual || shift.id!==id || pause===(shift.pausedAt!==undefined)) return no('Ca đã thay đổi.');
+      if(pause) shift.pausedAt=village.clock.time;
+      else {
+        const delay=Math.max(0,village.clock.time-shift.pausedAt!);
+        for(const o of shift.orders) if(o.status==='waiting'||o.status==='blocked'){
+          o.readyAt+=delay;
+          o.deadline+=delay;
+        }
+        delete shift.pausedAt;
+      }
+      return yes(pause?'Đã giữ bàn và phần ăn.':'Khách đang chờ món.');
+    });
+  }
+
   serveTable(id:string,index:number,recipe:RecipeId) {
     return this.edit((save,village)=>{
       const shift=village.restaurant;
-      if(!shift?.open || !shift.manual || shift.id!==id || !Number.isInteger(index)) return no('Ca đã kết thúc.');
+      if(!shift?.open || !shift.manual || shift.pausedAt!==undefined || shift.id!==id || !Number.isInteger(index)) return no('Ca đã kết thúc.');
       const order=shift.orders[index];
       if(!order || !['waiting','blocked'].includes(order.status)) return no('Bàn này không còn chờ món.');
       if(order.recipe!==recipe) return no(`Bàn ${index+1} đang chờ ${RECIPES[order.recipe].name}.`);
@@ -250,8 +314,9 @@ export class VillageService {
   }
 
   packTower(recipe: RecipeId, quality: Quality) {
-    return this.edit(save => {
+    return this.edit((save,village) => {
       if (!validParcel({recipe, quality}) || validParcel(save.quest.parcel)) return no('Hộp cơm đã có món hoặc món không hợp lệ.');
+      if(portions(save,recipe)<=reserved(village,recipe)) return no('Quán đang giữ phần này. Dọn bàn hoặc đóng ca trước.');
       if (!spendItems(save,{[mealId(recipe,quality)]:1})) return no('Món đã hết.');
       save.quest.parcel = {recipe,quality};
       return yes('Đã gói '+RECIPES[recipe].name+'. Chọn Lên Tháp để mang đi.');
@@ -281,6 +346,7 @@ export class VillageService {
     return this.edit((save, village) => {
       if (!Object.hasOwn(RECIPES, recipe) || ![0, 1, 2].includes(quality)) return no('Món ăn không hợp lệ.');
       if (village.buff) return no('Đã chuẩn bị một món cho trận tiếp theo.');
+      if(portions(save,recipe)<=reserved(village,recipe)) return no('Quán đang giữ phần này. Dọn bàn hoặc đóng ca trước.');
       if (!spendItems(save, { [mealId(recipe, quality)]: 1 })) return no('Trong túi không còn món này.');
       village.buff = { recipe, quality };
       return yes('Đã dành món cho Vị Linh dẫn đầu ở trận Rừng tiếp theo.');

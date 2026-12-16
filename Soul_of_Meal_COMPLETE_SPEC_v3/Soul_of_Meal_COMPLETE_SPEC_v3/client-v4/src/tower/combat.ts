@@ -4,6 +4,7 @@ import type { Build, Element, Find, Skill } from './progression.ts';
 import { ECHO_GIFTS, echoGift, HEIGHT, PHYSICS, RECOVERY_Y, WIDTH, floorSeed, hazardPhase, move, scaling } from './world.ts';
 import type { Affix, Body, Encounter, Floor, Landmark, Point, Surface } from './world.ts';
 
+import { deliveryTicks, matchingGear, sceneFor } from './first-feast.ts';
 const FALL_TICKS = 25;
 const GEL = 30;
 const MAX_SHOTS = 32;
@@ -16,17 +17,17 @@ type Affinity = Skill['element'];
 type Attack = { skill: string; from: number; hit: number; end: number; direction: -1 | 1; target: number; phase: number; chain?: number };
 type Status = { burn: number; slow: number; stun: number; weak: number; damage: number; last: Element | null; marked: number; fusion: number };
 const status = (): Status => ({ burn: 0, slow: 0, stun: 0, weak: 0, damage: 0, last: null, marked: 0, fusion: 0 });
-type Hero = Body & { hp: number; mana: number; shield: number; shieldUntil: number; facing: -1 | 1; dashEnd: number;
+type Hero = Body & { riposteUntil?: number; wardReady?: number; hp: number; mana: number; shield: number; shieldUntil: number; facing: -1 | 1; dashEnd: number;
   dashReady: number; immune: number; hurt: number; dead: number | null; cast: Attack | null; jumps: number; combo: number; comboEnd: number; chainStep?: number; chainUntil?: number;
   statuses: Status; cooldowns: Record<string, number>; safe: string; revived: boolean };
-export type Enemy = Encounter & Body & { hp: number; maxHp: number; face: -1 | 1; hurt: number; dead: number | null;
+export type Enemy = Encounter & Body & { sparks?: number; hp: number; maxHp: number; face: -1 | 1; hurt: number; dead: number | null;
   cast: Attack | null; ready: number; phase: number; phaseGuard: number; count: number; shield: number; statuses: Status; element: Affinity };
 export type Shot = { id: number; x: number; y: number; vx: number; life: number; damage: number; skill: string;
   hostile: boolean; element: Affinity; source: string };
 type Zone = Point & { id: number; skill: string; next: number; pulses: number };
 type Input = { motion: -1 | 0 | 1; jump: boolean; dash: boolean; attack?: string };
 export type End = 'cleared' | 'lost';
-export type State = { tick: number; hero: Hero; enemies: Enemy[]; shots: Shot[]; zones: Zone[]; opened: string[];
+export type State = { deliveryEnd?: number; tick: number; hero: Hero; enemies: Enemy[]; shots: Shot[]; zones: Zone[]; opened: string[];
   wave: number; end: End | null; ready: boolean; lastClear: number; choices: number[]; selected: number; nextId: number; visited: string[] };
 export type Event = { type: 'cast' | 'effect' | 'hit' | 'defeat' | 'reward' | 'wave' | 'phase' | 'jump' | 'land' | 'portal';
   x: number; y: number; fx?: string; element?: Affinity; direction?: -1 | 1; amount?: number; critical?: boolean; label?: string;
@@ -116,6 +117,10 @@ export class TowerBattle {
       cooldowns:{},revived:false},
       enemies:map.encounters.map(actor => spawnEnemy(actor,map,hardcore)), shots:[], zones:[], opened:[], wave:0,end:null,ready:false,
       lastClear:0,choices:[...(build.pendingAttributes ?? [])],selected:build.level,nextId:1,visited:[ground] };
+    if (!saved && map.type==='boss' && build.blessing==='moon') {
+      this.hero.shield=Math.ceil(this.power.hp*.30);
+      this.hero.shieldUntil=60*25;
+    }
   }
 
   get stats() { return this.power; }
@@ -172,6 +177,7 @@ export class TowerBattle {
     const { gold,ingredients,points } = this.build;
     const { hp,mana,shield } = this.hero;
     let item: string | null = null, traded = false;
+    if (object.type==='key' && this.map.floor===6 && sceneFor(this.map)) this.state.deliveryEnd=this.tick+deliveryTicks;
     if (object.type==='chest') {
       const kind = object.chest ?? 'gear';
       this.build.gold += (kind==='supplies'?26:16) + Math.floor(Math.sqrt(this.map.floor)*4);
@@ -196,6 +202,7 @@ export class TowerBattle {
       this.build.ingredients++;
       if(this.state.opened.includes('echo0') && this.state.opened.includes('echo1')) {
         const detour=this.map.detour;
+        if(detour && this.map.version>=4) this.build.blessing=detour;
         if(detour==='moon')this.build.points++;
         if(detour==='lantern')this.build.gold+=24;
         item=loot(this.map.seed,this.map.floor,31,detour==='lantern'||this.map.floor%7===0);
@@ -264,7 +271,7 @@ export class TowerBattle {
     if (this.tick % 15 === 0) h.mana = bounded(h.mana + .66,this.power.mana);
     if (this.tick % 60 === 0) {
       h.hp = bounded(h.hp+this.power.regen+(this.build.meal===3?.95:0),this.power.hp);
-      if (h.statuses.burn > this.tick) this.hurtHero(h.statuses.damage, 'fire');
+      if (h.statuses.burn > this.tick) this.hurtHero(h.statuses.damage, 'fire',false,false);
       for (const enemy of this.activeEnemies) if (enemy.hp > 0) {
         if (enemy.statuses.burn > this.tick) this.hurtEnemy(enemy,enemy.statuses.damage, 'neutral', false, false);
         if (enemy.affixes.includes('regenerator') && this.tick - enemy.hurt > 25) enemy.hp = bounded(enemy.hp+Math.ceil(enemy.maxHp*.014),enemy.maxHp);
@@ -310,6 +317,10 @@ export class TowerBattle {
   }
   private finish(end: End) {
     this.state.end = end;
+    if (end==='cleared' && this.state.deliveryEnd && this.tick<=this.state.deliveryEnd) {
+      this.build.points++;
+      this.emit('reward',this.hero,{fx:'ui/achievement',label:'Kịp bữa · +1 Linh Ấn'});
+    }
     if (end==='cleared' && this.map.type==='challenge' && !this.state.opened.includes('damaged')) {
       this.build.gold += 24;
       this.emit('reward',this.hero,{fx:'ui/achievement',label:'Không trúng đòn · +24 vàng'});
@@ -538,7 +549,7 @@ export class TowerBattle {
       const windup = stats.windup - (unit.affixes.includes('berserker') && unit.hp < unit.maxHp*.4 ? 6 : 0);
       unit.cast = {skill:ranged?'ranged':'melee',from:this.tick,hit:this.tick+windup,end:this.tick+windup+16,
         direction:unit.face,target:h.x,phase:unit.phase};
-      this.emit('cast',unit,{ hostile:true, fx:'ui/exclamation', element:unit.element });
+      this.emit('cast',unit,{hostile:true,fx:'ui/exclamation',element:unit.element,...(boss?{skill:'boss-windup'}:{})});
       return;
     }
     const home = this.surfaces.get(unit.home)!;
@@ -575,6 +586,15 @@ export class TowerBattle {
     const damage = stats.atk * this.hpMultiplier * (1+action.phase*.18);
     const theme = BOSSES[this.map.biome];
     const effect = (boss && unit.element === theme.element ? theme.fx : ENEMY_EFFECTS[unit.element])[action.phase]!;
+    if (boss && this.map.floor===10 && sceneFor(this.map) && action.skill==='ranged') {
+      // Sweep low enough to jump over. In phase three a second, slower wave trails it.
+      this.emit('effect',unit,{fx:'nature/spore-burst',element:'wood',hostile:true});
+      for(const speed of action.phase===2?[3.7,1.55]:[3.7]){
+        this.addShot({id:this.state.nextId++,x:unit.x+action.direction*12,y:unit.y-10,vx:speed*action.direction,
+          life:Math.ceil(225/speed),damage,skill:'spore',hostile:true,element:'wood',source:unit.id});
+      }
+      return;
+    }
     if (action.skill === 'ranged') {
       const fx = ELEMENT_SHOT[unit.element];
       this.emit('effect',unit,{fx,element:unit.element,direction:action.direction,hostile:true,source:actorSprite(unit,this.map), seconds:.42});
@@ -596,10 +616,15 @@ export class TowerBattle {
       if (hit && unit.affixes.includes('vampiric')) unit.hp = bounded(unit.hp+Math.ceil(hit*.27),unit.maxHp);
     }
   }
-  private hurtHero(damage: number, element: Affinity, forced = false) {
+  private hurtHero(damage: number, element: Affinity, forced = false, direct=true) {
     const h = this.hero;
     if (!h.hp) return 0;
     if (!forced && this.tick < h.immune) {
+      if (direct && this.build.seal==='riposte' && h.dashEnd>this.tick && (h.riposteUntil??0)<=this.tick) {
+        h.riposteUntil=this.tick+180;
+        if(matchingGear(this.build))h.mana=bounded(h.mana+6,this.power.mana);
+        this.emit('reward',h,{label:'Phản công ×2',fx:'impacts/parry'});
+      }
       if (this.power.relic === 7) for (const key of Object.keys(h.cooldowns)) h.cooldowns[key] = Math.max(this.tick,h.cooldowns[key]! - 22 - this.power.relicRank*3);
       return 0;
     }
@@ -647,6 +672,27 @@ export class TowerBattle {
     const key=this.power.key;
     const synergy=key?.element==='ice'&&key.index===1&&element==='ice'&&enemy.statuses.slow>this.tick ? 1.25
       : key?.element==='shadow'&&key.index===0&&element==='shadow'&&enemy.hp<enemy.maxHp*.35 ? 1.33 : 1;
+    const hero=this.hero;
+    if(mark && this.build.seal==='riposte' && (hero.riposteUntil??0)>this.tick){
+      power*=2;
+      hero.riposteUntil=0;
+      this.emit('effect',enemy,{fx:'impacts/crit-hit',label:'Phản công'});
+    }
+    if(mark && this.build.seal==='ember') {
+      if(element==='neutral') enemy.sparks=Math.min(3,(enemy.sparks??0)+1);
+      else if(enemy.sparks) {
+        power*=1+enemy.sparks*(matchingGear(this.build)?.30:.25);
+        enemy.sparks=0;
+        this.emit('effect',enemy,{fx:'fire/fire-ring',label:'Bùng lửa',element:'fire'});
+      }
+    }
+    if(mark && this.build.seal==='ward' && element==='neutral' && hero.cast?.chain===2 && (hero.wardReady??0)<=this.tick) {
+      hero.wardReady=this.tick+240;
+      hero.shield=Math.max(hero.shield,Math.ceil(this.power.hp*(matchingGear(this.build)?.15:.10)));
+      hero.shieldUntil=Math.max(hero.shieldUntil,this.tick+180);
+      this.emit('reward',hero,{fx:'holy/divine-shield',label:'Hộ thân'});
+    }
+    if(enemy.type==='boss' && this.build.blessing==='lantern') power*=1.15;
     const raw = Math.max(1,Math.round(power*synergy*(critical ? this.power.critDamage : 1)*defense*resistance*
       (enemy.statuses.weak>this.tick ? this.power.relic === 4 ? 1.39+this.power.relicRank*.027 : 1.22 : 1)));
     const blocked = Math.min(enemy.shield,raw);
@@ -675,11 +721,12 @@ export class TowerBattle {
     }
     if (enemy.type==='boss' && checkpoint && enemy.hp<=checkpoint) {
       enemy.phase++;
+      if (sceneFor(this.map) && this.map.floor===10) enemy.count=1;
       enemy.phaseGuard=this.tick+38;
       enemy.ready=this.tick+49;
       enemy.cast=null;
       enemy.shield += Math.ceil(enemy.maxHp*.05);
-      this.emit('phase',enemy,{fx:'arcane/magic-circle-cast',label:`Pha ${enemy.phase+1}`});
+      this.emit('phase',enemy,{fx:'arcane/magic-circle-cast',label:sceneFor(this.map)?(enemy.phase===1?'Bào tử rơi':'Sóng kép'):`Pha ${enemy.phase+1}`});
     }
     if (mark && amount && element !== 'neutral') this.applyElement(enemy,element,amount);
   }

@@ -1,3 +1,7 @@
+import { seals, validSeal, matchingGear, sceneFor, chapterClear } from './first-feast.ts';
+import type { Seal } from './first-feast.ts';
+import reunion from './art/reunion.webp';
+import './chapter.css';
 import { pathChoice, album } from './fork.ts';
 import { paperDoll, enableDrop } from './equipment.ts';
 import { directions, echoCount, recoveredLine, trail } from './trail.ts';
@@ -8,7 +12,7 @@ import { spriteActor } from '../fx/bridge.js';
 import { ResultPause } from '../../../client/src/render/resultPause.js';
 import { FixedClock } from '../core/clock.ts';
 import { displayButton } from '../core/display.ts';
-import { musicScene, resumeMusic, setMusicSettings } from '../core/music.ts';
+import { focusCue, musicScene, resumeMusic, setMusicSettings } from '../core/music.ts';
 import type { SaveStore } from '../core/save.ts';
 import { drawSprite, elementIcons, loadSprite, portraits } from '../adventure/art.ts';
 import type { SpiritId } from '../adventure/content.ts';
@@ -38,7 +42,7 @@ const defaults = { left:'ArrowLeft', right:'ArrowRight', jump:'Space', attack:'K
 const names: Record<keyof typeof defaults,string> = {left:'Trái',right:'Phải',jump:'Nhảy',attack:'Đánh',dash:'Né',
   interact:'Tương tác',stats:'Chỉ số',tree:'Linh Ấn',slot0:'Kỹ năng 1',slot1:'Kỹ năng 2',slot2:'Kỹ năng 3',slot3:'Kỹ năng 4',ultimate:'Tuyệt kỹ' };
 type Motion = -1|0|1;
-type Panel = 'fork'|'trail'|'lobby'|'pause'|'stats'|'tree'|'gear'|'merchant'|'camp'|'options'|'journal'|'upgrade'|'defeat';
+type Panel = 'seals'|'reunion'|'fork'|'trail'|'lobby'|'pause'|'stats'|'tree'|'gear'|'merchant'|'camp'|'options'|'journal'|'upgrade'|'defeat';
 const number = new Intl.NumberFormat('vi-VN');
 
 export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void,
@@ -104,6 +108,9 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   const canvas = get<HTMLCanvasElement>('tower-canvas'), mapCanvas=get('tower-map').querySelector('canvas')!;
   const dialog=get<HTMLDialogElement>('tower-dialog');
   let delivered=false;
+  let startingSeal:Seal='ward';
+  const sealChoices=(current:Seal,locked=false)=>`<div class="seal-choices">${Object.entries(seals).map(([id,s])=>
+    `<button class="secondary" data-seal="${id}" aria-pressed="${current===id}" ${locked?'disabled':''}>${icon(s.icon)}${s.name}</button>`).join('')}</div>`;
   let chosenItem='',slot:Slot|undefined,point='',pinned='';
   enableDrop(dialog,signal);
   const skills=get('tower-skills');
@@ -230,6 +237,8 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
             'Đã dùng một món. Hộp mới sẽ dành cho lượt sau.':validParcel(current.quest.parcel)?
             'Nhận món đã gói. Giữ trang bị lúc xuất phát.':'Có thể nhận một món từ Túi làng.')+'</small>':''}</div>
         </div>`:''}
+        ${mode==='adventure'?`<div class="seal-choice"><b>Dấu bếp · Lượt mới</b>${sealChoices(startingSeal)}
+          <small aria-live="polite" id="seal-hint">${seals[startingSeal].effect}</small></div>`:''}
         <div class="tower-lobby-actions">
           ${available&&!available.ended?`<button type="button" data-tower="resume">Tiếp tục · Tầng ${available.floor}</button>`:''}
           ${available?.ended&&mode==='adventure'?`<button type="button" data-tower="restore-lobby">Về mốc · Tầng ${available.checkpoint?.floor??1}</button>`:''}
@@ -284,6 +293,10 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     const target=pinned==='portal'?b.map.portal:pinned?b.map.landmarks.find(n=>n.id===pinned):undefined;
     route.dataset.pinned=String(!!target);
     route.textContent=target?landmarkName(target)+' · '+directions(b,target):layoutNames[b.map.layout]+(rise?' · ↑ '+rise+' m':'')+(b.map.landmarks.some(n=>n.type==='echo')?' · Ký ức '+echoCount(b)+'/2':'')+' · Bản đồ';
+    if(b.state.deliveryEnd && !b.state.end) {
+      const remaining=seconds(b.state.deliveryEnd-b.tick);
+      route.textContent=(remaining?'Còn '+remaining+' s':'Hết thưởng')+' · '+directions(b,b.map.portal);
+    }
     const chain=get('tower-chain');
     const strike=h.cast?.skill==='basic' ? h.cast.chain : undefined;
     chain.hidden=strike===undefined;chain.textContent=strike===undefined?'':(strike+1)+'/3';
@@ -359,7 +372,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       field.setAttribute('aria-busy','false');
       view.render(0,false);
       const message=battle.map.detour ? DETOURS[battle.map.detour].desc : record.floor===1 ? (matchMedia('(pointer: coarse)').matches ? 'Giữ hướng bên trái. Chạm Nhảy hoặc Đánh bằng ngón kia.' : 'Giữ A/D hoặc ← → và bấm Space để vượt khe. J đánh · K né · E tương tác') : chapterEntry(record.floor,battle.map.biome);
-      say(message||(record.floor===3?'Chạm Linh Ấn trên HUD để chọn hệ chính.':record.floor===5?'Đã mở kỹ năng nguyên tố đầu tiên trong Linh Ấn.':''));
+      say(message||sceneFor(battle.map)?.hint||(record.floor===3?'Chạm Linh Ấn trên HUD để chọn hệ chính.':record.floor===5?'Đã mở kỹ năng nguyên tố đầu tiên trong Linh Ấn.':''));
       previous=performance.now();clock.reset();lastHud=-1;lastAutosave=previous;
       canvas.focus({preventScroll:true});
       frame=requestAnimationFrame(loop);
@@ -390,6 +403,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if (events.some(e=>e.type==='hit'&&!e.hostile&&e.amount)) hitStop=reduced?0:events.some(e=>e.critical)?48:28;
     if (events.some(e=>e.type==='cast'&&e.hostile)&&b.map.type!=='boss') changeMusic('adventure_battle');
     if (!b.state.end&&b.map.type!=='boss'&&b.tick%24===0&&b.safeArea()) changeMusic(b.map.type==='rest'?'village':'forest');
+    if(levels.sfx && events.some(e=>e.skill==='boss-windup')) focusCue();
     view.events(events);
     audio?.events(events);
     view.render(dt/1000,paused);
@@ -405,6 +419,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
           : 'Đã hoàn thành tầng. Đi tới cổng để tiếp tục.');
         if(!practice&&b.build.supplies?.meal)delivered=true;
         if (practice) openPanel('defeat');
+        else if (run?.mode==='adventure' && b.map.floor===10) openPanel('reunion');
       }
     }
     if (events.some(event=>event.type==='reward' && event.fx==='ui/level-up') && b.state.choices.length) {
@@ -420,11 +435,15 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     cancelAnimationFrame(frame);scene?.abort();view?.dispose();view=undefined;battle=undefined;run=undefined;
     stopAuto=false;practice=false;clear();dialog.close();get('tower-loot').hidden=true;
   }
-  async function lobbyAfterSave() {
+  async function lobbyAfterSave(village=false) {
     if (loading) return;
     loading=true;
     await persist();
-    if (!stopAuto || practice) {disposeBattle();showLobby();}
+    if (!stopAuto || practice) {
+      disposeBattle();
+      if(village && toBag) toBag();
+      else showLobby();
+    }
     loading=false;
   }
   function openPanel(next: Panel) {
@@ -455,14 +474,30 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   }
   function panelContents(next: Panel): string {
     const b=battle!, build=b.build;
-    const title={fork:'Chọn đường · Tầng '+number.format(b.map.floor+1),trail:'Đường lên Tháp',lobby:'Lượt leo',pause:'Tạm dừng',stats:'Chỉ số nhân vật',tree:'Bảng Linh Ấn',gear:'Túi trang bị',merchant:'Quầy Lilia',camp:'Lửa trại',
+    const title={seals:'Chọn Dấu bếp',reunion:'Bữa cơm đoàn tụ',fork:'Chọn đường · Tầng '+number.format(b.map.floor+1),trail:'Đường lên Tháp',lobby:'Lượt leo',pause:'Tạm dừng',stats:'Chỉ số nhân vật',tree:'Bảng Linh Ấn',gear:'Túi trang bị',merchant:'Quầy Lilia',camp:'Lửa trại',
       options:'Điều khiển và âm thanh',journal:'Sổ bếp của Lilia',upgrade:'Linh hồn thức tỉnh',defeat:b.state.end==='lost'?'Vị Linh đã gục':'Đã xong lượt luyện'}[next];
     const close = next!=='defeat'?`<button type="button" class="secondary tower-close" data-tower="${next==='pause'||next==='fork'?'continue':next==='upgrade'?'stats':'plan'}">${next==='pause'?'Tiếp tục':'Quay lại'}</button>`:'';
     let body='';
     const button=(action:string,text:string,disabled=false)=>`<button type="button" data-tower="${action}" ${disabled?'disabled':''}>${text}</button>`;
+    if(next==='reunion') body=`<section class="tower-reunion"><img src="${reunion}" alt="Lilia mời Nấm Vương ăn canh nấm hành">
+      <div><b>Chương I · Tro bếp còn ấm</b><p>${chapterClear}</p>
+      <p>${icon('shiitake')} Nấm hương và hành lá gửi về làng lần đầu. Hãy nấu Canh nấm hành cho vị khách mới.</p>
+      ${button('continue','Tới cổng tầng 11')}
+      ${toBag ? button('village','Lưu và mở túi làng') : ''}</div></section>`;
+    if(next==='seals') {
+      const id=build.seal??'ward';
+      const seal=seals[id];
+      body=`<p>${b.safeArea()?'Đổi tự do ở nơi an toàn. Dấu có hiệu lực ngay trong lượt này.':'Lùi xa địch để đổi Dấu bếp.'}</p>
+        ${sealChoices(id,!b.safeArea())}
+        <div class="seal-detail">${icon(seal.icon)}<div><b>${seal.name}</b><p>${seal.effect}</p>
+        <strong>${matchingGear(build)?'Đang cộng hưởng':'Kết hợp'}</strong> · ${seal.pair}</div></div>
+        ${build.blessing?`<p>${build.blessing==='moon'?'Trăng hộ mệnh · Bắt đầu trận boss với khiên 30% HP trong 25 giây.':'Đèn dẫn lửa · Tăng 15% sát thương lên boss.'}</p>`:''}
+        ${button('continue','Tiếp tục leo')}`;
+    }
     if(next==='fork') body=pathChoice(run!.seed,run!.floor+1);
-    if (next==='pause') body=`<p>Mã tháp <b>${hexSeed(run!.seed)}</b> · Tầng ${run!.floor} · ${MODES[run!.mode]}</p>
-      <div class="tower-dialog-actions">${button('trail','Bản đồ tầng')}${button('stats','Chỉ số nhân vật')}${button('tree','Bảng Linh Ấn')}${button('gear','Trang bị')}${button('journal','Sổ bếp')}${button('options','Cài đặt')}
+    const scene=sceneFor(b.map);
+    if (next==='pause') body=`${scene?`<div class="chapter-cue"><b>${scene.name}</b><p>${scene.hint}</p></div>`:''}<p>Mã tháp <b>${hexSeed(run!.seed)}</b> · Tầng ${run!.floor} · ${MODES[run!.mode]}</p>
+      <div class="tower-dialog-actions">${build.seal?button('seals','Dấu bếp · '+seals[build.seal].name):''}${b.map.floor===10 && b.state.end==='cleared' && !practice && run?.mode==='adventure'?button('reunion','Bữa cơm đoàn tụ'):''}${button('trail','Bản đồ tầng')}${button('stats','Chỉ số nhân vật')}${button('tree','Bảng Linh Ấn')}${button('gear','Trang bị')}${button('journal','Sổ bếp')}${button('options','Cài đặt')}
         ${button('save','Lưu lượt',practice)}${button('leave','Về sảnh Tháp')}</div>`;
     if (next==='stats') {
       const h=b.hero, stats=b.stats, percent=(n:number)=>number.format(Math.round(n*100))+'%';
@@ -632,7 +667,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
         const floor=next==='boss'?Math.max(10,Math.floor(status.best/10)*10):1;
         const build=copy?structuredClone(copy.build):newBuild();
         const hero=copy?.hero??HEROES[0]!.id;
-        await reloadFloor({id:'practice',seq:0,version:1,seed:23338,floor,mode:'adventure',day:null,build,state:null,life:null,
+        await reloadFloor({id:'practice',seq:0,version:next==='boss'?4:1,seed:23338,floor,mode:'adventure',day:null,build,state:null,life:null,
           checkpoint:null,reached:0,hero,ended:false,cleared:false});
         return;
       }
@@ -643,7 +678,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       const seed=text?Number.parseInt(text,16):crypto.getRandomValues(new Uint32Array(1))[0]!;
       const hero=lobby.querySelector<HTMLSelectElement>('#tower-hero-select')?.value??HEROES[0]!.id;
       if (next==='start'&&towerStatus(store).runs[mode]&&mode!=='daily'&&!window.confirm('Bỏ lượt đang lưu và bắt đầu lượt mới?')) return;
-      let record=await openRun(store,mode,seed,hero,next==='start');
+      let record=await openRun(store,mode,seed,hero,next==='start',Date.now(),startingSeal);
       if (next==='restore-lobby'&&record.ended) record=await saveRun(store,restoreCheckpoint(record));
       await reloadFloor(record);
     } catch (error) {
@@ -686,7 +721,10 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       if(found.kind==='echo') {
         showFind(found);
         say(echoCount(battle)===2?recoveredLine(battle.map):'Ký ức 1/2 · Vượt sang cầu bên cạnh để tìm nửa còn lại.');
-      } else if (found.kind==='key') say('Đã lấy ấn chìa khóa.');
+      } else if (found.kind==='key') {
+        pinned='portal';
+        say(battle.state.deliveryEnd?'Nhanh chân đến cổng trong 18 giây · +1 điểm Linh Ấn':'Đã lấy ấn chìa khóa. Đi theo chỉ dẫn đến cổng.');
+      }
       else if (found.kind!=='merchant' && found.kind!=='rest') showFind(found);
     } else if (landmark.type==='chest') say('Rương này đã mở. Xem món nhận gần nhất trong Túi đồ.');
     if (landmark.type==='rest'||landmark.type==='merchant') openPanel(landmark.type==='rest'?'camp':'merchant');
@@ -827,6 +865,17 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     }
     if (d.mode) {mode=d.mode as Mode;showLobby();return;}
     const command=d.tower;
+    if (validSeal(d.seal)) {
+      if (!lobby.hidden && mode==='adventure') {
+        startingSeal=d.seal;
+        get('seal-hint').textContent=seals[startingSeal].effect;
+        for(const el of lobby.querySelectorAll<HTMLElement>('[data-seal]')) el.setAttribute('aria-pressed',String(el.dataset.seal===startingSeal));
+      } else if (battle && tab==='seals' && dialog.open && battle.build.seal && battle.safeArea()) {
+        battle.build.seal=d.seal;
+        sound().confirm();openPanel('seals');void persist();
+      }
+      return;
+    }
     if(command==='bag' && !lobby.hidden && !loading){toBag?.();return;}
     if (command==='exit') {exit();return;}
     if (command&&['start','resume','restore-lobby','training','boss'].includes(command)) {void start(command);return;}
@@ -842,6 +891,8 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       dialog.close();hud();canvas.focus({preventScroll:true});return;
     }
     if (command==='continue') {dialog.close();canvas.focus({preventScroll:true});return;}
+    if (command==='seals' && build.seal) openPanel('seals');
+    if (command==='reunion' && b.state.end==='cleared' && b.map.floor===10) openPanel('reunion');
     if (command==='plan') openPanel('pause');
     if(command==='trail')openPanel('trail');
     if(d.point && tab==='trail'){point=d.point;openPanel('trail');}
@@ -855,6 +906,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     }
     if (command&&['stats','tree','gear','journal','options','upgrade'].includes(command)) openPanel(command as Panel);
     if (command==='leave') void lobbyAfterSave();
+    if (command==='village' && tab==='reunion') void lobbyAfterSave(true);
     if (command==='checkpoint') void transition(true);
     if (command==='jump' && event.detail===0) action.jump=true;
     if (command==='dash' && event.detail===0) action.dash=true;

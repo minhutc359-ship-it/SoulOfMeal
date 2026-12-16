@@ -1,6 +1,7 @@
 import { createSeededRng } from '../core/clock.ts';
 
-export const GENERATOR = 3;
+import { chapter } from './first-feast.ts';
+export const GENERATOR = 4;
 export const WIDTH = 480;
 export const HEIGHT = 270;
 export const HZ = 60;
@@ -201,8 +202,9 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
   const cycle = CYCLE[floor <= 100 ? Math.floor((floor - 1) / 10) : range(rng, 0, CYCLE.length - 1)]!;
   let roll = rng() * 100;
   const randomType = types.find(([, weight]) => (roll -= weight) < 0)?.[0] ?? 'combat';
-  const type: FloorType = detour==='moon'?'explore':detour==='lantern'?'challenge':floor % 10 === 0 ? 'boss' : floor > 1 && floor % 10 === 1 ? 'rest'
-    : floor === 1 ? 'combat' : floor === 2 ? 'explore' : floor === 3 ? 'shrine' : floor === 7 ? 'treasure' : randomType;
+  const scene = version>=4 && !hardcore && !detour ? chapter[floor-1] : undefined;
+  const type: FloorType = scene?.type ?? (detour==='moon'?'explore':detour==='lantern'?'challenge':floor % 10 === 0 ? 'boss' : floor > 1 && floor % 10 === 1 ? 'rest'
+    : floor === 1 ? 'combat' : floor === 2 ? 'explore' : floor === 3 ? 'shrine' : floor === 7 ? 'treasure' : randomType);
   const quiet = type === 'merchant' || type === 'shrine' || type === 'rest';
   const changed = version>=2 && trial<5;
   const extended=version>=3 && (trial<5||!!detour);
@@ -212,9 +214,9 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
     : floor===2 ? 'ascent' : floor===4 ? 'bridges' : floor===5 ? 'cavern' : floor===6 ? 'watch' : extended && floor<=9 ? patterns[floor-3]! : patterns[(seed>>>7)%patterns.length]!;
   const size = floor <= 5 ? [4, 6] : floor <= 10 ? [5, 8] : floor <= 25 ? [6, 10]
     : floor <= 50 ? [8, 12] : floor <= 100 ? [10, 14] : [10, 16];
-  const count = detour ? (detour==='moon'?5:6)+((seed>>>13)%3) : type === 'boss' ? 3 : quiet ? 3 : trial === 5 ? 4 : range(rng, size[0]!, size[1]!);
+  const count = detour ? (detour==='moon'?5:6)+((seed>>>13)%3) : type === 'boss' ? 3 : scene && floor===9 ? 4 : quiet ? 3 : trial === 5 ? 4 : range(rng, size[0]!, size[1]!);
   // A pair of high platforms straddles two lanes. Keep a lower path open.
-  const firstHigh = extended && !quiet && type!=='boss' ? 1 + (seed>>>11)%(count-3) : -3;
+  const firstHigh = extended && (!quiet || scene && floor===9) && type!=='boss' ? 1 + (seed>>>11)%(count-3) : -3;
   const high: Surface[] = [];
   const surfaces: Surface[] = [];
   const route: Surface[] = [];
@@ -337,6 +339,19 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
       remaining -= cost;
     }
   }
+  if(scene && [4,5,8].includes(floor)) {
+    // Put support units and their escorts on the same island. Always leave a landing.
+    const party:Archetype[] = floor===4 ? ['ranger','grunt','ranger','grunt'] :
+      floor===5 ? ['tank','grunt','ranger'] : ['tank','healer','assassin','mage','grunt'];
+    const islands=route.slice(1,-1);
+    placements.length=0;
+    for (const [i,role] of party.entries()) {
+      const lane=islands[(floor===8?Math.floor(i/2):i)%islands.length]!;
+      const fraction=floor===8?(i%2 ? .82 : .44):i>=islands.length?.83:.48;
+      placements.push({id:'f'+i,type:role,home:lane.id,x:Math.round(lane.x+fraction*lane.width),y:lane.y,wave:0,
+        gate:floor!==5 || i===0,affixes:floor===5 && i===0?['shielded']:[]});
+    }
+  }
   const spawn = { x: 50, y: route[0]!.y };
   const portal = anchor(last, 'portal', .76);
   return { ...(detour?{detour}:{}), floor, seed, type, biome: cycle.biome, name: cycle.name, variant: seed % 4, width: x, spawn, portal, landmarks,
@@ -344,9 +359,9 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
 }
 
 export function generateFloor(run: number, floor: number, hardcore = false, version = GENERATOR, detour?:Detour) {
-  if(detour!==undefined && (detour!==detourFor(floor)||hardcore||version!==GENERATOR)) throw new RangeError('Invalid detour');
+  if(detour!==undefined && (detour!==detourFor(floor)||hardcore||version<3)) throw new RangeError('Invalid detour');
   if (!Number.isSafeInteger(run) || run < 0 || run > 0xffff_ffff || !Number.isSafeInteger(floor) || floor < 1 ||
-    floor >= Number.MAX_SAFE_INTEGER || ![1,2,GENERATOR].includes(version)) throw new RangeError('Invalid tower seed or floor');
+    floor >= Number.MAX_SAFE_INTEGER || ![1,2,3,GENERATOR].includes(version)) throw new RangeError('Invalid tower seed or floor');
   for (let trial = 0; trial <= 5; trial++) {
     const candidate = build(run, floor, trial, hardcore, version, detour);
     if (validateFloor(candidate)) return candidate;

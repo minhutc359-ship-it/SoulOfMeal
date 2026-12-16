@@ -250,3 +250,20 @@ test('A fork previews both real floors, backs out, then saves and resumes the se
   await expect(page.locator('#tower-floor')).toHaveText('Tầng 3 · Đèo đèn đỏ');
   expect((await profile(page)).modes.infiniteTower.runs.adventure.detour).toBe('lantern');
 });
+
+test('Chapter boss saves a single invitation before returning to the village bag', async ({page},info)=>{
+  await stage(page,10,true);
+  const strike=page.getByRole('button',{name:'Đánh',exact:true});
+  if(info.project.use.hasTouch) await strike.tap();
+  else await strike.click();
+  const panel=page.locator('[data-panel=reunion]');
+  await expect(panel).toBeVisible({timeout:12000});
+  await expect.poll(()=>panel.locator('img').evaluate(img=>img.naturalWidth)).toBeGreaterThan(600);
+  await page.screenshot({path:info.outputPath('reunion.png')});
+  await panel.getByText('Lưu và mở túi làng').click();
+  await expect(panel).not.toBeVisible();
+  const save=await profile(page);
+  expect(save.quest.supperGuest).toBe(true);
+  expect(save.modes.infiniteTower.runs.adventure.reached).toBe(10);
+  expect(save.inventory.stacks.shiitake).toBe(1);
+});

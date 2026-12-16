@@ -1,4 +1,4 @@
-import { canHost } from './service.ts';
+import { canHost,reserved } from './service.ts';
 import { SPIRITS, isSpirit } from '../adventure/content.ts';
 import { storyActors, portraits } from '../adventure/art.ts';
 import { LEVEL_CAP, xpForLevel } from '../core/inventory.ts';
@@ -75,6 +75,10 @@ export function bagView(panel:Panel) {
         if(meal){
           const spec=RECIPES[meal.recipe];
           const key=spec.bonus;
+          const held=reserved(village,meal.recipe);
+          if(held)line('Quán giữ '+held+' phần trong túi đến khi dọn xong hoặc đóng ca.');
+          if(meal.recipe==='mushroom_soup' && save.quest.supperGuest && !save.quest.guestFed)
+            button(inspect,'Mời Nấm Vương ăn canh',()=>void run(()=>service.serveGuest(),'harvest'));
           line('Tháp · +'+SUPPER_VALUES[key]*(1+meal.quality)+' '+STAT_NAMES[key]+' trong một lượt Hành trình.');
           button(inspect,pack?'Đã có hộp cơm':'Gói lên Tháp',()=>void run(()=>service.packTower(meal.recipe,meal.quality),'harvest'),!!pack);
           const label=key==='energy'?'Năng lượng':STAT_NAMES[key];
@@ -120,6 +124,8 @@ export function bagView(panel:Panel) {
       title(id,spec.name);
       line('Rừng · +'+spec.power+' '+STAT_NAMES[spec.effect]);
       line('Hành trình Tháp mới · +'+HEIRLOOM_VALUES[id]+' '+STAT_NAMES[spec.effect]+'. Chọn cùng Vị Linh khi xuất phát.');
+      if(id==='spice_blade')line('Thiêu đốt · Mỗi đốm tăng từ 25% lên 30% sát thương.');
+      if(id==='jade_apron')line('Hộ thân · Khiên tăng từ 10% lên 15% HP.');
       if(item){
         if(owner)line('Đang dùng · '+owner);
         const remove=item.owner===actor;

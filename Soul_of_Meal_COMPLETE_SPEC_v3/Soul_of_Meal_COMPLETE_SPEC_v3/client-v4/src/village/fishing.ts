@@ -36,8 +36,13 @@ export class Fishing {
     return Math.round(100 * (1 - Math.abs(this.tick % 52 - 26) / 26));
   }
 
+  private get surge() {
+    const cycle={river_carp:0,river_loach:78,rock_perch:64,river_prawn:48,moon_koi:95}[this.fish];
+    return !this.assisted && this.phase==='reel' && cycle>0 && this.stageTick%cycle>=cycle-(this.fish==='moon_koi'?26:14);
+  }
+
   snapshot() {
-    return { phase: this.phase, power: this.power, tension: Math.round(this.tension), stamina: Math.round(this.stamina),
+    return { surge:this.surge, phase: this.phase, power: this.power, tension: Math.round(this.tension), stamina: Math.round(this.stamina),
       result: this.phase === 'done' && this.success ? this.fish : null };
   }
 
@@ -70,7 +75,7 @@ export class Fishing {
         const fight = FISH[this.fish].fight;
         if (this.assisted) this.tension = this.holding ? 48 : 28;
         else {
-          const wobble = Math.sin(this.tick / 11) * .27 * fight;
+          const wobble = Math.sin(this.tick / 11) * .27 * fight + (this.surge?.49:0);
           this.tension = Math.max(0, this.tension + (this.holding ? .84 + fight * .25 : -.76) + wobble);
         }
         if (this.holding && this.tension >= 20 && this.tension <= 78) this.stamina -= this.assisted ? 3 : 1.28 / fight;

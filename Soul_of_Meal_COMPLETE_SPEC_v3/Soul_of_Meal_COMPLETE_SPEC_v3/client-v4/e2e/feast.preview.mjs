@@ -239,6 +239,7 @@ test('Auto Chess timer starts both deployed guests in their own cells and suppor
   await expect(page.locator('.court-result[open]')).toBeVisible({timeout:24000});
   expect(await intact()).toBe(true);
   await expect(page.locator('.formation-coach li')).toHaveCount(2);
+  await expect(page.locator(".round-advice")).toBeVisible();
   await page.locator(".team-report summary").click();
   await expect(page.locator(".team-report tbody tr")).toHaveCount(2);
 });

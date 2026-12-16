@@ -47,7 +47,7 @@ export function towerSound(levels: Mixer) {
   return {
     events(events: Event[]) {
       for (const e of events) {
-        if (e.type==='cast' && e.hostile) effects.play('warning',e.element==='ice'?.94:1);
+        if (e.type==='cast' && e.hostile) effects.play('warning',e.skill==='boss-windup'?.78:e.element==='ice'?.94:1);
         else if (e.type==='hit') effects.play(!e.amount?'guard':!e.element||e.element==='neutral'?'impact':AUDIO_GROUP[e.element]+'_impact',
           e.critical?.8:1.08);
         else if (e.type==='effect' && e.element) {

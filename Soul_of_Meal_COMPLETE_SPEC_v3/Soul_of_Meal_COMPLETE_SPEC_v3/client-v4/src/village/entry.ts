@@ -55,8 +55,18 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     clip.currentTime=0;void clip.play().catch(()=>{});
   };
   let focus='',noticeTimer=0;
-  const go=(place:Place, id='')=>{
+  async function leaveCounter() {
+    if(selected!=='restaurant')return true;
+    const shift=service.snapshot().village.restaurant;
+    if(!shift?.open || !shift.manual || shift.pausedAt!==undefined) return true;
+    working=true;
+    try {await service.pauseShift(shift.id,true);return !controller.signal.aborted;}
+    catch {notice.textContent='Không thể giữ bàn. Hãy thử lại.';return false;}
+    finally {working=false;}
+  }
+  const go=async(place:Place, id='')=>{
     if(working)return;
+    if(place!==selected && !await leaveCounter())return;
     if(place==='tower'){toTower?.();return;}
     focus=id;
     if(place==='garden'&&Object.hasOwn(CROPS,id))farmPreference.crop=id as Crop;
@@ -87,7 +97,7 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
   story.className='quest-orb';
   node(story,'img').src=lilia;
   const caption=node(story,'span');
-  const back=button(top, 'Quay lại', () => { if (!working) onExit(getSave(saves)); }, false, true);
+  const back=button(top, 'Quay lại', async () => { if (!working && await leaveCounter()) onExit(getSave(saves)); }, false, true);
   top.prepend(back);
   back.classList.add('village-exit');
   const cues = { plant: 'nature/healing-bloom', water: 'water/splash',
@@ -215,6 +225,11 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
         } else if(left<Number(timer.dataset.duration)*.5) timer.closest<HTMLElement>('[data-plot]')!.dataset.growth='leaf';
         timer.textContent = left > 0 ? `Chín sau ${seconds(left)}` : 'Có thể thu hoạch';
       }
+      const batch=host.querySelector<HTMLButtonElement>('[data-harvest-batch]');
+      if(batch && time>=Number(batch.dataset.harvestBatch)){
+        batch.hidden=false;
+        host.querySelector<HTMLElement>('.farm-tools>span')!.hidden=true;
+      }
       for (const control of host.querySelectorAll<HTMLButtonElement>('[data-unlock-at]')) {
         control.disabled = Number(control.dataset.unlockAt) > time;
       }
@@ -226,7 +241,7 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
         timer.textContent=seconds(left);
         timer.dataset.urgent=String(left<=10000);
       }
-      const orderDue = state.restaurant?.open && state.restaurant.orders.some(order =>
+      const orderDue = state.restaurant?.open && state.restaurant.pausedAt===undefined && state.restaurant.orders.some(order =>
         state.restaurant?.manual ? order.status==='waiting' && order.deadline<=time :
         (order.status === 'waiting' && order.readyAt <= time) || (order.status === 'blocked' && order.deadline <= time));
       if (orderDue) {

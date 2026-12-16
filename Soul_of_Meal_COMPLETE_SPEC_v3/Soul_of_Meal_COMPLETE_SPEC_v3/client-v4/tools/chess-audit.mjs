@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { combatStats } from '../src/strategy/advice.js';
 const load=async file=>JSON.parse(await readFile(new URL('../../examples/auto_chess/'+file+'.json',import.meta.url)));
 const {units}=await load('units'), config=await load('shop_odds');
+for(const policy of ['greedy','formation']){
 let rounds=0, max=0;
 const placements=Array(8).fill(0);
 for(let seed=1;seed<=100;seed++){
@@ -13,12 +14,25 @@ for(let seed=1;seed<=100;seed++){
     assert(run.round<80 && run.phase==='prepare');
     assert.equal(run.opponents.length,7);
     if(run.level<9 && run.gold>=9) run=game.buyChessExperience(run,units,config);
-    for(let slot=0;slot<run.shop.length;slot++) {
+    const slots=run.shop.map((_,i)=>i);
+    if(policy==='formation'){
+      const copies=i=>[...run.board,...run.bench].filter(u=>u.id===run.shop[i]?.id && u.star===1).length;
+      slots.sort((a,b)=>copies(b)-copies(a));
+    }
+    for(const slot of slots) {
       if(!game.canBuyChessOffer(run,slot)) continue;
       run=game.buyChessOffer(run,slot);
       while(run.bench.length && run.board.length<run.level) {
-        const pos=Array.from({length:28},(_,i)=>({x:i%7,y:3-(i/7|0)})).find(p=>!run.board.some(q=>q.x===p.x && q.y===p.y));
+        const back=policy==='formation' && ['mage','support','ranged'].includes(run.bench[0].job);
+        const pos=Array.from({length:28},(_,i)=>({x:i%7,y:back?(i/7|0):3-(i/7|0)})).find(p=>!run.board.some(q=>q.x===p.x && q.y===p.y));
         run=game.placeChessUnit(run,0,pos.x,pos.y);
+      }
+    }
+    if(policy==='formation'){
+      while(run.items.length){
+        const next=run.board.findIndex(u=>(u.items?.length??0)<3);
+        if(next<0) break;
+        run=game.equipChessItem(run,'board',next,0);
       }
     }
     assert(run.gold>=0 && run.board.length<=run.level);
@@ -33,4 +47,5 @@ for(let seed=1;seed<=100;seed++){
   max=Math.max(max,run.round);
   placements[run.placement-1]++;
 }
-console.log({placements,rounds,max});
+console.log({policy,placements,rounds,max});
+}

@@ -15,6 +15,7 @@ import grove from './art/sprites/grove.webp';
 import guardians from './art/sprites/guardians.webp';
 import spirits from './art/sprites/spirits.webp';
 import atlas from './art/sprites/atlas.json';
+import palace from './art/palace.webp';
 import forest from './art/emerald.webp';
 import swamp from './art/swamp.webp';
 import crystal from './art/crystal.webp';
@@ -235,7 +236,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       camera.y += (ideal.y-camera.y)*weight;
       const shift = reduced ? 0 : Math.sin(time*75)*flash*9;
       const sx = Math.round(camera.x + shift), sy = Math.round(camera.y);
-      const sxBudget = Math.floor(sky.width*((panorama===lanterns||panorama===moonfields) ? .50 : .22));
+      const sxBudget = Math.floor(sky.width*((panorama===lanterns||panorama===moonfields||panorama===palace) ? .50 : .22));
       const sxArt = Math.round(sxBudget*Math.min(1,Math.max(0,camera.x/Math.max(1,battle.map.width-WIDTH))));
       context.imageSmoothingEnabled = true;
       const skyY=Math.floor(sky.height*Math.min(.16,Math.max(.02,.075+camera.y*.00027)));
@@ -350,18 +351,24 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         if (enemy.hp) {
           const warnY=y-size*.70;
           bar(x,warnY,enemy.hp/enemy.maxHp,enemy.type==='boss'?57:23,'#ef996c');
+          if (enemy.sparks && battle.build.seal==='ember') frameText('Lửa ×'+enemy.sparks,x+28,warnY+10,8,'#ffb26b');
           if (cast && battle.tick<cast.hit) {
             const threat = cast.phase>0 && cast.skill==='melee' ? cast.target-sx : x;
             const charge = reduced ? 1 : Math.max(.25, 1-(cast.hit-battle.tick)/22);
             context.save();
             context.globalAlpha=.52+charge*.45;
-            stamp(context,ring.danger,threat,y,enemy.type==='boss'?86:52,18);
+            stamp(context,ring.danger,threat,y,enemy.type==='boss'?(cast.phase===2?124:96):52,18);
             stamp(context,8,x,warnY-13,16+charge*6);
             context.restore();
-            if (cast.phase>0) frameText('Né khỏi vị trí!',x,warnY-7,10,'#ffb982');
+            if(enemy.type==='boss') {
+              const wave=battle.map.version>=4 && battle.map.floor===10 && cast.skill==='ranged';
+              const hint=wave?(cast.phase===2?'Sóng kép · Nhảy!':'Sóng nấm · Nhảy!'):cast.skill==='ranged'?'Né đạn!':cast.phase?'Rời vòng sáng!':'Lùi lại!';
+              frameText(hint,x,warnY-24,9,'#ffdf89');
+            }
 
             if (cast.phase>0 && cast.skill==='melee') frameText('Né!',cast.target-sx,y-9,10,'#ffd583');
           } else if (enemy.type==='boss' && !battle.state.end) frameText(`${bossName(battle.map)} · ${enemy.phase+1}`,x,warnY-6);
+          else if(enemy.type==='healer') frameText('Hồi máu',x,warnY-6,8,'#a8ffb6');
           else if (enemy.affixes.length) frameText(enemy.affixes.map(affix=>AFFIX_LABELS[affix]).join(' · '),x,warnY-6,8,'#ffd477');
           if (enemy.shield||enemy.phaseGuard>battle.tick) context.drawImage(shield,x-24,y-49,48,48);
         }
@@ -391,6 +398,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       drawSprite(context,sprites.get(heroId)!,pose,reduced?0:age,hx,hy,cast?.direction??h.facing,79,dead?25:cast?cast.end-cast.from:undefined);
       if (h.shield>0) context.drawImage(shield,hx-24,hy-55,48,48);
       if (h.combo>=3 && h.comboEnd>battle.tick) frameText(`${h.combo} liên kích`,hx,hy-62,9,'#ffd783');
+      if((h.riposteUntil??0)>battle.tick && battle.build.seal==='riposte') frameText('Phản công ×2',hx,hy-64,9,'#ffdd85');
       for (const shot of battle.state.shots) {
         const img = projectiles.get(shot.element)!;
         const size = shot.hostile?23:29;
@@ -432,6 +440,7 @@ const AFFIX_LABELS = {
 };
 
 export function landscape(map:Floor) {
+  if(map.floor===10 && map.version>=4) return palace;
   if(map.detour==='lantern')return lanterns;
   if(map.detour==='moon')return moonfields;
   const {floor,layout,version}=map;

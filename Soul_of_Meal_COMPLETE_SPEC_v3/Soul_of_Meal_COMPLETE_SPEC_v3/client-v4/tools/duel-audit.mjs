@@ -8,7 +8,7 @@ const cards=JSON.parse(await readFile(new URL('../../examples/cards/cards.catalo
 const decks=Object.keys(cards.table_decks).map(id=>game.tcgTableDeck(cards,id));
 const count=Number(process.argv[2]??112);
 assert(Number.isInteger(count) && count>0);
-function run(i,difficulty) {
+function run(i,difficulty,policy) {
   const deck=decks[i%decks.length], foe=decks[Math.floor(i/decks.length)%decks.length];
   let m=game.mulliganTcg(game.createTcgMatch(cards,deck,20261215+i,foe,difficulty,TCG_TABLE_VERSION,!!(i%2)),[]);
   const digest=createHash('sha256');
@@ -18,7 +18,7 @@ function run(i,difficulty) {
     if(game.tcgResponsePending(m,true)) m=game.stepTcgResponse(m,true,true);
     else {
       assert.equal(m.priority,0);
-      const card=p.hand.filter(c=>game.canPlayTcgCard(m,0,c)).sort((a,b)=>Number(b.type==='unit')-Number(a.type==='unit')||b.cost-a.cost)[0];
+      const card=p.hand.filter(c=>game.canPlayTcgCard(m,0,c)).sort((a,b)=>Number(b.type==='unit')-Number(a.type==='unit')||(policy==="cheap"?a.cost-b.cost:b.cost-a.cost))[0];
       const striker=p.units.find(u=>game.tcgCanStrike(m,0,u));
       if(card) m=game.playTcgCard(m,0,card.instance_id,game.tcgSpellTargets(m,0,card)[0]?.id);
       else if (m.activePlayer===1 || m.phase==='reaction') m=game.passTcgPriority(m,0);
@@ -32,10 +32,12 @@ function run(i,difficulty) {
   }
   return {round:m.round, win:m.winner===1,hash:digest.digest('hex')};
 }
+for(const policy of ['expensive','cheap']){
 const baseline=[];
 for(const difficulty of ['normal','hard','extreme']){
-  const runs=Array.from({length:count},(_,i)=>run(i,difficulty));
+  const runs=Array.from({length:count},(_,i)=>run(i,difficulty,policy));
   if(difficulty==='hard') baseline.push(...runs);
   const changed=difficulty==='extreme' ? runs.filter((x,i)=>x.hash!==baseline[i].hash).length : undefined;
-  console.log({difficulty,count,botWins:runs.filter(x=>x.win).length,meanRounds:runs.reduce((a,x)=>a+x.round,0)/count,changed});
+  console.log({policy,difficulty,count,botWins:runs.filter(x=>x.win).length,meanRounds:runs.reduce((a,x)=>a+x.round,0)/count,changed});
+}
 }

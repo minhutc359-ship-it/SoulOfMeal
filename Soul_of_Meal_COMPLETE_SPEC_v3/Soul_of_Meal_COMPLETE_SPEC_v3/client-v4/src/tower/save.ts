@@ -1,3 +1,5 @@
+import { validSeal } from './first-feast.ts';
+import type { Seal } from './first-feast.ts';
 import { addItems } from '../core/inventory.ts';
 import { memoryId, pages } from './memories.ts';
 import { plannedSupper, validKeepsakes } from '../village/supper.ts';
@@ -30,7 +32,9 @@ export const dailySeed = (day: number) => floorSeed(0x2501_cafe,day);
 function validBuild(value: unknown): value is Build {
   if (!isRecord(value)) return false;
   const {skills,learned,inventory,gear,primary,secondary,attributes,ultimate,meal,awakened,lastFind,pendingAttributes} = value;
-  return (value.supplies===undefined || validKeepsakes(value.supplies)) && positive(value.level) && ['exp','points','gold','ingredients','ascension','mastery'].every(key => isCount(value[key])) &&
+  return (value.seal===undefined||validSeal(value.seal)) &&
+    (value.blessing===undefined||value.blessing==='lantern'||value.blessing==='moon') &&
+    (value.supplies===undefined || validKeepsakes(value.supplies)) && positive(value.level) && ['exp','points','gold','ingredients','ascension','mastery'].every(key => isCount(value[key])) &&
     (primary===null || ELEMENTS.some(element => element === primary)) && (secondary===null || ELEMENTS.some(element=>element===secondary && element!==primary)) &&
     Array.isArray(skills) && skills.length<=4 && skills.every(id=>typeof id==='string'&&Object.hasOwn(SKILLS,id)) &&
     Array.isArray(learned) && learned.length<=150 && learned.every(id=>typeof id==='string'&&Object.hasOwn(RUNES,id)) &&
@@ -49,22 +53,24 @@ function validBuild(value: unknown): value is Build {
 function validState(value: unknown): value is State {
   if (!isRecord(value)) return false;
   const {hero,enemies,shots,zones,opened,choices:upgrades,visited,end,ready} = value;
-  return isCount(value.tick) && isCount(value.nextId) && isCount(value.wave) && isCount(value.lastClear) && isCount(value.selected) &&
+  return (value.deliveryEnd===undefined||isCount(value.deliveryEnd)) && isCount(value.tick) && isCount(value.nextId) && isCount(value.wave) && isCount(value.lastClear) && isCount(value.selected) &&
     isRecord(hero) && finite(hero.x) && finite(hero.y) && finite(hero.hp) && finite(hero.mana) && typeof hero.safe==='string' &&
+    (hero.riposteUntil===undefined||isCount(hero.riposteUntil)) && (hero.wardReady===undefined||isCount(hero.wardReady)) &&
     isRecord(hero.statuses) && isRecord(hero.cooldowns) && Array.isArray(enemies) && enemies.length<=53 && enemies.every(enemy =>
       isRecord(enemy) && finite(enemy.x) && finite(enemy.y) && finite(enemy.hp) && Array.isArray(enemy.affixes) &&
+      (enemy.sparks===undefined||(isCount(enemy.sparks)&&enemy.sparks<=3)) &&
       isRecord(enemy.statuses) && typeof enemy.home==='string') &&
     Array.isArray(shots) && shots.length<=32 && Array.isArray(zones) && zones.length<=7 &&
     Array.isArray(opened) && opened.length<=10 && opened.every(key=>typeof key==='string') && Array.isArray(upgrades) && upgrades.every(positive) && Array.isArray(visited) &&
     ['cleared','lost',null].includes(end as never) && typeof ready==='boolean';
 }
 function validRun(value: unknown, mode: Mode): value is Run {
-  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==GENERATOR || typeof value.id!=='string' ||
+  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==3 && value.version!==GENERATOR || typeof value.id!=='string' ||
     !isCount(value.seed) || value.seed>0xffff_ffff || !positive(value.floor) || value.floor >= Number.MAX_SAFE_INTEGER ||
     !isCount(value.seq) || !isCount(value.reached) || typeof value.ended!=='boolean' ||
     typeof value.cleared!=='boolean' || !HEROES.some(hero=>hero.id===value.hero) || !validBuild(value.build)) return false;
   const {state,life,checkpoint,day} = value;
-  return (value.detour==null || mode==='adventure' && value.version===GENERATOR && value.detour===detourFor(value.floor)) &&
+  return (value.detour==null || mode==='adventure' && value.version>=3 && value.detour===detourFor(value.floor)) &&
     (state===null || validState(state)) &&
     (life===null || isRecord(life) && finite(life.hp) && life.hp>0 && finite(life.mana)) &&
     (checkpoint===null || isRecord(checkpoint) && positive(checkpoint.floor) && checkpoint.floor<=value.floor &&
@@ -111,7 +117,7 @@ function provision(save: Save, run: Run) {
   }
   return true;
 }
-export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string, replace: boolean, now = Date.now()) {
+export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string, replace: boolean, now = Date.now(), seal:Seal='ward') {
   const recruited = towerSummons();
   return store.transact(draft => {
     const data = readTower(draft.modes[KEY]);
@@ -126,9 +132,10 @@ export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string
       return {changed:false,value:previous};
     }
     const selected = HEROES.find(actor=>actor.id===hero && (actor.floor<=data.best || recruited.includes(actor.id))) ?? HEROES[0]!;
-    const record: Run = { id:crypto.randomUUID(),seq:0,version:GENERATOR,seed:mode==='daily'?dailySeed(day):seed,
+    const record: Run = { id:crypto.randomUUID(),seq:0,version:mode==='adventure'?GENERATOR:3,seed:mode==='daily'?dailySeed(day):seed,
       floor:1,mode,day:mode==='daily'?day:null,build:newBuild(),life:null,state:null,checkpoint:null,
       reached:0,hero:selected.id,ended:false,cleared:false };
+    if(mode==='adventure' && validSeal(seal)) record.build.seal=seal;
     provision(draft,record);
     if (!validRun(record,mode)) throw new Error('Invalid tower run');
     data.runs[mode] = record;
@@ -149,14 +156,20 @@ export function saveRun(store: SaveStore, record: Run) {
       draft.quest.liliaReturned=true;
       draft.profile.essence+=2;
     }
-    if(next.mode==='adventure' && next.version===GENERATOR && next.state?.opened.includes('echo0') && next.state.opened.includes('echo1')) {
+    const oldPages=data.memories.length;
+    if(next.mode==='adventure' && next.version>=3 && next.state?.opened.includes('echo0') && next.state.opened.includes('echo1')) {
       const map=generateFloor(next.seed,next.floor,false,next.version,next.detour??undefined);
       const id=memoryId(map.floor,map.biome);
       if(!data.memories.includes(id) && map.landmarks.some(node=>node.type==='echo')){
         data.memories.push(id);
-        if(data.memories.length===3) addItems(draft,{moon_koi:1,lotus:1});
       }
     }
+    if(next.mode==='adventure' && next.reached>=10 && !draft.quest.supperGuest) {
+      draft.quest.supperGuest=true;
+      addItems(draft,{shiitake:1,scallion:1});
+      if(!data.memories.includes('forest')) data.memories.push('forest');
+    }
+    if(oldPages<3 && data.memories.length>=3) addItems(draft,{moon_koi:1,lotus:1});
     const oldBest = data.best;
     data.best = Math.max(oldBest,next.reached);
     if (next.cleared && next.floor>=110 && next.floor%10===0) {
@@ -196,6 +209,8 @@ export function nextFloor(run: Run, battle: TowerBattle, detour:Detour|null=null
   if (!battle.state.ready || battle.state.end!=='cleared' || !battle.near(battle.map.portal)) throw new Error('Portal is not ready');
   const floor = run.floor+1, build = structuredClone(battle.build);
   build.pendingAttributes=[...battle.state.choices];
+  if(run.mode==='adventure' && !build.seal) build.seal='ward';
+  if(run.floor%10===0) delete build.blessing;
   if (floor===2) build.points+=2;
   if (floor>30 && floor%2===0) build.points++;
   if (floor%50===0) build.ascension++;
@@ -205,11 +220,14 @@ export function nextFloor(run: Run, battle: TowerBattle, detour:Detour|null=null
   const restored = run.floor%10===0;
   const checkpoint = restored && run.mode==='adventure' ? {floor,build:structuredClone(build),hero:run.hero} : run.checkpoint;
   const life = {hp:restored ? stats.hp : Math.min(stats.hp,battle.hero.hp+12),mana:Math.min(stats.mana,battle.hero.mana+13)};
-  return { ...run, detour, version:GENERATOR, floor,build,life,state:null,checkpoint,cleared:false,reached:Math.max(run.reached,run.floor) };
+  return { ...run, detour, version:run.mode==='adventure'?GENERATOR:3, floor,build,life,state:null,checkpoint,cleared:false,reached:Math.max(run.reached,run.floor) };
 }
 export function restoreCheckpoint(run: Run): Run {
   if (run.mode!=='adventure' || !run.ended) throw new Error('Checkpoint unavailable');
   const checkpoint = run.checkpoint;
-  return { ...run,detour:null,version:GENERATOR,floor:checkpoint?.floor??1,build:checkpoint?structuredClone(checkpoint.build):{...newBuild(),...(run.build.supplies?{supplies:structuredClone(run.build.supplies)}:{})},hero:checkpoint?.hero??run.hero,
+  const build=checkpoint ? structuredClone(checkpoint.build) : newBuild();
+  build.seal??=run.build.seal??'ward';
+  if(!checkpoint && run.build.supplies) build.supplies=structuredClone(run.build.supplies);
+  return { ...run,detour:null,version:GENERATOR,floor:checkpoint?.floor??1,build,hero:checkpoint?.hero??run.hero,
     life:null,state:null,cleared:false,ended:false };
 }

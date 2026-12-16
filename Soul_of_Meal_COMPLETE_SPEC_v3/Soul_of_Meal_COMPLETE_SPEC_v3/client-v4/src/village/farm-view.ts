@@ -50,6 +50,13 @@ export function farmView({ host, service, snapshot, run,signal }: Panel, prefere
   const available = save.collection.filter(isSpirit).filter(id => !occupied.has(id));
   const worker = selector(tools, 'Người chăm', [['', 'Tự trồng'], ...available.map<[string, string]>(id => [id, SPIRITS[id].name])]);
   const detail=node(tools,'span');
+  const watered=village.plots.flatMap(p=>p && p.readyAt!==null?[{id:p.id,at:p.readyAt}]:[]);
+  if(watered.length>=2){
+    const all=button(tools,'Hái cả vườn',()=>void run(()=>service.harvestAll(watered.map(p=>p.id)),'harvest'));
+    const when=watered.map(p=>p.at).sort((a,b)=>a-b)[1]!;
+    all.dataset.harvestBatch=String(when);
+    all.hidden=time<when;detail.hidden=!all.hidden;
+  }
   const plots = node(host, 'div', '', 'garden-grid');
   const walk=farmer(plots,signal,preference.from);
   if(preference.spot>=0)walk(preference.spot);
@@ -64,7 +71,8 @@ export function farmView({ host, service, snapshot, run,signal }: Panel, prefere
     for(const [key,control] of input)control.setAttribute('aria-pressed',String(id===key));
     const spec=CROPS[id];
     detail.textContent=worker.value?'Nhanh hơn 20% · 3 phần':'2 phần · Cử Vị Linh để thu 3 phần';
-    note.textContent=seconds(spec.maturity*(worker.value ? .8:1))+'  ·  Dùng nấu '+Object.values(RECIPES).filter(r=>r.ingredients[id]).map(r=>r.name).slice(0,2).join(', ');
+    const needed= !save.quest.liliaReturned && (id==='scallion'||id==='shiitake') && !save.inventory.stacks[id];
+    note.textContent=(needed?'Lilia cần · ':'')+seconds(spec.maturity*(worker.value ? .8:1))+'  ·  Dùng nấu '+Object.values(RECIPES).filter(r=>r.ingredients[id]).map(r=>r.name).slice(0,2).join(', ');
   }
   kind.onchange=()=>choose(kind.value as Crop);
   worker.onchange=()=>choose(preference.crop);

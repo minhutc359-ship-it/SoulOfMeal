@@ -587,6 +587,10 @@ export function advanceTcgResponses(match) {
 function chooseBotCard(player, match, expert = false) {
   const playable = player.hand.filter(card => canPlayTcgCard(match, 1, card)
     && (card.type !== 'slow_spell' || match.activePlayer === 1));
+  if (expert && match.phase === 'action' && match.activePlayer === 1) {
+    const finish = spellFinish(match, playable);
+    if (finish) return { instance_id: finish.instance_id, target_id: 'commander' };
+  }
   const advanced = match.difficulty && match.difficulty !== 'normal';
   const moves = playable.flatMap(card => {
     if (card.type === 'unit') {
@@ -620,6 +624,35 @@ function chooseBotCard(player, match, expert = false) {
   });
   const best = moves.reduce((prior, move) => !prior || move.score > prior.score ? move : prior, null);
   return best ? { instance_id: best.card.instance_id, target_id: best.targetId } : null;
+}
+
+// V4 preview only. Search legal direct-damage sequences in our own hand.
+// Re-evaluate after every priority window: a counter or guard can change lethal.
+function spellFinish(match, playable) {
+  const [foe, me] = match.players;
+  const open = tcgStrikeTargets(match, 1).some(t => t.id === 'commander');
+  const attack = open ? me.units.reduce((sum, u) => sum + (tcgCanStrike(match, 1, u) ? tcgUnitAttack(u) : 0), 0) : 0;
+  const pool = me.hand.filter(c => c.effect?.kind === 'deal_damage' && (!c.requires_character || tcgCaster(match, 1, c))
+    && tcgSpellTargets(match, 1, c).some(t => t.id === 'commander'));
+  const aim = foe.hp - attack;
+  if (aim <= 0 || pool.reduce((sum, c) => sum + c.effect.value, 0) < aim) return null;
+  const seen = new Set();
+  function search(mana, element, used, remaining, mask) {
+    const key = [mana, element, used, mask].join('/');
+    if (seen.has(key)) return null;
+    seen.add(key);
+    for (let i = 0; i < pool.length; i++) {
+      const c = pool[i];
+      if (mask & (1 << i) || (!mask && !playable.includes(c))) continue;
+      const discount = !used && c.cost > 0 && c.element === element;
+      const cost = c.cost - Number(discount);
+      if (cost > mana) continue;
+      if (c.effect.value >= remaining ||
+          search(mana - cost, c.element, used || discount, remaining - c.effect.value, mask | (1 << i))) return c;
+    }
+    return null;
+  }
+  return search(me.mana, me.chainElement, me.resonanceUsed, aim, 0);
 }
 
 function scoreTcgSpell(match, card, target) {

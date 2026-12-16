@@ -1,3 +1,4 @@
+import { seals } from './first-feast.ts';
 import { storyActors } from '../adventure/art.ts';
 import { icon } from '../village/art.ts';
 import { provisionsText } from '../village/supper.ts';
@@ -72,6 +73,7 @@ export function paperDoll(b:TowerBattle, heroId:string, chosen:string, selectedS
       ${receipt}
     </div>
     <section class="rack-inspect">${details}
+      ${build.seal?`<button class="secondary" data-tower="seals">${icon(seals[build.seal].icon)} Dấu bếp · ${seals[build.seal].name}</button>`:''}
       <div class="rack-supplies">${icon('bag')}<b>Hành trang làng</b>
       <p>${support|| (build.supplies?'Gói món trong Túi đồ làng rồi tiếp tục Hành trình để nhận một lần.':'Chỉ Hành trình nhận đồ từ Làng.')}</p></div>
     </section></div>`;

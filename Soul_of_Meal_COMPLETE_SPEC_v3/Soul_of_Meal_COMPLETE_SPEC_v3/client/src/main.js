@@ -108,6 +108,7 @@ void runtime.audio.loadSoundtracks();
 window.addEventListener('click', () => runtime.audio.unlock(), { capture: true });
 window.addEventListener('keydown', () => runtime.audio.unlock(), { capture: true });
 gameEvents.addEventListener('game-event', ({ detail }) => {
+  if (strategyPreview && detail.battle_id === 'practice_tcg') return;
   if (detail.type === 'chess_units_merged' && runtime.page === 'chess') {
     runtime.chessUpgrade = { ...detail.payload, expires: performance.now() + 950 };
   }
@@ -2263,6 +2264,7 @@ function renderTcg(resultReady = false) {
     ${matchHeader('Thẻ chiến thuật', `
       <button type="button" data-tcg-log>Nhật ký</button><button type="button" data-page="deck">Sửa bộ bài</button>
       ${review?.available && !match.result ? '<button type="button" data-tcg-review>Xem lại bàn đấu</button>' : ''}
+      ${strategyPreview?.lessonsDialog && table ? '<button type="button" data-tcg-practice>Tập đấu thẻ</button>' : ''}
       <button type="button" data-tcg-rules>Luật nhanh</button>
       ${strategyPreview && !match.result ? `<button type="button" data-tcg-speed>Nhịp bot · ${tcgSpeed}×</button><button type="button" data-trap-mode>Bẫy · ${manualTraps ? 'Tự chọn' : 'Tự động'}</button>` : ''}
       <button type="button" data-tcg-challenges>Thử thách</button>
@@ -2312,6 +2314,7 @@ function renderTcg(resultReady = false) {
   } else runtime.tcgResultPending = null;
   scheduleTcgResponse();
   app.querySelector('[data-tcg-log]').addEventListener('click', () => openInfoDialog('Nhật ký trận', renderTextLog(match.log)));
+  app.querySelector('[data-tcg-practice]')?.addEventListener('click', () => strategyPreview.lessonsDialog(openInfoDialog, runtime.cards, matchCardArt));
   app.querySelector('[data-tcg-rules]').addEventListener('click', showTcgRules);
   app.querySelector('[data-tcg-review]')?.addEventListener('click', () => review.show(openInfoDialog));
   app.querySelector('[data-tcg-speed]')?.addEventListener('click', () => {
@@ -2595,7 +2598,7 @@ function openTcgSetup(match, challenges = false) {
   const details = {
     normal: 'Bot triển khai quân sớm và tấn công khi có mục tiêu.',
     hard: 'Bot cân nhắc mục tiêu phép, giữ quân và chọn trao đổi có lợi.',
-    extreme: 'Bot tính sát thương, phản đòn và ưu tiên cơ hội kết thúc ván.',
+    extreme: strategyPreview ? 'Bot tính cả đòn đánh và chuỗi phép đủ mana để hạ chủ soái. Hãy để dành bẫy hoặc Tốc chú.' : 'Bot tính sát thương, phản đòn và ưu tiên cơ hội kết thúc ván.',
   };
   function update() {
     const challengeMode = format.value === 'challenge';
@@ -2718,10 +2721,11 @@ function bindTcgTrapPanel(match) {
 
 function showTcgRules() {
   openInfoDialog('Luật nhanh', `<ul class="tcg-quick-rules">
+    ${strategyPreview && usesTcgTable(runtime.tcg) ? `<li>HP tối đa ván này · Bạn ${tcgCommanderMax(runtime.tcg,0)} · Đối thủ ${tcgCommanderMax(runtime.tcg,1)}. Bộ bài tối đa 2 bản mỗi lá.</li>` : ''}
     ${strategyPreview && usesTcgTable(runtime.tcg) ? '<li>Mở đầu 4 lá, đổi tối đa 3. Gợi ý đổi chỉ đánh dấu lá. Mỗi lượt tăng 1 mana, tối đa 7. Tay đầy 8 lá sẽ bỏ lá rút thêm. Hết bài, mỗi lần rút bắt buộc mất lần lượt 100, 200 rồi 300 HP.</li><li>Khi chọn quân đánh, số đầu là sát thương dự kiến, số sau là phản đòn. Phép và bẫy có thể thay đổi kết quả. Mở Menu game → Bẫy để chọn tự lật hoặc hỏi trước khi lật.</li>' : ''}
     <li>Triển khai bằng mana. Hai lá lộ hệ liên tiếp cùng hệ giảm 1 mana cho lá sau, một lần mỗi lượt. Úp bẫy ngắt chuỗi.</li>
     ${usesTcgTable(runtime.tcg)
-      ? `<li>Bộ 24 lá. Đặt tối đa ${tcgBoardLimit(runtime.tcg)} Vị Linh và ${tcgTrapLimit(runtime.tcg)} bẫy. Bấm Vị Linh để tự vào ô trống đầu tiên. Chọn phép hoặc bẫy rồi bấm mục tiêu sáng.</li><li>Mỗi Vị Linh sẵn sàng đánh một lần trong lượt. Rê chuột hoặc đặt tiêu điểm để xem sát thương. Bấm mục tiêu để đánh. Hộ vệ phải bị đánh trước. Hai Vị Linh giao chiến sẽ đánh trả đồng thời.</li>`
+      ? `<li>Bộ ${TCG_TABLE_DECK_SIZE} lá. Đặt tối đa ${tcgBoardLimit(runtime.tcg)} Vị Linh và ${tcgTrapLimit(runtime.tcg)} bẫy. Bấm Vị Linh để tự vào ô trống đầu tiên. Chọn phép hoặc bẫy rồi bấm mục tiêu sáng.</li><li>Mỗi Vị Linh sẵn sàng đánh một lần trong lượt. Rê chuột hoặc đặt tiêu điểm để xem sát thương. Bấm mục tiêu để đánh. Hộ vệ phải bị đánh trước. Hai Vị Linh giao chiến sẽ đánh trả đồng thời.</li>`
       : '<li>Chọn quân đánh. Khi phòng thủ, chạm quân địch rồi chạm đồng minh để chặn. Quân bị trói không thể đánh hoặc chặn.</li>'}
     <li>Phép trong hàng chờ xử lý từ lá mới nhất. Tốc chú và Tức chú có thể phản ứng. Tức chú xử lý ngay.</li>
     ${runtime.tcg.frontline ? '<li>Vị Linh chủ chiến đỡ đòn thường và là quân duy nhất có thể tấn công. Đổi chủ chiến tốn 1 mana, một lần mỗi lượt.</li>' : ''}
@@ -3059,7 +3063,8 @@ function clearLiveRound() {
 function chessReport(combat) {
   const rows = strategyPreview?.combatStats?.(combat);
   if (!rows?.length) return '';
-  return `<details class="team-report"><summary>Chi tiết đội · ${escapeHtml(rows[0].display_name ?? rows[0].id)} gây ${rows[0].dealt} sát thương</summary>
+  const advice = strategyPreview?.roundAdvice?.(rows);
+  return `${advice ? `<p class="round-advice">${escapeHtml(advice)}</p>` : ''}<details class="team-report"><summary>Chi tiết đội · ${escapeHtml(rows[0].display_name ?? rows[0].id)} gây ${rows[0].dealt} sát thương</summary>
     <table><thead><tr><th>Vị Linh</th><th>Gây ra</th><th>Nhận</th><th>Kỹ năng</th></tr></thead>
     <tbody>${rows.map(unit => `<tr><td>${escapeHtml(unit.display_name ?? unit.id)} · ${unit.star}★</td><td>${unit.dealt}</td><td>${unit.taken}</td><td>${unit.skills}</td></tr>`).join('')}</tbody></table></details>`;
 }
@@ -3147,6 +3152,7 @@ function renderChess() {
     clearLiveRound();
     shell(`
       ${matchHeader('Đấu trường linh thú', `
+        ${preparing && strategyPreview?.planAdvice ? '<button type="button" data-chess-tactics>Gợi ý xếp đội</button>' : ''}
         ${hasSelection ? '<button type="button" data-chess-inspect>Chi tiết quân đang chọn</button>' : ''}
         ${preparing && opponent ? '<button type="button" data-chess-scout>Do thám đội hình</button>' : ''}
         <button type="button" data-chess-standings>Bảng xếp hạng · ${remaining + Number(run.hp > 0)}/8</button>
@@ -3172,7 +3178,7 @@ function renderChess() {
           </div>${strategyPreview ? `<aside class="formation-traits" aria-label="Hiệp lực đội hình">
             <b>Hiệp lực · ${activeSynergies}</b>${synergies}
           </aside><aside class="formation-coach"><b>${run.board.length ? 'Đội hình của bạn' : 'Xếp quân đầu tiên'}</b>
-            <p>${run.board.length >= run.level ? 'Nâng cấp để đưa thêm quân ra sân.' :
+            <p>${run.board.length && strategyPreview.planAdvice ? escapeHtml(strategyPreview.planAdvice(run)) : run.board.length >= run.level ? 'Nâng cấp để đưa thêm quân ra sân.' :
               run.bench.length ? 'Chọn quân ở băng ghế, rồi chạm ô sáng bên phía bạn.' :
               run.board.length ? 'Mua thêm quân hoặc bắt đầu giao tranh.' : 'Kéo một quân từ cửa hàng vào nửa bàn màu xanh.'}</p>
             <div>${run.board.map(chessPortrait).join('')}</div></aside>` : ''}</div>`}
@@ -3195,6 +3201,9 @@ function renderChess() {
       </section>` : ''}</div>
     `);
     app.querySelector('[data-chess-log]').addEventListener('click', () => openInfoDialog('Nhật ký đấu trường', renderTextLog(run.log)));
+    app.querySelector('[data-chess-tactics]')?.addEventListener('click', () => openInfoDialog('Gợi ý xếp đội',
+      `<p>${escapeHtml(strategyPreview.planAdvice(run))}</p><p>Bạn đấu với 7 máy. Xếp cận chiến ở phía đối thủ, bảo vệ tuyến sau. Ba quân 1 sao giống nhau ghép thành 2 sao. Hiệp lực chỉ tính các tướng khác tên.</p>
+       <p>Giữ mỗi ${run.economy?.interest_gold_interval ?? 10} vàng để nhận thêm 1 vàng sau trận, tối đa ${run.economy?.interest_cap ?? 5}. Xem Chi tiết đội sau trận để biết ai cần trang bị.</p>`));
     app.querySelector('[data-chess-standings]').addEventListener('click', () => showChessStandings(run));
     for (const button of app.querySelectorAll('[data-chess-item]')) button.addEventListener('click', () => {
       const index = Number(button.dataset.chessItem);
@@ -3436,7 +3445,7 @@ function chessEquipmentMarker(unit) {
 function showChessStandings(run) {
   const rule = run.lobby?.finish_condition === 'last_survivor'
     ? `<p>Đấu đến khi còn một người sống. Từ vòng ${run.lobby.overtime?.start_round ?? 37}, người thua nhận thêm sát thương tăng dần; giao tranh hòa được phân định theo luật hiệp phụ.</p>` : '';
-  const dialog = openInfoDialog('Bảng xếp hạng', `${rule}<ol class="chess-standings">${chessStandings(run).map(player =>
+  const dialog = openInfoDialog('Bảng xếp hạng', `${strategyPreview?'<p>Đấu mô phỏng · Bạn và 7 máy</p>':''}${rule}<ol class="chess-standings">${chessStandings(run).map(player =>
     `<li class="${player.id === 0 ? 'own' : ''}"><strong>${player.id === 0 ? 'Bạn' : 'Bot ' + player.id}</strong>
       <span>${player.hp > 0 ? player.hp + ' HP' : 'Đã bị loại'}${player.level ? ' · Cấp ' + player.level : ''}</span>
       ${player.id > 0 && player.hp > 0 ? `<button type="button" class="button light compact" data-scout-standing="${player.id}">Do thám</button>` : ''}</li>`).join('')}</ol>`);

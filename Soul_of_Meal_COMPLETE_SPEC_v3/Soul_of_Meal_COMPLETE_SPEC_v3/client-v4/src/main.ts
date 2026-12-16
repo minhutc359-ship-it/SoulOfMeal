@@ -91,7 +91,7 @@ more.addEventListener('click', async () => {
       const {guidance}=await import('./village/supper.ts');
       const [name,hint,route]=guidance(snapshot.save);
       title=name;next=route;
-      objective=route==='garden'?'Trồng hành lá và nấm hương để nấu canh.':route==='tower'?'Lên Tháp với bữa cơm làng.':route==='bag'?'Xem hành trang và món đã nấu.':hint;
+      objective=route==='garden'?'Trồng hành lá và nấm hương để nấu canh.':route==='tower' && !snapshot.save.quest.liliaReturned && !snapshot.save.quest.supperGuest?'Lên Tháp với bữa cơm làng.':route==='bag'?'Xem hành trang và món đã nấu.':hint;
     } catch {objective='Mở Vườn làng để bắt đầu.';}
   }
   nextQuest.firstElementChild!.textContent=title;

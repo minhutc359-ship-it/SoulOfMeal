@@ -17,7 +17,17 @@ let volume = .65;
 let muted = false;
 let blocked = false;
 
-function gain() { return muted ? 0 : volume * .62; }
+let accentTimer:number|undefined;
+function gain() { return muted ? 0 : volume * (accentTimer===undefined?.62:.33); }
+export function focusCue() {
+  if(!current || muted || document.hidden)return;
+  window.clearTimeout(accentTimer);
+  accentTimer=window.setTimeout(()=>{
+    accentTimer=undefined;
+    if(current)current.audio.volume=gain()*current.fadeGain;
+  },660);
+  current.audio.volume=gain()*current.fadeGain;
+}
 
 function stop() {
   window.clearTimeout(startTimer);

@@ -44,7 +44,7 @@ test('grow and harvest crops, cook a meal and reload the shared bag', async ({ p
   await expect(instructions).toBeVisible();
   const spices = (await instructions.innerText()).match(/^Nêm theo thứ tự (.*)\. Đã nêm/)[1].split(' → ');
   for (const spice of spices) await page.getByRole('button', { name: spice, exact: true }).click();
-  await expect(page.getByText('Chất lượng Tuyệt phẩm.')).toBeVisible();
+  await expect(page.getByText(/Tuyệt phẩm · Cắt .* · Lửa .* · Nêm 3\/3 · Mở nấu nhanh/)).toBeVisible();
   await page.getByRole('button', { name: 'Cất món vào túi' }).click();
   await tab(page, 'Túi đồ');
   await expect(page.getByText(/Cơm gừng · Tuyệt phẩm/).first()).toBeVisible();
