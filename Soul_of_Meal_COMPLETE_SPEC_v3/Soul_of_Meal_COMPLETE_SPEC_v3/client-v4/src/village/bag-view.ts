@@ -1,3 +1,4 @@
+import { canHost } from './service.ts';
 import { SPIRITS, isSpirit } from '../adventure/content.ts';
 import { storyActors, portraits } from '../adventure/art.ts';
 import { LEVEL_CAP, xpForLevel } from '../core/inventory.ts';
@@ -79,7 +80,7 @@ export function bagView(panel:Panel) {
           const label=key==='energy'?'Năng lượng':STAT_NAMES[key];
           button(inspect,village.buff?'Đã chuẩn bị cho Rừng':'Để dành cho Rừng · +'+VILLAGE_VALUES[key]*(meal.quality+1)+' '+label,
             ()=>void run(()=>service.prepareMeal(meal.recipe,meal.quality)),!!village.buff,true);
-          if(save.quest.forestMemory==='completed')button(inspect,'Dọn ở quán · từ '+(spec.sale+meal.quality*3)+' vàng',()=>go('restaurant'),false,true);
+          if(canHost(save))button(inspect,'Dọn ở quán · từ '+(spec.sale+meal.quality*3)+' vàng',()=>go('restaurant',meal.recipe),false,true);
         }else{
           const fish=Object.hasOwn(FISH,selected)?selected as Fish:undefined;
           const source=fish?(fish==='moon_koi'||fish==='river_prawn'?'Suối Diệp':fish==='rock_perch'?'Cả hai bến':'Sông Lam'):

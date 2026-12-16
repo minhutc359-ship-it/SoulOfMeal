@@ -134,6 +134,14 @@ test('TCG tries landscape when entering and leaves the final blow visible before
   await page.waitForTimeout(700);
   await expect(page.locator('.battle-result-dialog[open]')).toHaveCount(0);
   await expect(page.getByRole('dialog', { name: 'Kết quả đấu thẻ' })).toBeVisible();
+  await page.locator('[data-result-continue]').click();
+  await page.locator('[data-tcg-review]').click();
+  const frame=page.locator('.review-lanes img').first();
+  await expect(frame).toBeVisible();
+  await expect.poll(()=>frame.evaluate(node=>node.complete && node.naturalWidth>0)).toBe(true);
+  await page.screenshot({path:info.outputPath('review.png')});
+  await page.locator('.duel-review-dialog [data-close-info]').click();
+  await expect(page.locator('[data-tcg-new]')).toBeVisible();
 });
 
 test('TCG manual trap choice waits for input, keeps the trap and survives reload',async({page},info)=>{
@@ -176,18 +184,32 @@ test('play an unseeded-profile duel from the home screen to a result without edi
   await page.goto('/');
   await page.locator('.mode.tcg').click();
   await page.locator('[data-enter]').click();
+  if(info.project.use.hasTouch){
+    await page.getByLabel('Menu game').click();
+    await page.locator('[data-tcg-speed]').tap();
+    await page.reload();
+    await page.locator('[data-enter]').click();
+    await page.getByLabel('Menu game').click();
+    await expect(page.locator('[data-tcg-speed]')).toHaveText('Nhịp bot · 2×');
+    await page.getByLabel('Menu game').click();
+  }
   await page.locator('[data-tcg-mulligan]').click();
   const click=async locator=>info.project.use.hasTouch ? locator.tap() : locator.click();
   const saved=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).modes.tcg,SAVE_KEY);
   let captured=false;
   for(let count=0;count<240;count++) {
+    // Count decisions, not browser frames spent waiting for the opponent.
+    await page.waitForFunction(key=>{
+      const match=JSON.parse(localStorage.getItem(key)).modes.tcg;
+      return !!match.result || !!document.querySelector('[data-tcg-pass]:enabled,[data-tcg-end]:enabled');
+    }, SAVE_KEY, {timeout:18000,polling:100});
     const turn=await saved();
     if(turn.result) break;
     const strike=page.locator('[data-tcg-attacker]:enabled').first();
     const pass=page.locator('[data-tcg-pass]:enabled');
     const end=page.locator('[data-tcg-end]:enabled');
     if(await pass.isVisible()){await click(pass);continue;}
-    if(!await end.isVisible()){await page.waitForTimeout(300);continue;}
+    await expect(end).toBeVisible();
     const units=turn.players[0].hand.filter(c=>c.type==='unit');
     const choices=page.locator('[data-card]:enabled');
     const available=await choices.evaluateAll(nodes=>nodes.map(n=>n.dataset.card));
@@ -209,5 +231,19 @@ test('play an unseeded-profile duel from the home screen to a result without edi
   await expect(page.getByRole('dialog',{name:'Kết quả đấu thẻ'})).toBeVisible({timeout:8000});
   expect((await saved()).result).toBeTruthy();
   expect(captured).toBeTruthy();
+  await click(page.locator('[data-result-continue]'));
+  const final=await saved();
+  await click(page.locator('[data-tcg-review]'));
+  const review=page.locator('.duel-review-dialog');
+  await expect(review).toBeVisible();
+  await expect(review.locator('[data-at]')).toContainText('Kết trận');
+  await click(review.locator('[data-back]'));
+  await expect(review.locator('[data-at]')).not.toContainText('Kết trận');
+  await page.screenshot({path:info.outputPath('duel-review.png')});
+  await click(review.locator('[data-play]'));
+  await expect(review.locator('[data-at]')).toContainText('Kết trận');
+  await click(review.locator('[data-close-info]'));
+  expect(await saved()).toEqual(final);
+  await expect(page.getByRole('dialog',{name:'Kết quả đấu thẻ'})).toBeVisible();
   expect(errors).toEqual([]);
 });

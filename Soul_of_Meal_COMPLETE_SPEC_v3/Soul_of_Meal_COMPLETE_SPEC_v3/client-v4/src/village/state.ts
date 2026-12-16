@@ -13,7 +13,7 @@ export type RestaurantOrder = {
   status: 'waiting' | 'blocked' | 'served' | 'expired' | 'cancelled'; payout: number;
 };
 export type RestaurantStaff = { cook: string | null; server: string | null };
-export type Restaurant = { id: string; menu: RecipeId[]; staff: RestaurantStaff; open: boolean; orders: RestaurantOrder[] };
+export type Restaurant = { manual?:boolean; id: string; menu: RecipeId[]; staff: RestaurantStaff; open: boolean; orders: RestaurantOrder[] };
 export type Gear = { id: GearId; owner: string | null };
 export type Village = {
   version: 1;
@@ -57,7 +57,7 @@ function isVillage(raw: unknown): raw is Village {
 }
 
 function isRestaurant(raw: unknown): boolean {
-  return isRecord(raw) && isId(raw.id) && typeof raw.open === 'boolean' &&
+  return isRecord(raw) && isId(raw.id) && (raw.manual===undefined || typeof raw.manual==='boolean') && typeof raw.open === 'boolean' &&
     Array.isArray(raw.menu) && raw.menu.length >= 1 && raw.menu.length <= 3 && raw.menu.every(id => owns(RECIPES, id)) &&
     isRecord(raw.staff) && [raw.staff.cook, raw.staff.server].every(value => value === null || isId(value)) &&
     (raw.staff.cook === null || raw.staff.cook !== raw.staff.server) &&

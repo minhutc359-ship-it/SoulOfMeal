@@ -378,3 +378,26 @@
   .strategy-preview .main .tcg-match .duel-field {background-size:128% 100%}
   .strategy-preview .impact-estimate {font-size:10px;letter-spacing:-.6px;padding:1px}
 }
+
+.strategy-preview .duel-review-dialog{width:min(94vw,820px);max-height:96dvh;padding:clamp(8px,2dvh,19px);overflow:auto;background:#21152b;color:#ffe9bc;border:2px solid #eab36c}
+.duel-review-dialog .story-heading h2{color:#ffe1a6;margin:0;font-size:clamp(17px,3.2dvh,25px)}
+.duel-review{text-align:center;display:grid;gap:clamp(3px,1dvh,12px)}
+.review-arena{display:grid;gap:1em;padding:.5em .75em;border:1px solid #f9bf7a;border-radius:12px;background:linear-gradient(#20143782,#2110208a),url('./lantern-table.webp') center/cover}
+.review-arena section{display:flex;flex-direction:column;gap:.32em}
+.review-arena section+section{flex-direction:column-reverse}
+.review-arena section>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:.4em;font-size:clamp(11px,2.5vw,16px);background:#28162ae8;color:#ffe5b4;padding:.26em .55em;border-radius:9px}
+.review-arena section+section>div:first-child{background:#132642ec;color:#c4efff}
+.review-lanes,.review-controls{display:flex;gap:clamp(4px,1vw,12px);justify-content:center}
+.review-lanes>div{flex:1;position:relative;max-width:120px;height:clamp(68px,18dvh,150px);background:#310e284d;overflow:hidden;border:1px solid #ffbf887a;border-radius:8px}
+.review-lanes>div[data-front=true]{border:2px solid #ffd25b;box-shadow:0 0 10px #ff9c3559}
+.review-lanes img{width:100%;height:100%;object-fit:cover;object-position:50% 24%}
+.review-lanes small{position:absolute;inset:auto 0 0;color:#fff3bf;font-weight:bold;font-size:clamp(10px,2.5vw,15px);background:#190f20ed;padding:2px}
+.duel-review input{width:100%;height:26px;accent-color:#ffc050;margin:0}
+.review-controls button{min-width:5.5em}
+@media(max-height:510px){
+  .strategy-preview .duel-review-dialog .story-heading{margin:0}
+  .duel-review{font-size:12px}
+  .review-arena{padding:3px;gap:5px}
+  .review-arena section>div:first-child{padding:1px 6px;font-size:12px}
+  .review-controls button,.duel-review-dialog .story-heading button{min-height:29px;padding:3px 9px}
+}

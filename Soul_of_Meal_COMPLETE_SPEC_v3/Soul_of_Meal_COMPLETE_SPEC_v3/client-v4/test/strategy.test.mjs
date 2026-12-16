@@ -50,3 +50,30 @@ test('chess recap accounts actual HP loss, heals, shields and overkill without r
   assert.deepEqual([player.dealt,player.taken,player.skills],[130,70,1]);
   assert.deepEqual(battle,before);
 });
+
+test('duel review keeps only public information and drops previous duels',async()=>{
+  const {duelReview,publicBoard}=await import('../src/strategy/review.js');
+  const view={size:5,name:u=>u.card_id,art:()=>'/a.webp',front:()=>false,attack:u=>u.atk};
+  const match=createTcgMatch(cards,deck,41,deck,'normal',TCG_TABLE_VERSION);
+  const enemy=match.players[1];
+  enemy.hand=[{card_id:'hidden_hand'}];
+  enemy.deck=[{card_id:'hidden_deck'}];
+  enemy.traps=[{card:{card_id:'hidden_trap'}}];
+  enemy.units=[{...card('card_demo_01',1),current_def:555,lane:0,secret:'hidden_ability'}];
+  match.log=[{text:'hidden_log'}];
+  const frame=publicBoard(match,view);
+  assert.equal(frame.sides[1].hand,1);
+  assert.equal(frame.sides[1].traps,1);
+  assert.equal(frame.sides[1].units[0].defense,555);
+  assert.doesNotMatch(JSON.stringify(frame),/hidden_/);
+  const history=duelReview();
+  history.record(match,view);
+  enemy.hand[0].card_id='hidden_other';
+  history.record(match,view);
+  assert.equal(history.available,false);
+  enemy.hp--;
+  history.record(match,view);
+  assert.equal(history.available,true);
+  history.record({...match,battleId:'battle_tcg_42'},view);
+  assert.equal(history.available,false);
+});

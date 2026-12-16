@@ -74,6 +74,9 @@ function applyPreviewMix() {
   runtime.audio.setSettings(runtime.save.settings);
   syncMotion();
 }
+const tcgSpeedKey = 'soul-of-meal.v4.tcg-speed';
+let tcgSpeed = 1;
+try { if (localStorage.getItem(tcgSpeedKey) === '2') tcgSpeed = 2; } catch { /* Session only. */ }
 const tcgTrapKey = 'soul-of-meal.v4.trap-choice';
 let manualTraps = false;
 try { manualTraps = localStorage.getItem(tcgTrapKey) === 'manual'; } catch { /* Session only. */ }
@@ -2184,6 +2187,11 @@ function tcgImpact(id) {
 function renderTcg(resultReady = false) {
   if (!runtime.tcg) runtime.tcg = startTcg(41);
   const match = runtime.tcg;
+  const review = strategyPreview?.review;
+  review?.record(match, {
+    size: tcgBoardLimit(match), name: cardName, art: matchCardArt, attack: tcgUnitAttack,
+    front: (owner, unit) => !!match.frontline && tcgActiveUnit(match, owner)?.instance_id === unit.instance_id,
+  });
   const resultVisible = Boolean(match.result && resultReady === true);
   for (const [id, impact] of runtime.tcgImpacts) {
     if (impact.matchId !== match.battleId || impact.expires <= performance.now()) runtime.tcgImpacts.delete(id);
@@ -2254,8 +2262,9 @@ function renderTcg(resultReady = false) {
   shell(`
     ${matchHeader('Thẻ chiến thuật', `
       <button type="button" data-tcg-log>Nhật ký</button><button type="button" data-page="deck">Sửa bộ bài</button>
+      ${review?.available && !match.result ? '<button type="button" data-tcg-review>Xem lại bàn đấu</button>' : ''}
       <button type="button" data-tcg-rules>Luật nhanh</button>
-      ${strategyPreview && !match.result ? `<button type="button" data-trap-mode>Bẫy · ${manualTraps ? 'Tự chọn' : 'Tự động'}</button>` : ''}
+      ${strategyPreview && !match.result ? `<button type="button" data-tcg-speed>Nhịp bot · ${tcgSpeed}×</button><button type="button" data-trap-mode>Bẫy · ${manualTraps ? 'Tự chọn' : 'Tự động'}</button>` : ''}
       <button type="button" data-tcg-challenges>Thử thách</button>
       <button type="button" data-tcg-restart>Ván mới · Bot ${TCG_DIFFICULTIES[match.difficulty] ?? TCG_DIFFICULTIES.normal}</button>
       ${match.result ? '' : '<button type="button" data-tcg-surrender>Đầu hàng</button>'}`)}
@@ -2292,7 +2301,7 @@ function renderTcg(resultReady = false) {
     <strong>${phaseLabel}</strong><p>${escapeHtml(match.log.find(entry => entry.type === 'match_finished')?.text ?? phaseLabel)}
     ${challenge && match.winner === 0 ? ` Kỷ lục thử thách: vòng ${runtime.save.tcgChallengeBests[challenge.id]}.` : ''}</p>
     ${strategyPreview ? `<p>Vòng ${match.round} · HP còn lại ${user.hp} / ${bot.hp} · Bài còn trong bộ ${user.deck.length} / ${bot.deck.length}</p>` : ''}
-    <div class="action-row"><button class="button" data-tcg-new>Ván mới</button></div></div>`);
+    <div class="action-row">${review?.available ? '<button type="button" class="button light" data-tcg-review>Xem lại bàn đấu</button>' : ''}<button class="button" data-tcg-new>Ván mới</button></div></div>`);
   tcgCardMotion.render(app, user.hand, app.dataset.motion === 'reduced', first => {
     strategyPreview?.cue('open', first);
     if (strategyPreview) setTimeout(() => strategyPreview.cue('reveal', first), 250);
@@ -2304,6 +2313,13 @@ function renderTcg(resultReady = false) {
   scheduleTcgResponse();
   app.querySelector('[data-tcg-log]').addEventListener('click', () => openInfoDialog('Nhật ký trận', renderTextLog(match.log)));
   app.querySelector('[data-tcg-rules]').addEventListener('click', showTcgRules);
+  app.querySelector('[data-tcg-review]')?.addEventListener('click', () => review.show(openInfoDialog));
+  app.querySelector('[data-tcg-speed]')?.addEventListener('click', () => {
+    tcgSpeed = tcgSpeed === 1 ? 2 : 1;
+    try { localStorage.setItem(tcgSpeedKey, String(tcgSpeed)); } catch { /* Session only. */ }
+    renderTcg();
+    app.querySelector('.match-menu summary')?.focus({preventScroll:true});
+  });
   app.querySelector('[data-trap-mode]')?.addEventListener('click', () => {
     manualTraps = !manualTraps;
     try { localStorage.setItem(tcgTrapKey, manualTraps ? 'manual' : 'auto'); } catch { /* Session only. */ }
@@ -2622,7 +2638,7 @@ function scheduleTcgResponse() {
       return;
     }
     actTcg(() => stepTcgResponse(match, autoTraps(), Boolean(strategyPreview)));
-  }, match.phase === 'trap_choice' && strategyPreview ? 230 : match.priority === 0 ? 350 : 800);
+  }, match.phase === 'trap_choice' && strategyPreview ? 230 : (match.priority === 0 ? 350 : 800) / (strategyPreview ? tcgSpeed : 1));
 }
 
 function actTcg(action) {

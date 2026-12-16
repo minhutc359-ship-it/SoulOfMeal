@@ -1,5 +1,5 @@
 import {icon} from '../village/art.ts';
-import {ECHO_GIFTS,echoGift,TYPES,layoutNames,landmarkName,landmarkAction} from './world.ts';
+import {DETOURS,ECHO_GIFTS,echoGift,TYPES,layoutNames,landmarkName,landmarkAction} from './world.ts';
 import type { Landmark,Floor } from './world.ts';
 import type { TowerBattle } from './combat.ts';
 import { portraits } from '../adventure/art.ts';
@@ -8,33 +8,12 @@ import spikes from './art/traversal/spikes_active.webp';
 import vent from './art/traversal/vent.webp';
 import echo from './art/echo.webp';
 
-const verses=[
-  'Lilia nhận ra vết sứt bên vành bát. Hồi nhỏ cô từng nhường bát lành cho một cậu bé đội mũ nấm.',
-  'Dưới đáy bát có hai dấu tay bằng bột. Một của Lilia, một của vị khách bé xíu chưa biết cầm thìa.',
-  'Cậu bé để lại một tai nấm trên bậu cửa. Lilia gieo nó ở luống đầu tiên. Từ đó, vườn làng có nấm hương.',
-  'Bát canh ngày ấy chỉ có hành và nấm. Lilia nhớ ra mình đã nấu hai phần. Phần thứ hai vẫn chờ người về.',
-  '“Đi theo mùi hành nhé.” Câu dặn của Lilia hiện lên trên cổng. Phía bên kia, Nấm Vương khẽ quay đầu.',
-];
+import { recoveredLine } from './memories.ts';
+export { recoveredLine };
 export const echoCount=(b:TowerBattle)=>b.state.opened.filter(id=>id==='echo0'||id==='echo1').length;
-const memories:Record<Floor['biome'],string> = {
-  forest:'Bên gốc đa, Nấm Vương tìm lại chiếc thìa Lilia đã khắc tên mình.',
-  ruins:'Dưới nền quán cũ có một trang sổ. Dòng cuối viết “Bát thứ hai, đã trả bằng một tai nấm”.',
-  swamp:'Lilia thả một lá sen đựng cơm xuống đầm. Sáng ra, chiếc lá trôi về với một lời cảm ơn.',
-  frost:'Lúc băng tan, từ chiếc bát vọng ra tiếng hai đứa trẻ thổi phù phù cho canh nguội.',
-  inferno:'Mẻ cơm đầu tiên bén lửa. Cậu bé xin phần cháy giòn nhất, còn Lilia bật cười.',
-  storm:'Giữa tiếng sấm, cậu nhận ra nhịp gõ ba tiếng của chiếc muôi gọi cả nhà về ăn.',
-  crystal:'Mỗi mặt đá hiện một người từng dùng chiếc bát. Mặt nhỏ nhất là gương mặt của cậu.',
-  garden:'Gói hạt giống khâu trong tạp dề vẫn còn nguyên. Lilia dành riêng một luống bên cửa bếp.',
-  shadow:'Cậu bé thú nhận đã giấu chiếc bát sứt vì sợ bị mắng. Lilia chỉ hỏi “Cậu còn đói không?”',
-  astral:'Qua làn hơi, từng ngọn đèn bên đường hiện thành một chấm sáng trên tấm bản đồ về nhà.',
-  city:'Tất cả hàng quán đều đã đóng cửa. Riêng quán của Lilia vẫn để sáng đèn ở bàn số hai.',
-  corruption:'Hội Vô Vị xóa sạch chữ trên thực đơn. Cậu tự tay viết lại món đầu tiên, Canh nấm hành.',
-};
-export function recoveredLine(map:Floor) {
-  return map.floor<=10?verses[Math.min(4,Math.floor((map.floor-1)/2))]!:memories[map.biome];
-}
 export function echoHint(b:TowerBattle,mark:Landmark) {
   if(echoCount(b)===2)return recoveredLine(b.map);
+  if(echoCount(b)===1&&b.map.detour)return DETOURS[b.map.detour].desc;
   if(echoCount(b)===1)return 'Lấy mảnh còn lại để nhận '+(b.map.floor%7===0?'linh vật':'trang bị')+' và đọc ký ức.';
   const gift=(id:string)=>ECHO_GIFTS[echoGift(b.map,id)].title;
   return 'Chạm trước để chọn một phúc lành. '+gift(mark.id)+' tại đây. Cầu kia · '+gift(mark.id==='echo0'?'echo1':'echo0')+'. Gom cả hai để nhận đồ.';
@@ -73,7 +52,7 @@ export function trail(b:TowerBattle,choice:string,scene:string,pinned:string){
   const progress=b.state.opened.includes(mark.id);
   const distance=directions(b,mark);
   const echoes=map.landmarks.some(n=>n.type==='echo');
-  return `<div class="trail" data-region="${map.biome}"><div class="trail-title"><b>Tầng ${map.floor} · ${map.name} · ${layoutNames[map.layout]}</b>
+  return `<div class="trail" data-region="${map.biome}"><div class="trail-title"><b>Tầng ${map.floor} · ${map.detour?DETOURS[map.detour].name:map.name} · ${layoutNames[map.layout]}</b>
       <span>${b.objective.complete?'Đã hoàn thành':TYPES[map.type]}${echoes?' · Ký ức '+echoCount(b)+'/2':''}</span></div>
     <div class="trail-scroll" style="--scene:url('${scene}')"><div class="trail-pan" style="min-width:${Math.ceil(map.width*.45)}px">
       ${map.surfaces.map(s=>`<div class="trail-tile" data-platform="${s.ledge?'high':'low'}" data-seen="${b.state.visited.includes(s.id)}" style="left:${x(s.x)}%;top:${y(s.y)}%;width:${92*s.width/map.width}%"></div>`).join('')}

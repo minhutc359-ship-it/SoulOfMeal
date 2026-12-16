@@ -3,14 +3,14 @@
 .tower .parcel-note{display:flex;gap:.75em;align-items:center;color:#ffdf9c;font-size:.82rem;line-height:1.28;margin-bottom:.75em}
 .parcel-note button{--icon:32px;display:flex;align-items:center;gap:5px;white-space:nowrap;padding:.2em .7em}
 .parcel-note small{display:block;margin-top:3px}
-.tower .tower-dialog:is([data-panel=gear],[data-panel=trail]){
+.tower .tower-dialog:is([data-panel=gear],[data-panel=trail],[data-panel=fork]){
   background:linear-gradient(128deg,#49212afb,#1e1426fa 64%,#30192b);
   border:2px solid #f9cf85;border-radius:19px;box-shadow:0 2px 0 3px #481629,0 12px 40px #100a19a6;
   color:#ffefc2;width:min(95vw,1120px);padding:clamp(10px,1.5vw,21px);
   font:750 clamp(13px,1.2vw,17px)/1.25 'Nunito Variable',system-ui,sans-serif;
 }
-.tower-dialog:is([data-panel=gear],[data-panel=trail])>header{position:relative;align-items:center;margin-bottom:.5em;background:none}
-.tower-dialog:is([data-panel=gear],[data-panel=trail])>header h2{font:1000 1.7em 'Nunito Variable',system-ui;color:#ffe4a7}
+.tower-dialog:is([data-panel=gear],[data-panel=trail],[data-panel=fork])>header{position:relative;align-items:center;margin-bottom:.5em;background:none}
+.tower-dialog:is([data-panel=gear],[data-panel=trail],[data-panel=fork])>header h2{font:1000 1.7em 'Nunito Variable',system-ui;color:#ffe4a7}
 .armory{display:grid;grid-template-columns:41fr 30fr 29fr;gap:12px}
 .paper-doll,.rack,.tower-comp,.rack-supplies{border:1px solid #f3b86491;border-radius:16px;min-width:0;padding:10px}
 .paper-doll{display:grid;grid-template-columns:21% 58% 21%;position:relative;overflow:hidden;min-height:300px;background:linear-gradient(#200d2194,#681e240c 52%,#1f0d20d4),url('./art/terraces.webp') center /cover}
@@ -87,8 +87,8 @@
   .compare-stat span{width:100%}
 }
 @media(max-height:510px) and (orientation:landscape){
-  .tower .tower-dialog:is([data-panel=gear],[data-panel=trail]){width:97vw;max-height:97dvh;padding:7px;font-size:12px}
-  .tower-dialog:is([data-panel=gear],[data-panel=trail])>header{margin-bottom:2px;padding-bottom:3px}
+  .tower .tower-dialog:is([data-panel=gear],[data-panel=trail],[data-panel=fork]){width:97vw;max-height:97dvh;padding:7px;font-size:12px}
+  .tower-dialog:is([data-panel=gear],[data-panel=trail],[data-panel=fork])>header{margin-bottom:2px;padding-bottom:3px}
   .armory{gap:7px}
   .paper-doll{min-height:228px}
   .paper-doll button[data-tier]{--icon:clamp(28px,10vh,44px)}
@@ -127,7 +127,7 @@
   .paper-doll>section{font-size:11px}
   .paper-doll>div{grid-template-rows:repeat(4,minmax(0,1fr))}
   .rack-items{max-height:31dvh}
-  .tower .tower-dialog:is([data-panel=gear],[data-panel=trail])>header .tower-close{min-height:31px}
+  .tower .tower-dialog:is([data-panel=gear],[data-panel=trail],[data-panel=fork])>header .tower-close{min-height:31px}
 }
 @media(max-width:745px) and (orientation:portrait){
   .paper-doll>section{font-size:12px}
@@ -152,3 +152,29 @@
 .trail-read > div{min-width:min(226px,100%)}
 .trail-read button{font:inherit;font-weight:900}
 #tower-route[data-pinned=true]{color:#ffea8f;font-weight:900}
+
+.tower-fork{display:grid;grid-template-columns:1fr 1fr;gap:1em}
+.tower-dialog .tower-fork button{display:flex;flex-direction:column;text-align:left;align-items:stretch;overflow:hidden;padding:0;background:#351f2c;color:#ffedcd;font:inherit;white-space:normal;text-shadow:none;border:2px solid #dfac67;border-radius:1.1em;transition:transform .16s,border-color .16s}
+.tower-dialog .tower-fork button:hover,.tower-dialog .tower-fork button:focus-visible{transform:translateY(-3px);border-color:#fffad1}
+.tower-dialog .tower-fork button[data-path=moon]{background:#112938;border-color:#7de4dc}
+.fork-art{background:center / cover;display:flex;align-items:flex-start;flex-direction:column;justify-content:space-between;height:clamp(130px,28dvh,280px);padding:.75em;text-shadow:0 2px 3px #250e19,0 0 8px #160a11;box-shadow:inset 0 -4em 2.5em -1em #130718dc}
+.fork-art strong{color:#fff5cf;font-size:1.7em;line-height:1.1;font-weight:1000}
+.fork-art small{background:#240e1ae3;border:1px solid #ffde91;border-radius:2em;padding:.28em .85em}
+.fork-brief{display:grid;padding:.85em 1em;gap:.36em;line-height:1.3}
+.fork-brief b,.tower-album strong{color:#ffdb87;font-size:1.18em}
+.fork-brief small,.fork-note{color:#e4c6b1;font-size:.9em}
+.fork-brief>span,.tower-album>div{display:flex;gap:.6em;align-items:center;--icon:2.5em}
+.tower-dialog .fork-note{text-align:center;margin:.8em 0 0}
+.tower-album{background:#1b1429ae;border:1px solid #ce9362;padding:1em;border-radius:1em;margin-bottom:1em;color:#fff2cc}
+.tower-album details{border-top:1px solid #ffc87555;margin-top:.5em}
+.tower-album summary{padding:.55em 0 .25em;color:#ffe6a8;cursor:pointer}
+@media(max-width:570px){
+ .tower-fork{grid-template-columns:1fr;gap:.6em}
+ .fork-art{height:clamp(90px,15dvh,150px)}
+ .fork-brief{padding:.6em .8em}
+}
+@media(max-height:470px) and (min-width:571px){
+ .tower-fork .fork-art{height:25dvh;padding:.5em}
+ .fork-brief{font-size:.93em;padding:.52em .68em;gap:.2em}
+}
+@media(prefers-reduced-motion:reduce){.tower-dialog .tower-fork button{transition:none}}

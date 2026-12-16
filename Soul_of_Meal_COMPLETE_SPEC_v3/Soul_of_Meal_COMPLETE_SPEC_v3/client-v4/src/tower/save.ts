@@ -1,3 +1,5 @@
+import { addItems } from '../core/inventory.ts';
+import { memoryId, pages } from './memories.ts';
 import { plannedSupper, validKeepsakes } from '../village/supper.ts';
 import type { Save } from '../core/save.ts';
 import { HEROES, towerSummons } from './heroes.ts';
@@ -8,19 +10,19 @@ import { TowerBattle } from './combat.ts';
 import type { State } from './combat.ts';
 import { ELEMENTS, ITEMS, RUNES, SKILLS, newBuild, powerOf } from './progression.ts';
 import type { Build } from './progression.ts';
-import { BIOMES, GENERATOR, chestNames, floorSeed, generateFloor, objectNames } from './world.ts';
-import type { Biome } from './world.ts';
+import { BIOMES, GENERATOR, detourFor, chestNames, floorSeed, generateFloor, objectNames } from './world.ts';
+import type { Biome, Detour } from './world.ts';
 
 export type Mode = 'adventure' | 'hardcore' | 'daily';
 type Checkpoint = { floor: number; build: Build; hero: string };
-export type Run = { id: string; seq: number; version: number; seed: number; floor: number; mode: Mode; day: number | null;
+export type Run = { detour?: Detour | null; id: string; seq: number; version: number; seed: number; floor: number; mode: Mode; day: number | null;
   build: Build; state: State | null; life: {hp:number;mana:number} | null; checkpoint: Checkpoint | null;
   reached: number; hero: string; ended: boolean; cleared: boolean };
-type Record = { mastery: number; best: number; hardcore: number; daily: number; dailyBest: number; bosses: Biome[]; runs: RecordMap };
+type Record = { memories: string[]; mastery: number; best: number; hardcore: number; daily: number; dailyBest: number; bosses: Biome[]; runs: RecordMap };
 type RecordMap = Partial<{ [key in Mode]: Run }>;
 const KEY = 'infiniteTower';
 const choices = ['adventure','hardcore','daily'] as const;
-const empty = (): Record => ({mastery:0,best:0,hardcore:0,daily:0,dailyBest:0,bosses:[],runs:{}});
+const empty = (): Record => ({memories:[],mastery:0,best:0,hardcore:0,daily:0,dailyBest:0,bosses:[],runs:{}});
 const positive = (n: unknown): n is number => isCount(n) && n>0;
 const finite = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 export function dailyKey(now = Date.now()) { return Math.floor((now+7*60*60*1000)/86400000); }
@@ -62,7 +64,8 @@ function validRun(value: unknown, mode: Mode): value is Run {
     !isCount(value.seq) || !isCount(value.reached) || typeof value.ended!=='boolean' ||
     typeof value.cleared!=='boolean' || !HEROES.some(hero=>hero.id===value.hero) || !validBuild(value.build)) return false;
   const {state,life,checkpoint,day} = value;
-  return (state===null || validState(state)) &&
+  return (value.detour==null || mode==='adventure' && value.version===GENERATOR && value.detour===detourFor(value.floor)) &&
+    (state===null || validState(state)) &&
     (life===null || isRecord(life) && finite(life.hp) && life.hp>0 && finite(life.mana)) &&
     (checkpoint===null || isRecord(checkpoint) && positive(checkpoint.floor) && checkpoint.floor<=value.floor &&
       validBuild(checkpoint.build) && HEROES.some(hero=>hero.id===checkpoint.hero)) &&
@@ -73,7 +76,8 @@ export function readTower(value: unknown): Record {
   if (!isRecord(value)) return empty();
   const out = empty();
   for (const name of ['best','hardcore','daily','dailyBest','mastery'] as const) out[name] = isCount(value[name]) ? value[name] : 0;
-  const { runs,bosses } = value;
+  const { runs,bosses,memories } = value;
+  if(Array.isArray(memories)) out.memories=pages.map(page=>page.id).filter(id=>memories.includes(id));
   if (Array.isArray(bosses)) out.bosses=BIOMES.filter(biome=>bosses.includes(biome));
   if (isRecord(runs)) for (const mode of choices) if (validRun(runs[mode],mode)) out.runs[mode]=runs[mode];
   return out;
@@ -145,6 +149,14 @@ export function saveRun(store: SaveStore, record: Run) {
       draft.quest.liliaReturned=true;
       draft.profile.essence+=2;
     }
+    if(next.mode==='adventure' && next.version===GENERATOR && next.state?.opened.includes('echo0') && next.state.opened.includes('echo1')) {
+      const map=generateFloor(next.seed,next.floor,false,next.version,next.detour??undefined);
+      const id=memoryId(map.floor,map.biome);
+      if(!data.memories.includes(id) && map.landmarks.some(node=>node.type==='echo')){
+        data.memories.push(id);
+        if(data.memories.length===3) addItems(draft,{moon_koi:1,lotus:1});
+      }
+    }
     const oldBest = data.best;
     data.best = Math.max(oldBest,next.reached);
     if (next.cleared && next.floor>=110 && next.floor%10===0) {
@@ -170,7 +182,7 @@ export function saveRun(store: SaveStore, record: Run) {
   });
 }
 export function battleFor(run: Run) {
-  const map = generateFloor(run.seed,run.floor,run.mode==='hardcore',run.version);
+  const map = generateFloor(run.seed,run.floor,run.mode==='hardcore',run.version,run.detour??undefined);
   return new TowerBattle(map,structuredClone(run.build),run.mode==='hardcore',run.state ? structuredClone(run.state) : undefined,run.life ?? undefined, run.hero);
 }
 export function reachFloor(run: Run, battle: TowerBattle): Run {
@@ -179,7 +191,8 @@ export function reachFloor(run: Run, battle: TowerBattle): Run {
     reached:won?Math.max(run.reached,run.floor):run.reached, cleared:won,
     ended: battle.state.ready && battle.state.end==='lost' };
 }
-export function nextFloor(run: Run, battle: TowerBattle): Run {
+export function nextFloor(run: Run, battle: TowerBattle, detour:Detour|null=null): Run {
+  if(detour && (run.mode!=='adventure'||detour!==detourFor(run.floor+1))) throw new Error('Invalid path');
   if (!battle.state.ready || battle.state.end!=='cleared' || !battle.near(battle.map.portal)) throw new Error('Portal is not ready');
   const floor = run.floor+1, build = structuredClone(battle.build);
   build.pendingAttributes=[...battle.state.choices];
@@ -192,11 +205,11 @@ export function nextFloor(run: Run, battle: TowerBattle): Run {
   const restored = run.floor%10===0;
   const checkpoint = restored && run.mode==='adventure' ? {floor,build:structuredClone(build),hero:run.hero} : run.checkpoint;
   const life = {hp:restored ? stats.hp : Math.min(stats.hp,battle.hero.hp+12),mana:Math.min(stats.mana,battle.hero.mana+13)};
-  return { ...run, version:GENERATOR, floor,build,life,state:null,checkpoint,cleared:false,reached:Math.max(run.reached,run.floor) };
+  return { ...run, detour, version:GENERATOR, floor,build,life,state:null,checkpoint,cleared:false,reached:Math.max(run.reached,run.floor) };
 }
 export function restoreCheckpoint(run: Run): Run {
   if (run.mode!=='adventure' || !run.ended) throw new Error('Checkpoint unavailable');
   const checkpoint = run.checkpoint;
-  return { ...run,version:GENERATOR,floor:checkpoint?.floor??1,build:checkpoint?structuredClone(checkpoint.build):{...newBuild(),...(run.build.supplies?{supplies:structuredClone(run.build.supplies)}:{})},hero:checkpoint?.hero??run.hero,
+  return { ...run,detour:null,version:GENERATOR,floor:checkpoint?.floor??1,build:checkpoint?structuredClone(checkpoint.build):{...newBuild(),...(run.build.supplies?{supplies:structuredClone(run.build.supplies)}:{})},hero:checkpoint?.hero??run.hero,
     life:null,state:null,cleared:false,ended:false };
 }

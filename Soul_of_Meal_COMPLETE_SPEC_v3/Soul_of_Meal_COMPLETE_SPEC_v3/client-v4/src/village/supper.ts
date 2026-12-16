@@ -51,7 +51,7 @@ export function findMeal(id:string) {
   }
 }
 export function guidance(save:Save) {
-  if(save.quest.liliaReturned===true) return ['Chiếc bát đã về','Dưới đáy bát hiện tên ta, Lilia! Nhờ cậu mà ta nhớ ai đã nấu bữa tối ấy. Ta gửi hai gói tinh hoa để cậu rèn đồ.','bag'] as const;
+  if(save.quest.liliaReturned===true) return ['Chiếc bát đã về','Dưới đáy bát hiện tên ta, Lilia! Nhờ cậu mà ta nhớ ai đã nấu bữa tối ấy. Ta gửi hai gói tinh hoa để cậu rèn đồ. Quán Vạn Vị đã mở, đến dọn bữa cho khách cùng ta nhé!','restaurant'] as const;
   if(validParcel(save.quest.parcel)) return ['Bữa cơm lên Tháp','Mở Hành trình mới hoặc tiếp tục lượt chưa nhận cơm. Vượt một tầng cùng món của làng để gọi tên người nấu.','tower'] as const;
   if(save.quest.liliaSent===true) return ['Đợi người về','Qua một tầng với hộp cơm, rồi quay về gặp ta. Hãy nghe xem chiếc bát gọi tên ai.','tower'] as const;
   const bag=save.inventory.stacks;

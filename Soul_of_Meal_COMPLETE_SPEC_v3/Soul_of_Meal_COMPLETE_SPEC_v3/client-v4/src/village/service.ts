@@ -18,25 +18,28 @@ const yes = (message: string): ActionResult => ({ ok: true, message });
 const no = (message: string): ActionResult => ({ ok: false, message });
 const farmIssue = 'Ô vườn đã thay đổi. Hãy chọn lại.';
 const chapterComplete = (save: Save) => stage(save) === 'completed';
+export const canHost = (save:Save) => chapterComplete(save) || save.quest.liliaReturned===true;
+export const portions = (save:Save,id:RecipeId) => ([0,1,2] as const).reduce<number>((n,q)=>n+(save.inventory.stacks[mealId(id,q)]??0),0);
 export const canCook = (save: Save, id: RecipeId) => !RECIPES[id].advanced || save.quest.herbBrothRecipe === true;
 
 function storeVillage(save: Save, village: Village) {
   save.modes.villageEconomy = village as unknown as Json;
 }
 
-function settleOrders(save: Save, village: Village) {
+function settleOrders(save: Save, village: Village, serveIndex?:number) {
   const restaurant = village.restaurant;
   if (!restaurant?.open) return false;
   let changed = false;
-  for (const order of restaurant.orders) {
+  for (const [index,order] of restaurant.orders.entries()) {
     if (order.status !== 'waiting' && order.status !== 'blocked') continue;
     if (order.readyAt > village.clock.time) continue;
-    const servedAt = order.status === 'waiting' ? order.readyAt : village.clock.time;
-    if (servedAt > order.deadline) {
+    const servedAt = !restaurant.manual && order.status === 'waiting' ? order.readyAt : village.clock.time;
+    if (servedAt > order.deadline || restaurant.manual && servedAt === order.deadline) {
       order.status = 'expired';
       changed = true;
       continue;
     }
+    if(restaurant.manual && serveIndex!==index) continue;
     const quality = ([2, 1, 0] as const).find(level => hasItems(save, { [mealId(order.recipe, level)]: 1 }));
     if (quality === undefined) {
       const status = village.clock.time >= order.deadline ? 'expired' : 'blocked';
@@ -46,7 +49,7 @@ function settleOrders(save: Save, village: Village) {
     }
     spendItems(save, { [mealId(order.recipe, quality)]: 1 });
     const prompt = servedAt <= order.readyAt + 15_000 + (restaurant.staff.server ? 12_000 : 0);
-    order.payout = RECIPES[order.recipe].sale + quality * 3 + (prompt ? GUESTS[order.guest].tip : 0);
+    order.payout = RECIPES[order.recipe].sale + (restaurant.manual?3:0) + quality * 3 + (prompt ? GUESTS[order.guest].tip : 0);
     applyRewardLines(save, [{ kind: 'gold', amount: order.payout }, { kind: 'experience', amount: 5 }]);
     order.status = 'served';
     changed = true;
@@ -190,9 +193,9 @@ export class VillageService {
     });
   }
 
-  openRestaurant(menu: readonly RecipeId[], staff: RestaurantStaff, id: string, seed: number) {
+  openRestaurant(menu: readonly RecipeId[], staff: RestaurantStaff, id: string, seed: number, manual=false) {
     return this.edit((save, village) => {
-      if (!chapterComplete(save)) return no('Hoàn thành Chương I để mở quán.');
+      if (!canHost(save)) return no('Hoàn thành Chương I hoặc trả bát cho Lilia để mở quán.');
       if (village.restaurant?.open || village.restaurant?.id === id || !isId(id) || !isCount(seed)) return no('Quán đang có ca phục vụ.');
       if (!menu.length || menu.length > 3 || new Set(menu).size !== menu.length ||
           menu.some(recipe => !Object.hasOwn(RECIPES, recipe) || !canCook(save, recipe))) {
@@ -204,9 +207,28 @@ export class VillageService {
           assigned.some(spirit => !isSpirit(spirit) || !save.collection.includes(spirit) || working.has(spirit))) {
         return no('Chọn tối đa hai Vị Linh rảnh và khác nhau.');
       }
-      const order = createOrders(menu, staff, id, seed, village.clock.time);
+      // One of each selected dish before repeats. Only assign portions in stock.
+      const tray:RecipeId[]=[];
+      if(manual) {
+        for(let i=0;i<3;i++) for(const recipe of menu) if(portions(save,recipe)>i && tray.length<3) tray.push(recipe);
+        if(tray.length!==3 || menu.some(recipe=>!tray.includes(recipe))) return no('Chọn món đang có trong túi, tổng cộng ít nhất ba phần.');
+      }
+      const order = createOrders(menu, staff, id, seed, village.clock.time,tray);
       village.restaurant = order;
       return yes('Đã mở quán và đón ba lượt khách.');
+    });
+  }
+
+  serveTable(id:string,index:number,recipe:RecipeId) {
+    return this.edit((save,village)=>{
+      const shift=village.restaurant;
+      if(!shift?.open || !shift.manual || shift.id!==id || !Number.isInteger(index)) return no('Ca đã kết thúc.');
+      const order=shift.orders[index];
+      if(!order || !['waiting','blocked'].includes(order.status)) return no('Bàn này không còn chờ món.');
+      if(order.recipe!==recipe) return no(`Bàn ${index+1} đang chờ ${RECIPES[order.recipe].name}.`);
+      if(!portions(save,recipe)) return no('Đã hết món này. Hãy nấu thêm ở Bếp làng.');
+      settleOrders(save,village,index);
+      return yes(`${GUESTS[order.guest].name} · +${order.payout} vàng · +5 kinh nghiệm`);
     });
   }
 
@@ -304,17 +326,17 @@ export class VillageService {
   }
 }
 
-function createOrders(menu: readonly RecipeId[], staff: RestaurantStaff, id: string, seed: number, time: number): Restaurant {
+function createOrders(menu: readonly RecipeId[], staff: RestaurantStaff, id: string, seed: number, time: number,tray:RecipeId[]): Restaurant {
   const rng = createSeededRng(seed);
   const guests = Object.keys(GUESTS) as Guest[];
   const offset = Math.floor(rng() * guests.length);
   return {
-    id, menu: [...menu], staff: { ...staff }, open: true,
+    ...(tray.length?{manual:true}:{}), id, menu: [...menu], staff: { ...staff }, open: true,
     orders: guests.map((_, index) => {
       const guest = guests[(index + offset) % guests.length]!;
-      const recipe = menu[Math.floor(rng() * menu.length)]!;
-      const readyAt = time + (index + 1) * (staff.cook ? 8_000 : 12_000);
-      return { guest, recipe, readyAt, deadline: readyAt + GUESTS[guest].wait, status: 'waiting', payout: 0 };
+      const recipe = tray[index] ?? menu[Math.floor(rng() * menu.length)]!;
+      const readyAt = tray.length ? time : time + (index + 1) * (staff.cook ? 8_000 : 12_000);
+      return { guest, recipe, readyAt, deadline: readyAt + GUESTS[guest].wait + (tray.length && staff.cook ? 12_000 : 0), status: 'waiting', payout: 0 };
     }),
   };
 }

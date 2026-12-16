@@ -794,8 +794,8 @@
     },
     {
       "path": "client/src/main.js",
-      "bytes": 261046,
-      "sha256": "d07faae878188a1086f07b075301bcb20a6384d510604ec776ea4f179b1f1d13"
+      "bytes": 262250,
+      "sha256": "c0818384a4400e34ffddbe6b0d88baefe3570a5cb5912eaefb99309fa4b5436f"
     },
     {
       "path": "client/src/modes/adventure.js",
@@ -4689,8 +4689,8 @@
     },
     {
       "path": "client/src/shell/battleResult.js",
-      "bytes": 1342,
-      "sha256": "cad657dddc2d8ccdca7f50a0051a8229d814e2c2bc48b13ee817178f02e960bc"
+      "bytes": 1348,
+      "sha256": "c94590d1a967670e7cf5ff888d153c9e888177a2174247470ea405b278518541"
     },
     {
       "path": "client/tests/battlePresentation.test.js",

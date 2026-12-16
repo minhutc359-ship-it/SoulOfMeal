@@ -66,7 +66,17 @@ export function landmarkAction(object: Landmark) {
   return { portal:'Lên tầng', chest:'Mở rương',key:'Lấy ấn',merchant:'Mua đồ',shrine:'Nhận phúc',
     rest:'Nghỉ chân',herbs:'Hái thuốc',well:'Uống nước',memory:'Đọc bia',pouch:'Nhặt túi',ward:'Chạm đèn',potion:'Nhặt bình',echo:'Gom ký ức' }[object.type];
 }
-export type Floor = { floor: number; seed: number; biome: Biome; name: string; type: FloorType; variant: number;
+// Alternate paths are local to one floor. Never advance the shared seed or reroll on resume.
+export type Detour = 'moon' | 'lantern';
+export const DETOURS = {
+  moon: {name:'Ruộng trăng', desc:'Tìm ấn trên cao. Giếng hồi sức ở đầu đường. Ghép hai mảnh để nhận thêm 1 điểm Linh Ấn.'},
+  lantern: {name:'Đèo đèn đỏ', desc:'Hạ từng tốp trên cầu và né bẫy. Ghép hai mảnh để nhận linh vật và 24 vàng.'},
+};
+export function detourFor(floor:number):Detour|null {
+  const step=floor%10;
+  return step===3||step===7?'lantern':step===5||step===9?'moon':null;
+}
+export type Floor = { detour?: Detour; floor: number; seed: number; biome: Biome; name: string; type: FloorType; variant: number;
   width: number; surfaces: Surface[]; route: Surface[]; decor: Decor[]; spawn: Point; portal: Landmark;
   landmarks: Landmark[]; encounters: Encounter[]; hazards: Hazard[]; layout: FloorLayout; version: number; fallback: boolean; threat: number };
 
@@ -185,24 +195,24 @@ export function validateFloor(floor: Floor) {
     && floor.hazards.every(item => supported(item, item.surface));
 }
 
-function build(run: number, floor: number, trial: number, hardcore: boolean, version: number): Floor {
-  const seed = floorSeed(run, floor);
+function build(run: number, floor: number, trial: number, hardcore: boolean, version: number, detour?:Detour): Floor {
+  const seed = floorSeed(run, floor,detour==='lantern'?41:detour==='moon'?42:1);
   const rng = createSeededRng(floorSeed(seed, trial + 1));
   const cycle = CYCLE[floor <= 100 ? Math.floor((floor - 1) / 10) : range(rng, 0, CYCLE.length - 1)]!;
   let roll = rng() * 100;
   const randomType = types.find(([, weight]) => (roll -= weight) < 0)?.[0] ?? 'combat';
-  const type: FloorType = floor % 10 === 0 ? 'boss' : floor > 1 && floor % 10 === 1 ? 'rest'
+  const type: FloorType = detour==='moon'?'explore':detour==='lantern'?'challenge':floor % 10 === 0 ? 'boss' : floor > 1 && floor % 10 === 1 ? 'rest'
     : floor === 1 ? 'combat' : floor === 2 ? 'explore' : floor === 3 ? 'shrine' : floor === 7 ? 'treasure' : randomType;
   const quiet = type === 'merchant' || type === 'shrine' || type === 'rest';
   const changed = version>=2 && trial<5;
-  const extended=version>=3 && trial<5;
+  const extended=version>=3 && (trial<5||!!detour);
   const patterns = extended ? ['ascent','bridges','cavern','watch','terraces','gorge','skyline'] as const
     : ['ascent','bridges','cavern','watch'] as const;
-  const layout: FloorLayout = type==='boss' ? 'sanctum' : !changed || floor===1 || quiet ? 'approach'
+  const layout: FloorLayout = detour==='moon'?'terraces':detour==='lantern'?'skyline':type==='boss' ? 'sanctum' : !changed || floor===1 || quiet ? 'approach'
     : floor===2 ? 'ascent' : floor===4 ? 'bridges' : floor===5 ? 'cavern' : floor===6 ? 'watch' : extended && floor<=9 ? patterns[floor-3]! : patterns[(seed>>>7)%patterns.length]!;
   const size = floor <= 5 ? [4, 6] : floor <= 10 ? [5, 8] : floor <= 25 ? [6, 10]
     : floor <= 50 ? [8, 12] : floor <= 100 ? [10, 14] : [10, 16];
-  const count = type === 'boss' ? 3 : quiet ? 3 : trial === 5 ? 4 : range(rng, size[0]!, size[1]!);
+  const count = detour ? (detour==='moon'?5:6)+((seed>>>13)%3) : type === 'boss' ? 3 : quiet ? 3 : trial === 5 ? 4 : range(rng, size[0]!, size[1]!);
   // A pair of high platforms straddles two lanes. Keep a lower path open.
   const firstHigh = extended && !quiet && type!=='boss' ? 1 + (seed>>>11)%(count-3) : -3;
   const high: Surface[] = [];
@@ -230,7 +240,7 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
     const surface: Surface = { id: `p${i}-${chunk.id}`, x, y, width, ledge: false, ...(bridge?{bridge}: {}) };
     route.push(surface);
     surfaces.push(surface);
-    const branch=chunk.branch || changed && i>0 && i<count-1 && (layout==='watch' || layout==='cavern' && i%2===1);
+    const branch=detour==='moon' && i>0 && i<count-1 || chunk.branch || changed && i>0 && i<count-1 && (layout==='watch' || layout==='cavern' && i%2===1);
     if (i===firstHigh || i===firstHigh+1) {
       const balcony={id:'loft'+i,x:x+16,y:y-68,width:width-32,ledge:true,bridge:true};
       high.push(balcony);
@@ -254,13 +264,14 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
   const bonus = surfaces.find(surface => surface.ledge && !surface.id.startsWith('loft')) ?? middle;
   const landmarks: Landmark[] = [];
   if (type === 'explore') landmarks.push(anchor(bonus, 'key', .6));
-  if (floor===1 || type === 'treasure' || (!quiet && type !== 'boss' && seed % 4 === 0)) {
+  if(detour==='moon') landmarks.push(anchor(route[0]!, 'well',.59));
+  if (floor===1 || type === 'treasure' || (!detour && !quiet && type !== 'boss' && seed % 4 === 0)) {
     const choice = (seed>>>5)%10;
     const chest = floor===1 ? 'gear' : floor>=7 && (type==='treasure' || choice>=8) ? 'relic' : choice<4 ? 'supplies' : 'gear';
     const pedestal = extended && type==='explore' && bonus===middle ? route[0]! : floor===1 ? route[0]! : type==='explore' ? middle : bonus;
     landmarks.push({...anchor(pedestal,'chest',floor===1?.63:.36),chest});
   }
-  if (!quiet && type!=='boss') {
+  if (!detour && !quiet && type!=='boss') {
     const extras = floor===1 ? ['herbs'] as const :
       type==='treasure' ? ['well'] as const : ['well','herbs','memory'] as const;
     const available = floor===1 || type==='treasure' || seed%5!==0;
@@ -282,10 +293,10 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
     landmarks.push({...anchor(loft,'echo',index===0?.35:.65),id:'echo'+index});
   }
   const hazards: Hazard[] = [];
-  if (changed && !quiet && floor>=4 && type!=='boss' && type!=='treasure') {
+  if (changed && !quiet && (floor>=4 || detour==='lantern') && type!=='boss' && type!=='treasure') {
     for (const [index,platform] of route.slice(1,-1).entries()) {
       const stamp=floorSeed(seed,index+82);
-      if (index>0 && (floor<9 || stamp%3===0) || platform.width<105) continue;
+      if (index>0 && (detour==='lantern'?index%2===1:floor<9 || stamp%3===0) || platform.width<105) continue;
       const location={x:Math.round(platform.x+platform.width*(stamp%2===0?.47:.58)),y:platform.y};
       if (landmarks.some(node=>node.surface===platform.id && Math.abs(node.x-location.x)<63)) continue;
       hazards.push({...location,id:'hazard'+index,surface:platform.id,kind:floor<7 || stamp%3===0?'spikes':'embers',offset:stamp%HAZARD_PERIOD});
@@ -299,21 +310,23 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
     placements.push({ id: 'boss', type: 'boss', x: middle.x + middle.width * .67, y: middle.y, home: middle.id, wave: 0, gate: true,
       affixes: floor >= 50 ? [AFFIXES[seed % AFFIXES.length]!] : [] });
   } else if (!quiet && type !== 'treasure') {
-    const cap = floor <= 5 ? 10 : floor <= 10 ? 17 : floor <= 25 ? 24 : floor <= 50 ? 32 : floor <= 100 ? 40 : 48;
+    const cap = detour==='moon' ? (route.length-2)*2 : floor <= 5 ? 10 : floor <= 10 ? 17 : floor <= 25 ? 24 : floor <= 50 ? 32 : floor <= 100 ? 40 : 48;
     let remaining = type === 'explore' ? Math.max(3, Math.floor(budget / 2)) : budget;
     const lanes = route.slice(1, -1);
     const pool: Archetype[] = floor < 6 ? ['grunt', 'grunt', 'grunt', 'ranger'] : floor < 20
       ? ['grunt', 'grunt', 'ranger', 'assassin', 'tank'] : ['grunt', 'grunt', 'grunt', 'ranger', 'assassin', 'tank', 'mage', 'healer'];
     while (remaining > 0 && placements.length < cap) {
       const index = placements.length;
-      const wave = type === 'survival' ? index % 3 : 0;
-      const elite = type === 'elite' && index === 0 || floor >= 18 && remaining >= 6 && rng() < .1;
+      // Each lantern bridge has its own queue. No full-floor backtracking between waves.
+      const rank=Math.floor(index/lanes.length);
+      const wave = type==='survival' ? index%3 : detour==='lantern' ? Math.floor(rank/2) : 0;
+      const elite = (type === 'elite'||detour==='lantern') && index === 0 || floor >= 18 && remaining >= 6 && rng() < .1;
       const choices = pool.filter(actor => costs[actor] + (elite ? 2 : 0) <= remaining);
       const actor = choices.length ? choices[range(rng, 0, choices.length - 1)]! : 'grunt';
       const cost = costs[actor] + (elite ? 2 : 0);
       if (remaining < cost) break;
       const lane = lanes[index % lanes.length]!;
-      const fraction = .24 + ((index * .297 + rng() * .12) % .56);
+      const fraction = detour ? (rank%2===0?.26:.74) : .24 + ((index * .297 + rng() * .12) % .56);
       const affixes = elite ? [AFFIXES[range(rng, 0, AFFIXES.length - 1)]!] : [];
       if (elite && floor >= 75) {
         const second = AFFIXES[range(rng, 0, AFFIXES.length - 1)]!;
@@ -326,15 +339,16 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
   }
   const spawn = { x: 50, y: route[0]!.y };
   const portal = anchor(last, 'portal', .76);
-  return { floor, seed, type, biome: cycle.biome, name: cycle.name, variant: seed % 4, width: x, spawn, portal, landmarks,
+  return { ...(detour?{detour}:{}), floor, seed, type, biome: cycle.biome, name: cycle.name, variant: seed % 4, width: x, spawn, portal, landmarks,
     surfaces, route, decor, encounters: placements, hazards, layout, version, fallback: trial === 5, threat: budget };
 }
 
-export function generateFloor(run: number, floor: number, hardcore = false, version = GENERATOR) {
+export function generateFloor(run: number, floor: number, hardcore = false, version = GENERATOR, detour?:Detour) {
+  if(detour!==undefined && (detour!==detourFor(floor)||hardcore||version!==GENERATOR)) throw new RangeError('Invalid detour');
   if (!Number.isSafeInteger(run) || run < 0 || run > 0xffff_ffff || !Number.isSafeInteger(floor) || floor < 1 ||
     floor >= Number.MAX_SAFE_INTEGER || ![1,2,GENERATOR].includes(version)) throw new RangeError('Invalid tower seed or floor');
   for (let trial = 0; trial <= 5; trial++) {
-    const candidate = build(run, floor, trial, hardcore, version);
+    const candidate = build(run, floor, trial, hardcore, version, detour);
     if (validateFloor(candidate)) return candidate;
   }
   throw new Error('The authored fallback floor must be traversable');

@@ -103,13 +103,13 @@
 .village-life .garden-grid canvas.farm-actor:not(.scene-fx){margin:0;background:none;border:0;position:absolute;z-index:1;translate:-65% -48%;width:clamp(76px,15dvh,164px);height:auto;pointer-events:none;filter:drop-shadow(0 5px 3px #612b1e72)}
 
 /* Kitchen and fishing */
-.cookbook,.ingredient-check,.pier-setup,.field-hud,.shop-menu,.inspect,.satchel-body{
+.cookbook,.ingredient-check,.pier-setup,.field-hud,.inspect,.satchel-body{
   border:2px solid #ffdc93;border-radius:20px;color:var(--ink);background:var(--paper);padding:clamp(10px,1.5vw,20px);
   box-shadow:0 0 0 3px #78321e,0 8px 16px #1e0c1780,inset 0 0 0 3px #fff8d6;animation:rise-in .33s
 }
-.cookbook,.pier-setup,.shop-menu{position:absolute;right:2%;top:2%;max-height:96%;overflow:auto;width:min(32%,420px)}
+.cookbook,.pier-setup{position:absolute;right:2%;top:2%;max-height:96%;overflow:auto;width:min(32%,420px)}
 .cookbook{display:flex;flex-direction:column;gap:.5em;overflow:hidden}
-.cookbook h3,.shop-menu>h3{font-size:1.3em;color:#852d20}
+.cookbook h3>h3{font-size:1.3em;color:#852d20}
 .cookbook .village-check,.pier-setup .village-check{font-size:.86em}
 .recipe-list{overflow-y:auto;position:relative;scrollbar-color:#9d4931 transparent;scrollbar-width:thin;padding:4px}
 .recipe-row{display:flex;align-items:center;gap:.4em;padding:.15em}
@@ -193,11 +193,6 @@
 .inspect{align-self:center;max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:.75em;padding:1.2em}
 .inspect>*{flex:none}
 .inspect h3{display:flex;align-items:center;gap:.5em;--icon:clamp(54px,7vw,100px);color:#8a2c25;font-size:1.23em}
-.hostess{position:absolute;bottom:-10%;left:-4%;max-width:50%;max-height:98%;filter:drop-shadow(0 4px 12px #54121264)}
-.shop-menu{width:54%;display:grid;gap:1em}
-.shop-menu .village-tools,.shop-menu .village-cards{display:flex;flex-wrap:wrap;gap:.65em;align-items:center;font-size:.88em}
-.shop-menu .village-card{background:#ecc68c;padding:.7em;border-radius:14px;flex:1;align-self:stretch;--icon:56px}
-.shop-menu .village-check{--icon:35px;flex:1 0 40%}
 
 @media (max-width:760px) and (orientation:portrait){
   .village-life.adventure{--top:85px;--nav:73px;font-size:14px}
@@ -252,8 +247,6 @@
   .pack-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
   .pack-grid button{font-size:11px;--icon:42px}
   .pack-grid small{padding:1px 4px}
-  .shop-menu{width:96%;top:auto;bottom:1%;max-height:72%}
-  .hostess{width:60%;top:0;left:1%}
   .lilia-guide img{width:29%}
 }
 @media (max-height:545px) and (orientation:landscape){
@@ -270,7 +263,7 @@
   .garden-grid{inset:14% 15% 21%}
   .garden-card .crop-name{font-size:10px;line-height:1;padding:2px 6px}
   .village-note[role=status]{left:1%;top:19%;width:17%;translate:0 0;font-size:11px;padding:.5em}
-  .cookbook,.ingredient-check,.pier-setup,.shop-menu,.inspect,.satchel-body{padding:8px;gap:4px;border-radius:13px}
+  .cookbook,.ingredient-check,.pier-setup,.inspect,.satchel-body{padding:8px;gap:4px;border-radius:13px}
   .cookbook,.pier-setup,.kitchen-chef{width:33%;font-size:11px}
   .kitchen-chef>img{max-height:30dvh}
   .ingredient-check button.secondary{--icon:24px}

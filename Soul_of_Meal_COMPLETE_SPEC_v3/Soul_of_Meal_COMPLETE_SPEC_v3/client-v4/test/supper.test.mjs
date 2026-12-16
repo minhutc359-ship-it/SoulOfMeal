@@ -165,3 +165,126 @@ test('Route order chooses one blessing, including after saving between two lotus
   }
   assert.equal(covered.size,3);
 });
+
+test('Optional paths are deterministic, traversable and excluded from shared challenge modes',async()=>{
+  const {detourFor}=await import('../src/tower/world.ts');
+  const {nextFloor}=await import('../src/tower/save.ts');
+  const {store}=await fixture();
+  for(const floor of [3,5,7,9,13,25,67,109,1003]){
+    const path=detourFor(floor);
+    for(let seed=0;seed<128;seed++){
+      const map=generateFloor(seed,floor,false,3,path);
+      assert.equal(validateFloor(map),true);
+      assert.equal(map.fallback,false);
+      assert.equal(map.landmarks.filter(n=>n.type==='echo').length,2);
+      assert.notEqual(map.seed,generateFloor(seed,floor).seed);
+      if(path==='moon'){
+        const key=map.landmarks.find(n=>n.type==='key');
+        assert.ok(map.surfaces.find(s=>s.id===key.surface).ledge);
+        assert.ok(map.landmarks.some(n=>n.type==='well'&&n.surface===map.route[0].id));
+      }else{
+        assert.ok(map.encounters[0].affixes.length);
+        assert.ok(map.hazards.length);
+      }
+    }
+    assert.throws(()=>generateFloor(1,floor,true,3,path));
+    assert.throws(()=>generateFloor(1,floor,false,2,path));
+  }
+  assert.throws(()=>generateFloor(1,10,false,3,'moon'));
+  for(const mode of ['adventure','daily','hardcore']){
+    const run={...await openRun(store,mode,111,hero,true),floor:2};
+    const b=battleFor(run);
+    Object.assign(b.state,{ready:true,end:'cleared'});
+    Object.assign(b.hero,b.map.portal);
+    assert.throws(()=>nextFloor(run,b,'moon'));
+    if(mode!=='adventure') {
+      assert.throws(()=>nextFloor(run,b,'lantern'));
+      await assert.rejects(saveRun(store,{...run,floor:3,detour:'lantern'}));
+      continue;
+    }
+    const next=await saveRun(store,nextFloor(run,b,'lantern'));
+    const branch=battleFor(readTower(store.inspect().save.modes.infiniteTower).runs.adventure);
+    assert.deepEqual(branch.map,battleFor(next).map);
+    assert.equal(restoreCheckpoint({...next,ended:true}).detour,null);
+    Object.assign(branch.state,{ready:true,end:'cleared'});
+    Object.assign(branch.hero,branch.map.portal);
+    const out=nextFloor(next,branch);
+    assert.equal(out.detour,null);
+    assert.deepEqual(battleFor(out).map,generateFloor(run.seed,4));
+  }
+});
+
+test('Lantern bridges bring on their own reserves only after the previous pair falls', async()=>{
+  const {store}=await fixture();
+  const run={...await openRun(store,'adventure',0x1823,hero,true),floor:113,detour:'lantern'};
+  const b=battleFor(run);
+  const home=b.map.route[1].id;
+  const defenders=()=>b.activeEnemies.filter(e=>e.home===home && e.hp>0);
+  const next=b.enemies.filter(e=>e.home===home&&e.wave===1);
+  assert.equal(defenders().length,2);
+  assert.equal(next.length,2);
+  for(const enemy of defenders()) Object.assign(enemy,{hp:0,dead:0});
+  b.advance(20);assert.equal(defenders().length,0);
+  b.advance(10);assert.deepEqual(defenders(),next);
+  assert.ok(next.every(e=>e.ready>b.tick));
+  const restored=battleFor(await saveRun(store,reachFloor(run,b)));
+  assert.deepEqual(restored.activeEnemies,b.activeEnemies);
+  assert.equal(restored.objective.complete,false);
+});
+
+test('The journal credits unique pages and gifts Canh nguyệt sen ingredients once across saves and runs',async()=>{
+  const {store,save}=await fixture();
+  for(let attempt=0;attempt<2;attempt++){
+    let run=await openRun(store,'adventure',42,hero,true);
+    for(const [floor,detour] of [[1,null],[2,null],[3,'lantern'],[5,'moon']]){
+      run={...run,floor,state:null,detour};
+      const b=battleFor(run);
+      const before=structuredClone(b.build);
+      for(const n of b.map.landmarks.filter(n=>n.type==='echo')){
+        Object.assign(b.hero,n,{grounded:n.surface});
+        assert.ok(b.interact(n));
+        run=await saveRun(store,reachFloor(run,b));
+      }
+      if(detour==='moon')assert.equal(b.build.points,before.points+1);
+      if(detour==='lantern'){
+        assert.ok(b.build.gold>=before.gold+24);
+        assert.match(b.build.lastFind.item,/^relic[.]special/);
+      }
+      run=await saveRun(store,run);
+      if(!attempt && floor<5)assert.equal(save().inventory.stacks.moon_koi,undefined);
+    }
+    const record=readTower(save().modes.infiniteTower);
+    assert.deepEqual(record.memories,['bowl0','bowl1','bowl2']);
+    assert.equal(save().inventory.stacks.moon_koi,1);
+    assert.equal(save().inventory.stacks.lotus,1);
+    assert.deepEqual(readTower({...record,memories:['bowl1','bowl1','bad']}).memories,['bowl1']);
+  }
+});
+
+test('Manual service checks stock, deadlines, dish, shift id and concurrent duplicate taps',async()=>{
+  const {store,save}=await fixture();
+  let now=10_000;
+  const v=new VillageService(store,()=>now);
+  const start=(id)=>v.openRestaurant(['ginger_rice','mushroom_soup'],{cook:null,server:null},id,123,true);
+  assert.equal((await start('locked')).ok,false);
+  await store.transact(s=>{s.quest.liliaReturned=true;return{changed:true,value:null};});
+  assert.equal((await start('empty')).ok,false);
+  await store.transact(s=>{s.inventory.stacks.ginger_rice=1;return{changed:true,value:null};});
+  assert.equal((await start('manual')).ok,true);
+  const before=save().profile.gold;
+  const shift=()=>v.snapshot().village.restaurant;
+  assert.equal((await v.serveTable('manual',0,'mushroom_soup')).ok,false);
+  assert.equal((await v.serveTable('older',0,'ginger_rice')).ok,false);
+  now+=5000;await v.sync();
+  assert.equal(save().profile.gold,before);
+  assert.equal(save().inventory.stacks.ginger_rice,1);
+  const served=await Promise.all([1,2].map(()=>v.serveTable('manual',0,'ginger_rice')));
+  assert.equal(served.filter(r=>r.ok).length,1);
+  assert.equal(save().profile.gold,before+shift().orders[0].payout);
+  assert.equal((await v.serveTable('manual',1,'mushroom_soup')).ok,true);
+  assert.equal(save().inventory.stacks.mushroom_soup_q2,1);
+  now+=80000;
+  assert.equal((await v.serveTable('manual',2,'mushroom_soup')).ok,false);
+  assert.equal(shift().open,false);assert.equal(shift().orders[2].status,'expired');
+  assert.equal(save().inventory.stacks.mushroom_soup_q2,1);
+});

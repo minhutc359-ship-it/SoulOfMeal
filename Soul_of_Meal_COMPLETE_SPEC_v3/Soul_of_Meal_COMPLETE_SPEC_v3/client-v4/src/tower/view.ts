@@ -52,6 +52,8 @@ import ward from './art/traversal/ward.webp';
 import pouch from './art/traversal/pouch.webp';
 import potion from '../../../client/assets/original/props/empty_bowl_seal.webp';
 
+import lanterns from './art/lanterns.webp';
+import moonfields from './art/moonfields.webp';
 import terraces from './art/terraces.webp';
 import deepwood from './art/deepwood.webp';
 import echo from './art/echo.webp';
@@ -107,7 +109,9 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
 }) {
   const { signal, reduced } = options;
   const context = canvas.getContext('2d', { alpha: false })!;
-  const env = ENVIRONMENTS[battle.map.biome];
+  const base=ENVIRONMENTS[battle.map.biome];
+  const env = battle.map.detour==='lantern'?{...base,ambient:['weather/cherry-blossoms','weather/fog','fire/torch','fire/candle']}:
+    battle.map.detour==='moon'?{...base,ambient:['weather/fireflies','weather/shooting-stars','critters/wisp','critters/frog']}:base;
   const panorama=landscape(battle.map);
   const [sky, tile, shield, sprites, props, bolts] = await Promise.all([
     imageAsset(panorama),imageAsset(env.ground ?? terrain),imageAsset(shieldArt),loadTowerSprites(battle,heroId),
@@ -168,6 +172,41 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
     context.fillRect(x-width/2+1,y+1,Math.max(0,width-2)*ratio,2);
   }
   return {
+    miniMap(canvas:HTMLCanvasElement,pinned:string) {
+      const ctx=canvas.getContext('2d')!,m=battle.map;
+      const scale=(canvas.width-36)/m.width;
+      const min=Math.min(...m.surfaces.map(s=>s.y));
+      const span=Math.max(65,...m.surfaces.map(s=>s.y-min));
+      const x=(v:number)=>18+v*scale;
+      const y=(v:number)=>38+Math.max(0,v-min)*52/span;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.globalAlpha=.35;
+      ctx.drawImage(sky,0,0,canvas.width,canvas.height);
+      for(const s of m.surfaces){
+        ctx.globalAlpha=battle.state.visited.includes(s.id)?1:.68;
+        if(s.bridge)ctx.drawImage(images.get('bridge')!,x(s.x),y(s.y),s.width*scale,10);
+        else ctx.drawImage(tile,0,env.band*96,384,s.ledge?25:96,x(s.x),y(s.y),s.width*scale,s.ledge?7:14);
+      }
+      ctx.globalAlpha=1;
+      for(const h of m.hazards) if(!battle.state.end && hazardPhase(h,battle.tick)!=='idle')
+        ctx.drawImage(images.get(h.kind==='embers'?'vent':'spikesActive')!,x(h.x)-9,y(h.y)-13,18,13);
+      const seen=new Set<string>();
+      for(const e of battle.activeEnemies){
+        if(e.hp<=0||!e.gate||seen.has(e.home)) continue;
+        seen.add(e.home);
+        drawSprite(ctx,sprites.get(actorSprite(e,m))!,'idle',0,x(e.x),y(e.y),e.face,24);
+      }
+      for(const n of [...m.landmarks,m.portal]){
+        if(battle.state.opened.includes(n.id)) continue;
+        const art=n.type==='chest'?n.chest??'gear':n.type==='merchant'?'stall':n.type==='key'?'seal':
+          n.type==='rest'?'lamp':n.type==='shrine'?'memory':n.type;
+        const size=n.id===pinned?38:n.type==='portal'?32:23;
+        ctx.globalAlpha=n.type==='portal'&&!battle.state.ready?.52:1;
+        ctx.drawImage(images.get(art)!,x(n.x)-size/2,y(n.y)-size,size,size);
+      }
+      ctx.globalAlpha=1;
+      drawSprite(ctx,sprites.get(heroId)!,'idle',0,x(battle.hero.x),Math.min(101,y(battle.hero.y)),battle.hero.facing,42);
+    },
     events(events: Event[]) {
       for (const event of events) {
         if (event.fx) {
@@ -196,7 +235,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       camera.y += (ideal.y-camera.y)*weight;
       const shift = reduced ? 0 : Math.sin(time*75)*flash*9;
       const sx = Math.round(camera.x + shift), sy = Math.round(camera.y);
-      const sxBudget = Math.floor(sky.width*.22);
+      const sxBudget = Math.floor(sky.width*((panorama===lanterns||panorama===moonfields) ? .50 : .22));
       const sxArt = Math.round(sxBudget*Math.min(1,Math.max(0,camera.x/Math.max(1,battle.map.width-WIDTH))));
       context.imageSmoothingEnabled = true;
       const skyY=Math.floor(sky.height*Math.min(.16,Math.max(.02,.075+camera.y*.00027)));
@@ -237,7 +276,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       for (const decoration of battle.map.decor) {
         if (decoration.x<sx-100 || decoration.x>sx+WIDTH+100) continue;
         const biome=battle.map.biome;
-        const choices=['forest','garden','swamp'].includes(biome)?groveDecor
+        const choices=battle.map.detour==='lantern'?warmDecor:battle.map.detour==='moon'||['forest','garden','swamp'].includes(biome)?groveDecor
           : ['crystal','frost','astral'].includes(biome)?coldDecor
             : ['city','ruins','corruption'].includes(biome)?stoneDecor:warmDecor;
         const prop=choices[decoration.variant]!;
@@ -393,6 +432,8 @@ const AFFIX_LABELS = {
 };
 
 export function landscape(map:Floor) {
+  if(map.detour==='lantern')return lanterns;
+  if(map.detour==='moon')return moonfields;
   const {floor,layout,version}=map;
   const alternate=version>=3 && (floor<=10 || map.biome==='garden'||map.biome==='forest');
   return alternate && (floor===1 || floor===2 || layout==='terraces'||layout==='skyline')?terraces

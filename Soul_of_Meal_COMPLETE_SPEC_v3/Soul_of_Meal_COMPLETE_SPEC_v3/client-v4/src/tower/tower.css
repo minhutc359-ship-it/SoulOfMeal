@@ -98,7 +98,8 @@
 .tower-status small {font-size:clamp(9px,1.45vw,13px);}
 .tower-tools {justify-self:end;display:flex;gap:4px;}
 .tower-tools button {color:#fff0cb;min-height:39px;padding:.25rem .57rem;font-size:13px;}
-#tower-map {grid-column:3;justify-self:end;width:min(100%,150px);height:auto;image-rendering:pixelated;}
+#tower-map {grid-column:3;justify-self:end;width:100%;max-width:166px;min-width:0;contain:inline-size;height:auto;padding:0;min-height:0;overflow:hidden;}
+#tower-map canvas{width:100%;height:auto;display:block;}
 .tower-notice {
   position:absolute;inset:clamp(72px,23dvh,136px) 15% auto 15%;width:max-content;max-width:70%;justify-self:center;
   margin:0 auto;padding:6px 10px;background:#15271df2;border:1px solid var(--edge);border-radius:5px;

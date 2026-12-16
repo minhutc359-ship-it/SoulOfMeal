@@ -1,3 +1,4 @@
+import { duelReview } from './review.js';
 import { deckAdvice, openingAdvice, combatStats } from './advice.js';
 import { liveBoard } from './live-board.js';
 import { normalize, pendingMix, prefsKey } from '../core/mix.ts';
@@ -57,7 +58,7 @@ function updateMix(settings, key) {
   } catch { /* The in-memory mix still works. */ }
 }
 configureStrategyPreview({
-  liveBoard, deckAdvice, openingAdvice, combatStats, mode: ['gacha', 'chess'].includes(mode) ? mode : 'tcg',
+  review:duelReview(), liveBoard, deckAdvice, openingAdvice, combatStats, mode: ['gacha', 'chess'].includes(mode) ? mode : 'tcg',
   audio: { levels, updateMix, track: handheldTrack, muted: musicMuted, cue: menuTone }, cue, clear, display, towerRewards,
   pending: () => Boolean(paint?.pending()),
 });

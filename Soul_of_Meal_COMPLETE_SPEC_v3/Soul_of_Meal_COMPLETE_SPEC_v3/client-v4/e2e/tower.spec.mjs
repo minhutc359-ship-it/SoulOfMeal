@@ -6,9 +6,9 @@ async function tower(page) {
   await expect(page.getByRole('heading',{name:'Tháp Linh Hồn Vô Tận'})).toBeVisible();
 }
 const profile = page => page.evaluate(() => JSON.parse(localStorage.getItem('soul-of-meal.save.v3')).save);
-async function stage(page, floor, nearFinal, nearChest=false, nearLedge=false) {
+async function stage(page, floor, nearFinal, nearChest=false, nearLedge=false, atPortal=false) {
   await page.goto('/');
-  await page.evaluate(async ({floor,nearFinal,nearChest,nearLedge}) => {
+  await page.evaluate(async ({floor,nearFinal,nearChest,nearLedge,atPortal}) => {
     const {browserSaveStore}=await import('/src/core/save.ts');
     const {openRun,saveRun,battleFor}=await import('/src/tower/save.ts');
     const store=browserSaveStore();
@@ -39,8 +39,14 @@ async function stage(page, floor, nearFinal, nearChest=false, nearLedge=false) {
       Object.assign(battle.hero,{x:start.x+start.width-12,y:start.y,grounded:start.id,safe:start.id});
       for (const enemy of battle.enemies) enemy.ready=1200;
     }
+    if (atPortal) {
+      const gate=battle.map.portal;
+      Object.assign(battle.hero,{x:gate.x,y:gate.y,safe:gate.surface,grounded:gate.surface});
+      Object.assign(battle.state,{end:'cleared',ready:true,enemies:[]});
+      Object.assign(run,{reached:floor,cleared:true});
+    }
     await saveRun(store,{...run,state:battle.state});
-  },{floor,nearFinal,nearChest,nearLedge});
+  },{floor,nearFinal,nearChest,nearLedge,atPortal});
   await page.reload();
   await page.getByRole('button',{name:'Tháp Linh Hồn',exact:true}).click();
   await page.getByRole('button',{name:`Tiếp tục · Tầng ${floor}`,exact:true}).click();
@@ -219,4 +225,28 @@ test('Drag a treasure into its equipment slot and follow the pinned upper route'
   await page.locator('[data-pin=echo0]').click();
   await expect(page.locator('#tower-route')).toContainText('Mảnh ký ức');
   await expect(page.locator('#tower-dialog')).not.toBeVisible();
+});
+
+test('A fork previews both real floors, backs out, then saves and resumes the selected branch', async({page},info)=>{
+  if(info.project.use.hasTouch) await page.setViewportSize({width:780,height:390});
+  await stage(page,2,false,false,false,true);
+  const gate=page.getByRole('button',{name:'Lên tầng',exact:true});
+  await gate.click();
+  await expect(page.locator('[data-path=main]')).toContainText('Đến đàn ban phúc');
+  await expect(page.locator('[data-path=lantern]')).toContainText('Đèo đèn đỏ');
+  await page.screenshot({path:info.outputPath('fork.png')});
+  await page.getByRole('button',{name:'Quay lại',exact:true}).click();
+  expect((await profile(page)).modes.infiniteTower.runs.adventure.floor).toBe(2);
+  await gate.click();
+  await page.locator('[data-path=lantern]').click();
+  await expect(page.locator('#tower-floor')).toHaveText('Tầng 3 · Đèo đèn đỏ');
+  await expect(page.locator('#tower-field')).toHaveAttribute('aria-busy','false');
+  await page.screenshot({path:info.outputPath('lanterns.png')});
+  await page.getByRole('button',{name:'Tạm dừng',exact:true}).click();
+  await page.getByRole('button',{name:'Về sảnh Tháp',exact:true}).click();
+  await page.reload();
+  await page.getByRole('button',{name:'Tháp Linh Hồn',exact:true}).click();
+  await page.getByRole('button',{name:'Tiếp tục · Tầng 3',exact:true}).click();
+  await expect(page.locator('#tower-floor')).toHaveText('Tầng 3 · Đèo đèn đỏ');
+  expect((await profile(page)).modes.infiniteTower.runs.adventure.detour).toBe('lantern');
 });

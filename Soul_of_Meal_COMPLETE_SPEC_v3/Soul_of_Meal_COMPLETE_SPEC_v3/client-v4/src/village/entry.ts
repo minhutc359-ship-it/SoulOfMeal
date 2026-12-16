@@ -1,3 +1,4 @@
+import tavern from './art/tavern.webp';
 import lilia from './art/lilia.webp';
 import { stamp } from './art.ts';
 import { guidance, validParcel } from './supper.ts';
@@ -30,7 +31,7 @@ const tabs = {
   garden: { name: 'Vườn làng', cover: garden },
   kitchen: { name: 'Bếp làng', cover: kitchen },
   fishing: { name: 'Bến cá', cover: harbor },
-  restaurant: { name: 'Quán Vạn Vị', cover: kitchen },
+  restaurant: { name: 'Quán Vạn Vị', cover: tavern },
   bag: { name: 'Túi đồ', cover: village },
 };
 export type VillageTab = keyof typeof tabs;
@@ -209,7 +210,13 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
       for (const timer of host.querySelectorAll<HTMLElement>('[data-order-at]')) {
         timer.textContent = `Gọi món sau ${seconds(Number(timer.dataset.orderAt) - time)}`;
       }
+      for(const timer of host.querySelectorAll<HTMLElement>('[data-deadline]')){
+        const left=Number(timer.dataset.deadline)-time;
+        timer.textContent=seconds(left);
+        timer.dataset.urgent=String(left<=10000);
+      }
       const orderDue = state.restaurant?.open && state.restaurant.orders.some(order =>
+        state.restaurant?.manual ? order.status==='waiting' && order.deadline<=time :
         (order.status === 'waiting' && order.readyAt <= time) || (order.status === 'blocked' && order.deadline <= time));
       if (orderDue) {
         working = true;

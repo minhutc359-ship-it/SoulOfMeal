@@ -12,12 +12,12 @@ export function bindBattleResultCover(dialog) {
   const details = dialog.querySelector('[data-result-details]');
   cover.addEventListener('click', () => {
     const next = details.querySelector('[data-battle-result], [data-tcg-new], [data-chess-next], [data-chess-new]');
-    if (next && !details.querySelector('[data-chess-loot]')) {
+    if (next && !details.querySelector('[data-chess-loot], [data-tcg-review]')) {
       dialog.close();
       next.click();
       return;
     }
-    // A neutral-round item choice still needs the player's explicit selection.
+    // Allow an explicit choice of loot, replay or the next match.
     cover.hidden = true;
     details.hidden = false;
     dialog.classList.remove('battle-result-cover');

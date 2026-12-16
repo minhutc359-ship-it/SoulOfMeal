@@ -195,7 +195,10 @@ export class TowerBattle {
     if (object.type==='echo') {
       this.build.ingredients++;
       if(this.state.opened.includes('echo0') && this.state.opened.includes('echo1')) {
-        item=loot(this.map.seed,this.map.floor,31,this.map.floor%7===0);
+        const detour=this.map.detour;
+        if(detour==='moon')this.build.points++;
+        if(detour==='lantern')this.build.gold+=24;
+        item=loot(this.map.seed,this.map.floor,31,detour==='lantern'||this.map.floor%7===0);
         traded=!this.give(item);
       } else {
         blessing=echoGift(this.map,object.id);
@@ -280,6 +283,7 @@ export class TowerBattle {
       if (immediate || this.near(this.map.portal)) this.finish('cleared');
     }
     if (s.end) return;
+    if (this.map.detour==='lantern' && this.tick%5===0) this.reinforceBridges();
     if (this.map.type === 'survival' && s.wave < 2 && !this.enemies.some(unit => unit.wave <= s.wave && unit.hp > 0)) {
       if (!s.lastClear) s.lastClear = this.tick;
       if (this.tick - s.lastClear >= 45) {
@@ -287,6 +291,21 @@ export class TowerBattle {
         s.lastClear = 0;
         this.emit('wave',h,{ fx:'spawn/summon-rise',label:`Đợt ${s.wave+1}/3` });
       }
+    }
+  }
+  private reinforceBridges() {
+    const occupied=new Set<string>();
+    const reserves=new Map<string,number>();
+    for(const unit of this.enemies){
+      if(unit.wave>0) reserves.set(unit.home,Math.min(reserves.get(unit.home)??Infinity,unit.wave));
+      else if(unit.hp>0 || unit.dead!==null && this.tick-unit.dead<FALL_TICKS) occupied.add(unit.home);
+    }
+    if(!reserves.size)return;
+    for(const unit of this.enemies) {
+      if(occupied.has(unit.home)||unit.wave!==reserves.get(unit.home)) continue;
+      unit.wave=0;
+      unit.ready=this.tick+40;
+      this.emit('wave',unit,{fx:'spawn/summon-rise',label:'Tiếp viện'});
     }
   }
   private finish(end: End) {
@@ -529,7 +548,7 @@ export class TowerBattle {
     const perched = Math.abs(h.y-unit.y) >= 44;
     const advance = !perched && Math.abs(gap) > (ranged ? range*.75 : stats.reach*.71) || ranged && Math.abs(gap)<47;
     const separated = this.activeEnemies.some(enemy => enemy !== unit && enemy.hp>0 && enemy.home===unit.home &&
-      Math.abs(enemy.x - (unit.x+desire*12))<16 && distance(enemy,h)<distance(unit,h));
+      Math.abs(enemy.x - (unit.x+desire*12))<(this.map.detour?32:16) && distance(enemy,h)<distance(unit,h));
     const patrolling = Math.abs(gap) > 170 && !boss ? Math.sin((this.tick+unit.x)/78) : 0;
     const next = unit.x + (advance && !separated ? desire*speed : patrolling*.62);
     const x = bounded(next,home.x+home.width-margin,home.x+margin);
