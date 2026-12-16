@@ -228,3 +228,7 @@ PROPOSED tuning. Node 24 checks include 91 V4 tests, 219 shared client tests, bo
 Reproduce from client-v4 with node tools/duel-audit.mjs 196 and node tools/chess-audit.mjs. Against a player preferring expensive units the bot won 78/78/83 of 196 per difficulty (Normal, Hard, Extreme). Against a player preferring cheaper units the counts were 89/85/90. The ordering needs human balance review. Greedy Auto Chess buying yielded 8 top-four finishes in 100 games and placement-aware buying with gear yielded 27 in 100 games on the same seeds. Neither policy won a lobby. These are deterministic policy comparisons, not estimates of player win rates.
 
 Before release, check physical iOS and Android, mobile performance, sound and art approvals, playtest boss readability and difficulty. Export saves before upgrading. Older builds cannot load new map version 4. Abrupt closure during unpaused manual service can advance deadlines. No online PvP or cloud sync.
+
+### M10-01 · V4.5 Tower layout follow-up
+
+The seal controls pushed the start action below the fold at 1280 × 720. Reduced title and setup spacing on short desktops and condensed the seal area in landscape. Verified the full start action and zero horizontal overflow at 390 × 844, 844 × 390 and 1280 × 720 in the combined Chromium build.
