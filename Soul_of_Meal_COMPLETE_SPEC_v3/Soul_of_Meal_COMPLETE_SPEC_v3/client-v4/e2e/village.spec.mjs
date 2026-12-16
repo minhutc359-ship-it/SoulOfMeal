@@ -148,6 +148,14 @@ test('manual dining takes a dragged dish and taps, keeps waiting through reload 
   const tray=page.locator('[data-dish]');
   const guests=page.locator('.inn-seat:enabled');
   await expect(guests).toHaveCount(3);
+  if(info.project.use.hasTouch) {
+    await page.setViewportSize({width:320,height:568});
+    await expect.poll(()=>page.evaluate(()=>{
+      const bottom=document.querySelector('.village-cover').getBoundingClientRect().bottom;
+      return [...document.querySelectorAll('.inn-speech')].every(b=>b.getBoundingClientRect().top>=bottom)
+        && document.querySelector('.inn-bar').getBoundingClientRect().bottom<=document.querySelector('.village-nav').getBoundingClientRect().top;
+    })).toBe(true);
+  }
   await page.screenshot({path:info.outputPath('tray.png')});
   if(info.project.use.hasTouch){await tray.first().tap();await guests.first().tap();}
   else await tray.first().dragTo(guests.first());

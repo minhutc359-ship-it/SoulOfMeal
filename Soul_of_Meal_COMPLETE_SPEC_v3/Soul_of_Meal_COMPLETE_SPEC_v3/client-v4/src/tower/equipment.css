@@ -178,3 +178,8 @@
  .fork-brief{font-size:.93em;padding:.52em .68em;gap:.2em}
 }
 @media(prefers-reduced-motion:reduce){.tower-dialog .tower-fork button{transition:none}}
+@media(orientation:portrait) and (max-width:390px){
+  .tower-hud .tower-tools button{padding:.25rem .36rem;font-size:12px}
+  .tower-hud .tower-vitals{min-width:0;width:100%}
+  .tower .tower-field .tower-notice{top:max(133px,18dvh);font-size:11px}
+}

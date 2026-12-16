@@ -67,3 +67,17 @@
  .inn-tray button{flex-direction:row;--icon:2.5em}
  .inn-staff{bottom:2.8em}
 }
+
+/* Reserve the instruction line for confirmations so a tip never obscures a table. */
+.inn-bar .inn-intro,.inn-bar .village-note[role=status]{grid-area:1 / 1;align-self:center}
+.inn-bar .village-note[role=status]{position:static;translate:none;max-width:100%;width:auto;font-size:.94em;padding:0;animation:none;border:none;background:none;line-height:1.25}
+.inn-bar .village-note:not(:empty)+.inn-intro{visibility:hidden}
+@media(orientation:portrait) and (max-height:640px){
+ .inn:not(.inn-locked) .inn-bar{font-size:12px;gap:.35em}
+ .inn-menu .village-check{--icon:2.45em;padding:.35em;width:8.2em}
+ .inn-speech b{--icon:2.3em}
+ .inn-guest{width:min(96%,16dvh)}
+ .inn-tray button{--icon:2.25em;padding:.26em .45em}
+ .inn-actions button,.inn-actions summary{min-height:36px}
+ .inn-thanks{font-size:10px;line-height:1.09}
+}

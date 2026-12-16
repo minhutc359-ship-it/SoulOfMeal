@@ -169,6 +169,7 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
   function render() {
     view?.abort();
     view = new AbortController();
+    if(notice.parentElement!==section) section.insertBefore(notice,host);
     host.replaceChildren();
     const snapshot = service.snapshot();
     heading.textContent = tabs[selected].name;
@@ -188,7 +189,10 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     if (selected === 'garden') farmView(panel, farmPreference);
     if (selected === 'kitchen') cookingView(panel, cookAssist);
     if (selected === 'fishing') fishingView(panel, fishAssist);
-    if (selected === 'restaurant') restaurantView(panel);
+    if (selected === 'restaurant') {
+      restaurantView(panel);
+      host.querySelector('.inn:not(.inn-locked) .inn-bar')?.prepend(notice);
+    }
     if (selected === 'bag') bagView(panel);
   }
 
@@ -196,6 +200,13 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     if (working || document.hidden) return;
     try {
       const { save, village: state, time } = service.snapshot();
+      // The transaction itself may have expired a table during a late drop.
+      if(selected==='restaurant' && state.restaurant && [...host.querySelectorAll<HTMLElement>('[data-seat]')].some(
+        (seat,index)=>seat.dataset.state!==state.restaurant?.orders[index]?.status
+      )) {
+        render();
+        return;
+      }
       for (const timer of host.querySelectorAll<HTMLElement>('[data-harvest-at]')) {
         const left = Number(timer.dataset.harvestAt) - time;
         if(left<=0) {
