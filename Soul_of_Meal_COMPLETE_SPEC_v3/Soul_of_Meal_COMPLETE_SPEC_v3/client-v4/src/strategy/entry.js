@@ -1,3 +1,4 @@
+import { tacticsDialog,lineUp,preparation } from './tactics.js';
 import { duelReview } from './review.js';
 import { lessonsDialog } from './lessons.js';
 import { deckAdvice, openingAdvice, combatStats, planAdvice, roundAdvice } from './advice.js';
@@ -59,7 +60,7 @@ function updateMix(settings, key) {
   } catch { /* The in-memory mix still works. */ }
 }
 configureStrategyPreview({
-  review:duelReview(), lessonsDialog, planAdvice, roundAdvice, liveBoard, deckAdvice, openingAdvice, combatStats, mode: ['gacha', 'chess'].includes(mode) ? mode : 'tcg',
+  review:duelReview(), tacticsDialog,lineUp,preparation, lessonsDialog, planAdvice, roundAdvice, liveBoard, deckAdvice, openingAdvice, combatStats, mode: ['gacha', 'chess'].includes(mode) ? mode : 'tcg',
   audio: { levels, updateMix, track: handheldTrack, muted: musicMuted, cue: menuTone }, cue, clear, display, towerRewards,
   pending: () => Boolean(paint?.pending()),
 });

@@ -262,8 +262,11 @@ test('landmarks award descriptive one-time loot, support revisits, and keep pend
   assert.deepEqual(battleFor(next).state.choices,[2,3]);
   const ruin=generateFloor(4660,7);
   assert.equal(ruin.landmarks.find(node=>node.type==='chest').chest,'relic');
-  const lateKinds = new Set(Array.from({length:200},(_,seed)=>generateFloor(seed,17).landmarks.find(node=>node.type==='chest')?.chest));
-  assert.ok(['supplies','gear','relic'].every(kind=>lateKinds.has(kind)));
+  for(const [floor,version] of [[17,4],[37,5]]){
+    const lateKinds = new Set(Array.from({length:200},(_,seed)=>generateFloor(seed,floor,false,version).landmarks.find(node=>node.type==='chest')?.chest));
+    assert.ok(['supplies','gear','relic'].every(kind=>lateKinds.has(kind)));
+  }
+  assert.equal(generateFloor(4660,17).landmarks.find(node=>node.type==='chest').chest,'relic');
 });
 
 test('basic attacks keep horizontal speed and use the cast direction even when the hero turns', () => {
@@ -293,7 +296,7 @@ test('Tower old saves keep the in-progress map and advance into versioned vertic
   before.state.end='cleared';before.state.ready=true;
   Object.assign(before.hero,before.map.portal);
   const next=nextFloor(record,before);
-  assert.equal(next.version,4);
+  assert.equal(next.version,5);
   assert.equal(battleFor(next).map.floor,3);
 });
 

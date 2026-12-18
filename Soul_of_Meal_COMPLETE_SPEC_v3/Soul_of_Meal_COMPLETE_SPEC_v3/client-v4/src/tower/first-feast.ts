@@ -1,3 +1,4 @@
+import { riverScene } from './river.ts';
 import type { Floor, FloorType } from './world.ts';
 import type { Build } from './progression.ts';
 
@@ -15,7 +16,7 @@ export const chapter: {type:FloorType; name:string; hint:string}[] = [
   {type:'boss', name:'Ba tiếng gõ', hint:'Nấm Vương canh chiếc muôi. Nhảy qua sóng nấm, rời vòng sáng khi bào tử rơi.'},
 ];
 export function sceneFor(map:Floor) {
-  return map.version>=4 && !map.detour ? chapter[map.floor-1] : undefined;
+  return riverScene(map) ?? (map.version>=4 && !map.detour ? chapter[map.floor-1] : undefined);
 }
 export const seals = {
   ember:{name:'Thiêu đốt',icon:'spice_blade',effect:'Đánh thường tích đến 3 đốm lửa trên từng địch. Chiêu nguyên tố kích nổ, thêm 25% sát thương mỗi đốm.',pair:'Dao gia vị tăng lên 30% mỗi đốm.'},

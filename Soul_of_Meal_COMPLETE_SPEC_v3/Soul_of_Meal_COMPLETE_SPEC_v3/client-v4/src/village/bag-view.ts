@@ -1,3 +1,4 @@
+import { waitingForSupper } from './invitations.ts';
 import { canHost,reserved } from './service.ts';
 import { SPIRITS, isSpirit } from '../adventure/content.ts';
 import { storyActors, portraits } from '../adventure/art.ts';
@@ -79,6 +80,11 @@ export function bagView(panel:Panel) {
           if(held)line('Quán giữ '+held+' phần trong túi đến khi dọn xong hoặc đóng ca.');
           if(meal.recipe==='mushroom_soup' && save.quest.supperGuest && !save.quest.guestFed)
             button(inspect,'Mời Nấm Vương ăn canh',()=>void run(()=>service.serveGuest(),'harvest'));
+          const visitor=waitingForSupper(save).find(g=>g.recipe===meal.recipe);
+          if(visitor){
+            line('Quà · '+visitor.benefit);
+            button(inspect,'Mời '+visitor.person+' dùng bữa',()=>void run(()=>service.shareSupper(visitor.recipe,meal.quality),'harvest'));
+          }
           line('Tháp · +'+SUPPER_VALUES[key]*(1+meal.quality)+' '+STAT_NAMES[key]+' trong một lượt Hành trình.');
           button(inspect,pack?'Đã có hộp cơm':'Gói lên Tháp',()=>void run(()=>service.packTower(meal.recipe,meal.quality),'harvest'),!!pack);
           const label=key==='energy'?'Năng lượng':STAT_NAMES[key];

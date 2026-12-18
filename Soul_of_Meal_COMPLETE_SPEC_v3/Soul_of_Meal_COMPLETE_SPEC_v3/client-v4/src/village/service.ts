@@ -1,3 +1,5 @@
+import { waitingForSupper } from './invitations.ts';
+import type { GuestDish } from './invitations.ts';
 import { validParcel } from './supper.ts';
 import { createSeededRng } from '../core/clock.ts';
 import { isCount, isId } from '../core/contracts.ts';
@@ -134,7 +136,7 @@ export class VillageService {
       let total=0;
       for (const [slot,plot] of village.plots.entries()) {
         if(!plot || !ids.includes(plot.id) || plot.readyAt===null || plot.readyAt>village.clock.time) continue;
-        const amount=plot.worker?3:2;
+        const amount=(plot.worker?3:2)+Number(plot.crop==='red_rice' && !!save.quest.stoneSupper);
         applyRewardLines(save,[{kind:'item',id:plot.crop,amount},{kind:'experience',amount:4}]);
         village.plots[slot]=null;
         total+=amount;
@@ -147,7 +149,7 @@ export class VillageService {
     return this.edit((save, village) => {
       const plot = village.plots[slot];
       if (!plot || plot.id !== id || plot.readyAt === null || plot.readyAt > village.clock.time) return no('Chưa có cây chín ở ô này.');
-      const quantity = plot.worker ? 3 : 2;
+      const quantity = (plot.worker ? 3 : 2)+Number(plot.crop==='red_rice' && !!save.quest.stoneSupper);
       applyRewardLines(save, [{ kind: 'item', id: plot.crop, amount: quantity }, { kind: 'experience', amount: 4 }]);
       village.plots[slot] = null;
       return yes(`Đã thu ${quantity} ${CROPS[plot.crop].name}.`);
@@ -198,6 +200,18 @@ export class VillageService {
     });
   }
 
+  shareSupper(recipe:GuestDish,quality?:Quality) {
+    return this.edit((save,village)=>{
+      const guest=waitingForSupper(save).find(g=>g.recipe===recipe);
+      if(!guest)return no('Bữa cơm này đã được trao hoặc khách chưa tới.');
+      const q=([0,1,2] as const).find(q=>(quality===undefined || q===quality) && hasItems(save,{[mealId(recipe,q)]:1}));
+      if(q===undefined || portions(save,recipe)<=reserved(village,recipe))return no('Hãy dành một phần chưa có khách đặt.');
+      spendItems(save,{[mealId(recipe,q)]:1});
+      save.quest[guest.done]=true;
+      return yes(guest.person+' cảm ơn bạn! '+guest.benefit);
+    });
+  }
+
   serveGuest() {
     return this.edit((save,village)=>{
       if(!save.quest.supperGuest || save.quest.guestFed) return no('Vị khách đã dùng bữa hoặc chưa về làng.');
@@ -217,9 +231,9 @@ export class VillageService {
       if (!Object.hasOwn(PONDS, pond) || !isId(id) || !isCount(seed) || village.lastCatch?.id === id) return no('Điểm câu không hợp lệ.');
       if (village.fishing) return no('Hãy tiếp tục lượt câu đang dở.');
       if (pond === 'spring' && !canVisitSpring(save)) return no('Vượt tầng 10 Hành trình hoặc hoàn thành Rừng để mở Suối Diệp.');
-      if (bait && !spendItems(save, { scallion: 1 })) return no('Cần 1 hành lá để làm mồi.');
+      if (bait && !save.quest.lotusSupper && !spendItems(save, { scallion: 1 })) return no('Cần 1 hành lá để làm mồi.');
       village.fishing = { id, pond, bait, seed };
-      return yes(bait ? 'Đã dùng 1 hành lá làm mồi.' : 'Đã chuẩn bị cần câu.');
+      return yes(bait && save.quest.lotusSupper?'Đã mắc mồi sen của Lam Vũ.':bait ? 'Đã dùng 1 hành lá làm mồi.' : 'Đã chuẩn bị cần câu.');
     });
   }
 

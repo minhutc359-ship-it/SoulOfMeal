@@ -12,6 +12,7 @@ import { TowerBattle } from './combat.ts';
 import type { State } from './combat.ts';
 import { ELEMENTS, ITEMS, RUNES, SKILLS, newBuild, powerOf } from './progression.ts';
 import type { Build } from './progression.ts';
+import { guestsFromTower } from '../village/invitations.ts';
 import { BIOMES, GENERATOR, detourFor, chestNames, floorSeed, generateFloor, objectNames } from './world.ts';
 import type { Biome, Detour } from './world.ts';
 
@@ -53,6 +54,9 @@ function validBuild(value: unknown): value is Build {
 function validState(value: unknown): value is State {
   if (!isRecord(value)) return false;
   const {hero,enemies,shots,zones,opened,choices:upgrades,visited,end,ready} = value;
+  if(value.warnings!==undefined && (!Array.isArray(value.warnings)||value.warnings.length>3 ||
+    !value.warnings.every(w=>isRecord(w)&&finite(w.x)&&finite(w.y)&&isCount(w.hit)&&
+      (w.kind==='quake'&&w.radius===200 || w.kind==='bloom'&&w.radius===36))))return false;
   return (value.deliveryEnd===undefined||isCount(value.deliveryEnd)) && isCount(value.tick) && isCount(value.nextId) && isCount(value.wave) && isCount(value.lastClear) && isCount(value.selected) &&
     isRecord(hero) && finite(hero.x) && finite(hero.y) && finite(hero.hp) && finite(hero.mana) && typeof hero.safe==='string' &&
     (hero.riposteUntil===undefined||isCount(hero.riposteUntil)) && (hero.wardReady===undefined||isCount(hero.wardReady)) &&
@@ -65,7 +69,7 @@ function validState(value: unknown): value is State {
     ['cleared','lost',null].includes(end as never) && typeof ready==='boolean';
 }
 function validRun(value: unknown, mode: Mode): value is Run {
-  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==3 && value.version!==GENERATOR || typeof value.id!=='string' ||
+  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==3 && value.version!==4 && value.version!==GENERATOR || typeof value.id!=='string' ||
     !isCount(value.seed) || value.seed>0xffff_ffff || !positive(value.floor) || value.floor >= Number.MAX_SAFE_INTEGER ||
     !isCount(value.seq) || !isCount(value.reached) || typeof value.ended!=='boolean' ||
     typeof value.cleared!=='boolean' || !HEROES.some(hero=>hero.id===value.hero) || !validBuild(value.build)) return false;
@@ -168,6 +172,13 @@ export function saveRun(store: SaveStore, record: Run) {
       draft.quest.supperGuest=true;
       addItems(draft,{shiitake:1,scallion:1});
       if(!data.memories.includes('forest')) data.memories.push('forest');
+    }
+    if(next.mode==='adventure'){
+      for(const invitation of guestsFromTower){
+        if(next.reached<invitation.floor || draft.quest[invitation.invited])continue;
+        draft.quest[invitation.invited]=true;
+        addItems(draft,invitation.floor===20?{red_rice:1,ginger:1}:{red_rice:1,lotus:1});
+      }
     }
     if(oldPages<3 && data.memories.length>=3) addItems(draft,{moon_koi:1,lotus:1});
     const oldBest = data.best;

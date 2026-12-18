@@ -1,6 +1,8 @@
 import tavern from './art/tavern.webp';
 import lilia from './art/lilia.webp';
 import { stamp } from './art.ts';
+import { waitingForSupper } from './invitations.ts';
+import { portraits } from '../adventure/art.ts';
 import { guidance, validParcel } from './supper.ts';
 import { CROPS } from './content.ts';
 import type { Panel, Place } from './dom.ts';
@@ -55,6 +57,7 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     clip.currentTime=0;void clip.play().catch(()=>{});
   };
   let focus='',noticeTimer=0;
+  const waiter={table:-1,from:-1,orders:''};
   async function leaveCounter() {
     if(selected!=='restaurant')return true;
     const shift=service.snapshot().village.restaurant;
@@ -86,11 +89,12 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
   const story=button(top,'',()=>{
     const [title,line,destination]=guidance(getSave(saves));
     guide.replaceChildren();
-    const img=node(guide,'img'); img.src=lilia;img.alt='Lilia';
+    const guest=waitingForSupper(getSave(saves))[0];
+    const img=node(guide,'img');img.src=guest?portraits[guest.actor]:lilia;img.alt=guest?.person??'Lilia';
     const script=node(guide,'div');
-    node(script,'b','LILIA   •   BẾP TRƯỞNG');
+    node(script,'b',guest?guest.person+' · Tầng '+guest.floor:'LILIA   •   BẾP TRƯỞNG');
     node(script,'h3',title);node(script,'p',line);
-    button(script,destination==='tower'?'Lên Tháp':tabs[destination].name,()=>{guide.close();go(destination);});
+    button(script,destination==='tower'?'Lên Tháp':tabs[destination].name,()=>{guide.close();go(destination,guest?.recipe);});
     button(script,'Để sau',()=>guide.close(),false,true);
     guide.showModal();
   });
@@ -188,7 +192,9 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     count.textContent=String(snapshot.save.profile.essence);
     count.title='Tinh hoa · dùng rèn đồ và tăng bậc';
     caption.textContent=guidance(snapshot.save)[0];
-    story.setAttribute('aria-label','Lilia · '+caption.textContent);
+    const visitor=waitingForSupper(snapshot.save)[0];
+    story.querySelector('img')!.src=visitor?portraits[visitor.actor]:lilia;
+    story.setAttribute('aria-label',(visitor?.person??'Lilia')+' · '+caption.textContent);
     depart.dataset.packed=String(validParcel(snapshot.save.quest.parcel));
     gold.textContent = `${snapshot.save.profile.gold} vàng`;
     for (const [id, control] of buttons) {
@@ -200,7 +206,7 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
     if (selected === 'kitchen') cookingView(panel, cookAssist);
     if (selected === 'fishing') fishingView(panel, fishAssist);
     if (selected === 'restaurant') {
-      restaurantView(panel);
+      restaurantView(panel,waiter);
       host.querySelector('.inn:not(.inn-locked) .inn-bar')?.prepend(notice);
     }
     if (selected === 'bag') bagView(panel);
@@ -212,7 +218,7 @@ export function mountVillage(root: HTMLElement, saves: SaveStore, onExit: (save:
       const { save, village: state, time } = service.snapshot();
       // The transaction itself may have expired a table during a late drop.
       if(selected==='restaurant' && state.restaurant && [...host.querySelectorAll<HTMLElement>('[data-seat]')].some(
-        (seat,index)=>seat.dataset.state!==state.restaurant?.orders[index]?.status
+        seat=>seat.dataset.state!==state.restaurant?.orders[Number(seat.dataset.seat)]?.status
       )) {
         render();
         return;

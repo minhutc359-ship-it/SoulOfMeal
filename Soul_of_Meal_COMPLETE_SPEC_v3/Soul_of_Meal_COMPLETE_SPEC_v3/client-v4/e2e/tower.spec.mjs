@@ -267,3 +267,69 @@ test('Chapter boss saves a single invitation before returning to the village bag
   expect(save.modes.infiniteTower.runs.adventure.reached).toBe(10);
   expect(save.inventory.stacks.shiitake).toBe(1);
 });
+
+test('Tower rehearsal lets a fresh profile try a locked spirit without a save or reward',async({page},info)=>{
+  await tower(page);
+  const prior=await profile(page);
+  await page.getByRole('button',{name:'Luyện tập',exact:true}).click();
+  await expect(page.locator('[data-trial]')).toHaveCount(5);
+  await page.screenshot({path:info.outputPath('rehearsal.png')});
+  await page.locator('[data-trial=chr_caphe_davu]').click();
+  await expect(page.locator('#tower-field')).toHaveAttribute('aria-busy','false',{timeout:12000});
+  await page.locator('[data-spell=eclipse]').click();
+  await expect(page.locator('[data-spell=eclipse]')).toHaveAttribute('aria-disabled','true');
+  await page.screenshot({path:info.outputPath('ultimate.png')});
+  await page.getByRole('button',{name:'Tạm dừng',exact:true}).click();
+  await expect(page.locator('.talent-note')).toContainText('Dư vị');
+  await page.getByRole('button',{name:'Về sảnh Tháp',exact:true}).click();
+  await expect(page.locator('[data-tower=training]')).toBeVisible();
+  const after=await profile(page);
+  expect(after.modes.infiniteTower).toEqual(prior.modes.infiniteTower);
+  expect(after.profile).toEqual(prior.profile);
+});
+test('Tower ruins route displays each required mark',async({page},info)=>{
+  await stage(page,16,false);
+  await expect(page.locator('#tower-goal')).toContainText('Nét khắc · 0/3');
+  await page.getByRole('button',{name:'Bản đồ tầng'}).click();
+  await expect(page.locator('[data-point^="mark-"]')).toHaveCount(3);
+  await page.screenshot({path:info.outputPath('marks.png')});
+});
+for (const [floor,title,visitor,dish,invite,done] of [
+  [20,'Chiếc cối thề','Diệp Nhi','Cơm gừng','stoneInvitation','stoneSupper'],
+  [30,'Bữa cơm mùa lũ','Lam Vũ','Cháo hạt sen','lotusInvitation','lotusSupper']
+]) test('Tower finale, kitchen and guest reward at floor '+floor,async({page},info)=>{
+  await stage(page,floor,true);
+  await page.getByRole('button',{name:'Đánh',exact:true}).click();
+  const panel=page.locator('[data-panel=reunion]');
+  await expect(panel).toContainText(title,{timeout:10000});
+  await panel.locator('img').evaluate(img=>img.decode());
+  await page.screenshot({path:info.outputPath('finale.png')});
+  await panel.getByText('Lưu và mở túi làng').click();
+  await expect.poll(async()=>(await profile(page)).quest[invite]).toBe(true);
+  const visitInn=()=>page.getByRole('navigation',{name:'Sinh hoạt làng'}).getByRole('button',{name:'Quán Vạn Vị',exact:true}).click();
+  await visitInn();
+  const guest=page.locator('.inn-visitor').filter({hasText:visitor});
+  await expect(guest).toContainText('Nấu · '+dish);
+  await page.screenshot({path:info.outputPath('invitation.png')});
+  await guest.click();
+  await page.clock.install();
+  await page.getByText('Bật hỗ trợ canh thời điểm và giữ lửa').click();
+  await page.getByRole('button', { name: 'Nấu '+dish }).click();
+  const chop = page.getByRole('button', { name: 'Sơ chế', exact: true });
+  for (let i = 0; i < 3; i++) await chop.click();
+  await expect(page.getByRole('meter', { name: 'Nhiệt độ' })).toBeVisible();
+  await page.clock.runFor(3750);
+  const instructions = page.getByText(/^Nêm theo thứ tự/);
+  await expect(instructions).toBeVisible();
+  const spices = (await instructions.innerText()).match(/^Nêm theo thứ tự (.*)\. Đã nêm/)[1].split(' → ');
+  for (const spice of spices) await page.getByRole('button', { name: spice, exact: true }).click();
+  await expect(page.getByText(/Tuyệt phẩm · Cắt .* · Lửa .* · Nêm 3\/3 · Mở nấu nhanh/)).toBeVisible();
+  await page.getByRole('button', { name: 'Cất món vào túi' }).click();
+  await visitInn();
+  await expect(guest).toContainText('Mời ăn · '+dish);
+  await guest.click();
+  await expect.poll(async()=>(await profile(page)).quest[done]).toBe(true);
+  await expect(guest).toHaveCount(0);
+  await page.reload();
+  expect((await profile(page)).quest[done]).toBe(true);
+});

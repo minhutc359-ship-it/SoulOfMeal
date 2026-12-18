@@ -24,8 +24,9 @@ import type { Attribute, Element as Affinity, Find, Slot } from './progression.t
 import { battleFor, dailyKey, nextFloor, openRun, reachFloor, restoreCheckpoint, saveRun, towerStatus } from './save.ts';
 import type { Mode, Run } from './save.ts';
 import type { Detour, ChestKind, Landmark } from './world.ts';
-import { HEROES, towerSummons } from './heroes.ts';
-import { DETOURS, detourFor, HEIGHT, HZ, TYPES, WIDTH, chestNames, landmarkName, generateFloor, landmarkAction, layoutNames, objectNames } from './world.ts';
+import { finales,riverScene,fragments } from './river.ts';
+import { HEROES, signature, towerSummons } from './heroes.ts';
+import { DETOURS, GENERATOR, detourFor, HEIGHT, HZ, TYPES, WIDTH, chestNames, landmarkName, generateFloor, landmarkAction, layoutNames, objectNames } from './world.ts';
 import { AUDIO_GROUP } from './progression.ts';
 import { chapterEntry, towerJournal, letter, keepsakes, leavePromise } from './story.ts';
 import { paintRuneLinks, runeArt, runeBoard, runeDetails } from './rune-screen.ts';
@@ -193,6 +194,20 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if (!book.open) book.showModal();
     get('letter-title').focus();
   }
+  function practiceMenu(){
+    const best=towerStatus(store).best;
+    book.innerHTML=`<header><small>Luyện tập</small><button class="secondary" data-letter-close>Đóng</button></header>
+      <h2 id="letter-title" tabindex="-1">Thử Vị Linh</h2>
+      <p>Chọn cả những Vị Linh chưa mở. Có sẵn một chiêu và tuyệt kỹ. Lượt thử không cấp thưởng hay thay đổi lượt leo.</p>
+      <div class="practice-spirits">${HEROES.map(actor=>{
+        const talent=signature(actor.id);
+        return `<button data-trial="${actor.id}"><img alt="" src="${portraits[actor.id]}"><span><strong>${actor.name} · ${talent.name}</strong>
+          <small>${talent.desc} · ${SKILLS[talent.ultimate]!.name}</small></span></button>`;
+      }).join('')}</div>
+      <p>Đòn thường thứ ba trúng địch kích hoạt nội tại. Hồi sau 6 giây. Dùng R hoặc chạm tuyệt kỹ.</p>
+      <div class="tower-dialog-actions">${[10,20,30].filter(n=>best>=n).map(n=>`<button data-rematch="${n}">Đấu lại tầng ${n}</button>`).join('')}</div>`;
+    book.showModal();get('letter-title').focus();
+  }
   function showLobby() {
     tab='lobby';
     const record=towerStatus(store);
@@ -279,9 +294,11 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     get('tower-level').textContent=`Cấp ${b.build.level} · ${number.format(b.build.gold)} vàng`;
     get('tower-floor').textContent=practice?`Luyện tập · ${b.map.name}`:`Tầng ${number.format(b.map.floor)} · ${b.map.detour?DETOURS[b.map.detour].name:b.map.name}`;
     const objective=b.objective;
-    const behind=b.map.detour==='lantern' && !objective.complete && b.enemies.every(e=>e.hp<=0 || !e.gate || e.x<h.x-155);
+    const multi=riverScene(b.map)?.seals;
+    const behind=(b.map.detour==='lantern'||!!riverScene(b.map) && ['survival','challenge','elite'].includes(b.map.type)) && !objective.complete && b.activeEnemies.some(e=>e.hp>0 && e.gate) && b.activeEnemies.every(e=>e.hp<=0 || !e.gate || e.x<h.x-155);
     get('tower-goal').textContent=b.state.ready&&b.state.end==='cleared'?'Cổng đã mở'
       :b.map.type==='boss'?`${bossName(b.map)} · Pha ${(b.enemies[0]?.phase??0)+1}`
+      :multi?`${fragments[b.map.floor]} · ${objective.done}/${objective.total}`
       :behind?`← Còn ${objective.total-objective.done} địch phía sau`
       :b.map.type==='survival'?`Đợt ${b.state.wave+1}/3 · ${objective.done}/${objective.total} quái`
       :`${TYPES[b.map.type]} · ${objective.done}/${objective.total}`;
@@ -290,6 +307,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if(pinned && b.state.opened.includes(pinned)) {
       pinned=pinned.startsWith('echo') ? b.map.landmarks.find(n=>n.type==='echo'&&!b.state.opened.includes(n.id))?.id??'' : '';
     }
+    if(multi && !pinned)pinned=b.map.landmarks.find(n=>n.type==='key'&&!b.state.opened.includes(n.id))?.id??'portal';
     const target=pinned==='portal'?b.map.portal:pinned?b.map.landmarks.find(n=>n.id===pinned):undefined;
     route.dataset.pinned=String(!!target);
     route.textContent=target?landmarkName(target)+' · '+directions(b,target):layoutNames[b.map.layout]+(rise?' · ↑ '+rise+' m':'')+(b.map.landmarks.some(n=>n.type==='echo')?' · Ký ức '+echoCount(b)+'/2':'')+' · Bản đồ';
@@ -372,7 +390,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       field.setAttribute('aria-busy','false');
       view.render(0,false);
       const message=battle.map.detour ? DETOURS[battle.map.detour].desc : record.floor===1 ? (matchMedia('(pointer: coarse)').matches ? 'Giữ hướng bên trái. Chạm Nhảy hoặc Đánh bằng ngón kia.' : 'Giữ A/D hoặc ← → và bấm Space để vượt khe. J đánh · K né · E tương tác') : chapterEntry(record.floor,battle.map.biome);
-      say(message||sceneFor(battle.map)?.hint||(record.floor===3?'Chạm Linh Ấn trên HUD để chọn hệ chính.':record.floor===5?'Đã mở kỹ năng nguyên tố đầu tiên trong Linh Ấn.':''));
+      say(practice && record.floor===1 ? 'Thử chiêu 1 và tuyệt kỹ R · '+signature(record.hero).name+' · '+signature(record.hero).desc : message||sceneFor(battle.map)?.hint||(record.floor===3?'Chạm Linh Ấn trên HUD để chọn hệ chính.':record.floor===5?'Đã mở kỹ năng nguyên tố đầu tiên trong Linh Ấn.':''));
       previous=performance.now();clock.reset();lastHud=-1;lastAutosave=previous;
       canvas.focus({preventScroll:true});
       frame=requestAnimationFrame(loop);
@@ -419,7 +437,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
           : 'Đã hoàn thành tầng. Đi tới cổng để tiếp tục.');
         if(!practice&&b.build.supplies?.meal)delivered=true;
         if (practice) openPanel('defeat');
-        else if (run?.mode==='adventure' && b.map.floor===10) openPanel('reunion');
+        else if (run?.mode==='adventure' && (b.map.floor===10 || finales[b.map.floor])) openPanel('reunion');
       }
     }
     if (events.some(event=>event.type==='reward' && event.fx==='ui/level-up') && b.state.choices.length) {
@@ -479,7 +497,13 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     const close = next!=='defeat'?`<button type="button" class="secondary tower-close" data-tower="${next==='pause'||next==='fork'?'continue':next==='upgrade'?'stats':'plan'}">${next==='pause'?'Tiếp tục':'Quay lại'}</button>`:'';
     let body='';
     const button=(action:string,text:string,disabled=false)=>`<button type="button" data-tower="${action}" ${disabled?'disabled':''}>${text}</button>`;
-    if(next==='reunion') body=`<section class="tower-reunion"><img src="${reunion}" alt="Lilia mời Nấm Vương ăn canh nấm hành">
+    const ending=finales[b.map.floor];
+    if(next==='reunion' && ending) body=`<section class="tower-reunion"><img src="${landscape(b.map)}" alt="${b.map.name}">
+      <div><b>${ending.title}</b><p>${ending.ending}</p>
+      <p>${icon(b.map.floor===20?'ginger_rice':'lotus_porridge')} ${ending.gift}</p>
+      ${button('continue','Tới cổng tầng '+(b.map.floor+1))}
+      ${toBag ? button('village','Lưu và mở túi làng') : ''}</div></section>`;
+    else if(next==='reunion') body=`<section class="tower-reunion"><img src="${reunion}" alt="Lilia mời Nấm Vương ăn canh nấm hành">
       <div><b>Chương I · Tro bếp còn ấm</b><p>${chapterClear}</p>
       <p>${icon('shiitake')} Nấm hương và hành lá gửi về làng lần đầu. Hãy nấu Canh nấm hành cho vị khách mới.</p>
       ${button('continue','Tới cổng tầng 11')}
@@ -496,8 +520,10 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     }
     if(next==='fork') body=pathChoice(run!.seed,run!.floor+1);
     const scene=sceneFor(b.map);
-    if (next==='pause') body=`${scene?`<div class="chapter-cue"><b>${scene.name}</b><p>${scene.hint}</p></div>`:''}<p>Mã tháp <b>${hexSeed(run!.seed)}</b> · Tầng ${run!.floor} · ${MODES[run!.mode]}</p>
-      <div class="tower-dialog-actions">${build.seal?button('seals','Dấu bếp · '+seals[build.seal].name):''}${b.map.floor===10 && b.state.end==='cleared' && !practice && run?.mode==='adventure'?button('reunion','Bữa cơm đoàn tụ'):''}${button('trail','Bản đồ tầng')}${button('stats','Chỉ số nhân vật')}${button('tree','Bảng Linh Ấn')}${button('gear','Trang bị')}${button('journal','Sổ bếp')}${button('options','Cài đặt')}
+    const talent=signature(b.heroSprite);
+    const wait=seconds((b.hero.cooldowns.signature??0)-b.tick);
+    if (next==='pause') body=`${b.map.version>=5?`<div class="talent-note"><b>${talent.name} · ${wait?'Còn '+wait+' s':'Sẵn sàng'}</b><br>Đòn thường thứ ba trúng địch · ${talent.desc} Hồi sau 6 giây.</div>`:''}${scene?`<div class="chapter-cue"><b>${scene.name}</b><p>${scene.hint}</p></div>`:''}<p>Mã tháp <b>${hexSeed(run!.seed)}</b> · Tầng ${run!.floor} · ${MODES[run!.mode]}</p>
+      <div class="tower-dialog-actions">${build.seal?button('seals','Dấu bếp · '+seals[build.seal].name):''}${(b.map.floor===10 || ending) && b.state.end==='cleared' && !practice && run?.mode==='adventure'?button('reunion',ending?'Xem lại kết chương':'Bữa cơm đoàn tụ'):''}${button('trail','Bản đồ tầng')}${button('stats','Chỉ số nhân vật')}${button('tree','Bảng Linh Ấn')}${button('gear','Trang bị')}${button('journal','Sổ bếp')}${button('options','Cài đặt')}
         ${button('save','Lưu lượt',practice)}${button('leave','Về sảnh Tháp')}</div>`;
     if (next==='stats') {
       const h=b.hero, stats=b.stats, percent=(n:number)=>number.format(Math.round(n*100))+'%';
@@ -654,7 +680,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     controller.signal.addEventListener('abort',()=>cancelAnimationFrame(player),{once:true});
   }
 
-  async function start(next: string) {
+  async function start(next: string,trial?:string,rematch?:number) {
     if (loading) return;
     loading=true;
     for (const button of lobby.querySelectorAll<HTMLButtonElement>('button')) button.disabled=true;
@@ -664,10 +690,14 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
         practice=true;
         const status=towerStatus(store);
         const copy=status.runs.adventure;
-        const floor=next==='boss'?Math.max(10,Math.floor(status.best/10)*10):1;
+        const floor=next==='boss'?(rematch??Math.max(10,Math.floor(status.best/10)*10)):1;
         const build=copy?structuredClone(copy.build):newBuild();
-        const hero=copy?.hero??HEROES[0]!.id;
-        await reloadFloor({id:'practice',seq:0,version:next==='boss'?4:1,seed:23338,floor,mode:'adventure',day:null,build,state:null,life:null,
+        const hero=trial??copy?.hero??HEROES[0]!.id;
+        if(trial){
+          const kit=signature(hero);
+          build.skills=[kit.skill];build.ultimate=kit.ultimate;build.seal=startingSeal;
+        }
+        await reloadFloor({id:'practice',seq:0,version:GENERATOR,seed:23338,floor,mode:'adventure',day:null,build,state:null,life:null,
           checkpoint:null,reached:0,hero,ended:false,cleared:false});
         return;
       }
@@ -722,8 +752,9 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
         showFind(found);
         say(echoCount(battle)===2?recoveredLine(battle.map):'Ký ức 1/2 · Vượt sang cầu bên cạnh để tìm nửa còn lại.');
       } else if (found.kind==='key') {
-        pinned='portal';
-        say(battle.state.deliveryEnd?'Nhanh chân đến cổng trong 18 giây · +1 điểm Linh Ấn':'Đã lấy ấn chìa khóa. Đi theo chỉ dẫn đến cổng.');
+        const nextKey=battle.map.landmarks.find(n=>n.type==='key'&&!battle!.state.opened.includes(n.id));
+        pinned=nextKey?.id??'portal';
+        say(nextKey?'Đã nhận '+landmarkName(landmark)+' · Tiếp theo '+landmarkName(nextKey):battle.state.deliveryEnd?'Nhanh chân đến cổng trong 18 giây · +1 điểm Linh Ấn':'Đã lấy ấn chìa khóa. Đi theo chỉ dẫn đến cổng.');
       }
       else if (found.kind!=='merchant' && found.kind!=='rest') showFind(found);
     } else if (landmark.type==='chest') say('Rương này đã mở. Xem món nhận gần nhất trong Túi đồ.');
@@ -849,6 +880,12 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     const button=(event.target as Element).closest<HTMLButtonElement>('button');
     if (!button||button.disabled) return;
     const d=button.dataset;
+    if(d.trial && book.open && HEROES.some(a=>a.id===d.trial)){
+      book.close();void start('training',d.trial);return;
+    }
+    if(d.rematch && book.open && [10,20,30].includes(Number(d.rematch)) && Number(d.rematch)<=towerStatus(store).best){
+      book.close();void start('boss',undefined,Number(d.rematch));return;
+    }
     if (d.letter!==undefined) {readLetter(Number(d.letter));return;}
     if (d.letterClose!==undefined) {book.close();return;}
     if (d.promise==='bowl'||d.promise==='bell') {
@@ -878,7 +915,8 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     }
     if(command==='bag' && !lobby.hidden && !loading){toBag?.();return;}
     if (command==='exit') {exit();return;}
-    if (command&&['start','resume','restore-lobby','training','boss'].includes(command)) {void start(command);return;}
+    if (command==='training'){practiceMenu();return;}
+    if (command&&['start','resume','restore-lobby','boss'].includes(command)) {void start(command);return;}
     if (!battle||loading) return;
     const b=battle, build=b.build;
     if(d.path && tab==='fork' && dialog.open && run?.mode==='adventure' && !practice) {
@@ -892,7 +930,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     }
     if (command==='continue') {dialog.close();canvas.focus({preventScroll:true});return;}
     if (command==='seals' && build.seal) openPanel('seals');
-    if (command==='reunion' && b.state.end==='cleared' && b.map.floor===10) openPanel('reunion');
+    if (command==='reunion' && b.state.end==='cleared' && (b.map.floor===10 || finales[b.map.floor])) openPanel('reunion');
     if (command==='plan') openPanel('pause');
     if(command==='trail')openPanel('trail');
     if(d.point && tab==='trail'){point=d.point;openPanel('trail');}

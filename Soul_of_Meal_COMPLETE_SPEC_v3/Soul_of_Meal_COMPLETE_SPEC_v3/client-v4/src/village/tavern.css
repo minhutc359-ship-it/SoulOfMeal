@@ -81,3 +81,8 @@
  .inn-actions button,.inn-actions summary{min-height:36px}
  .inn-thanks{font-size:10px;line-height:1.09}
 }
+.inn-tables{position:relative}
+.inn-server{position:absolute;pointer-events:none;z-index:1;width:clamp(52px,min(15%,32cqh),138px);bottom:0;transform:translateX(-38%);filter:drop-shadow(0 2px 4px #32151688)}
+.inn-visitor img.inn-guest{object-fit:contain;background:none}
+.inn-visitor .inn-speech{background:#fff6c2;box-shadow:0 0 0 2px #ffd87a,0 0 12px #ffb734}
+.inn-visitor:hover .inn-speech{background:#ebffb9}

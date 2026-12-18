@@ -2264,6 +2264,7 @@ function renderTcg(resultReady = false) {
     ${matchHeader('Thẻ chiến thuật', `
       <button type="button" data-tcg-log>Nhật ký</button><button type="button" data-page="deck">Sửa bộ bài</button>
       ${review?.available && !match.result ? '<button type="button" data-tcg-review>Xem lại bàn đấu</button>' : ''}
+      ${strategyPreview?.tacticsDialog && table && !match.result ? '<button type="button" data-tcg-tactics>Đọc thế bài</button>' : ''}
       ${strategyPreview?.lessonsDialog && table ? '<button type="button" data-tcg-practice>Tập đấu thẻ</button>' : ''}
       <button type="button" data-tcg-rules>Luật nhanh</button>
       ${strategyPreview && !match.result ? `<button type="button" data-tcg-speed>Nhịp bot · ${tcgSpeed}×</button><button type="button" data-trap-mode>Bẫy · ${manualTraps ? 'Tự chọn' : 'Tự động'}</button>` : ''}
@@ -2314,6 +2315,7 @@ function renderTcg(resultReady = false) {
   } else runtime.tcgResultPending = null;
   scheduleTcgResponse();
   app.querySelector('[data-tcg-log]').addEventListener('click', () => openInfoDialog('Nhật ký trận', renderTextLog(match.log)));
+  app.querySelector('[data-tcg-tactics]')?.addEventListener('click', () => strategyPreview.tacticsDialog(openInfoDialog,match,matchCardArt));
   app.querySelector('[data-tcg-practice]')?.addEventListener('click', () => strategyPreview.lessonsDialog(openInfoDialog, runtime.cards, matchCardArt));
   app.querySelector('[data-tcg-rules]').addEventListener('click', showTcgRules);
   app.querySelector('[data-tcg-review]')?.addEventListener('click', () => review.show(openInfoDialog));
@@ -3152,6 +3154,7 @@ function renderChess() {
     clearLiveRound();
     shell(`
       ${matchHeader('Đấu trường linh thú', `
+        ${preparing && strategyPreview?.preparation ? `<button type="button" data-prep-clock>${strategyPreview.preparation.manual?'Bật đếm ngược':'Tắt đếm ngược'}</button>` : ''}
         ${preparing && strategyPreview?.planAdvice ? '<button type="button" data-chess-tactics>Gợi ý xếp đội</button>' : ''}
         ${hasSelection ? '<button type="button" data-chess-inspect>Chi tiết quân đang chọn</button>' : ''}
         ${preparing && opponent ? '<button type="button" data-chess-scout>Do thám đội hình</button>' : ''}
@@ -3165,7 +3168,7 @@ function renderChess() {
         <div><small>Cấp ${run.level}</small><b>${xp ? `${run.experience}/${xp} XP` : 'Tối đa'}</b></div>
         <div title="Lãi +${Math.min(Math.floor(run.gold / 10), 5)} vàng"><small>Vàng</small><b class="chess-gold">◈ ${run.gold}</b></div>
         <div><small>${locking ? 'Đã khóa' : preparing ? 'Chuẩn bị' : replaying ? 'Giao tranh' : 'Kết quả'}</small>
-          ${preparing ? `<b class="${run.preparationSeconds <= 5 ? 'clock-urgent' : ''}" data-chess-clock role="timer">${Math.ceil(run.preparationSeconds)} s</b>` : `<b>${run.wins}T · ${run.losses}B</b>`}</div>
+          ${preparing ? `<b class="${run.preparationSeconds <= 5 ? 'clock-urgent' : ''}" data-chess-clock role="timer">${strategyPreview?.preparation?.manual?'Tự bấm':Math.ceil(run.preparationSeconds)+' s'}</b>` : `<b>${run.wins}T · ${run.losses}B</b>`}</div>
       </div>
       <div class="match-layout chess-match" data-chess-phase="${preparing || live ? 'prep' : replaying ? 'combat' : locking ? 'locking' : 'result'}"><section class="chess-stage" aria-label="Bàn cờ">
         ${replaying && !live ? '<div class="chess-replay-stage"><canvas class="chess-replay" id="chess-replay" width="760" height="480" aria-label="Giao tranh Auto Chess"></canvas></div>'
@@ -3201,9 +3204,21 @@ function renderChess() {
       </section>` : ''}</div>
     `);
     app.querySelector('[data-chess-log]').addEventListener('click', () => openInfoDialog('Nhật ký đấu trường', renderTextLog(run.log)));
-    app.querySelector('[data-chess-tactics]')?.addEventListener('click', () => openInfoDialog('Gợi ý xếp đội',
+    app.querySelector('[data-prep-clock]')?.addEventListener('click',()=>{
+      strategyPreview.preparation.toggle();
+      renderChess();
+    });
+    app.querySelector('[data-chess-tactics]')?.addEventListener('click', () => {
+      const dialog=openInfoDialog('Gợi ý xếp đội',
       `<p>${escapeHtml(strategyPreview.planAdvice(run))}</p><p>Bạn đấu với 7 máy. Xếp cận chiến ở phía đối thủ, bảo vệ tuyến sau. Ba quân 1 sao giống nhau ghép thành 2 sao. Hiệp lực chỉ tính các tướng khác tên.</p>
-       <p>Giữ mỗi ${run.economy?.interest_gold_interval ?? 10} vàng để nhận thêm 1 vàng sau trận, tối đa ${run.economy?.interest_cap ?? 5}. Xem Chi tiết đội sau trận để biết ai cần trang bị.</p>`));
+       <p>Giữ mỗi ${run.economy?.interest_gold_interval ?? 10} vàng để nhận thêm 1 vàng sau trận, tối đa ${run.economy?.interest_cap ?? 5}. Xem Chi tiết đội sau trận để biết ai cần trang bị.</p>
+       ${run.board.length && strategyPreview.lineUp?`<p>Xếp nhanh các quân trên sân. Bạn có thể kéo chỉnh từng ô trước khi bấm Chiến đấu.</p>
+       <div class="action-row"><button class="button" data-layout-plan="spread">Dàn rộng</button><button class="button" data-layout-plan="left">Dồn trái</button><button class="button" data-layout-plan="right">Dồn phải</button></div>`:''}`);
+      for(const option of dialog.querySelectorAll('[data-layout-plan]'))option.addEventListener('click',()=>{
+        dialog.close();
+        if(runtime.chess===run)updateChess(()=>strategyPreview.lineUp(run,option.dataset.layoutPlan));
+      });
+    });
     app.querySelector('[data-chess-standings]').addEventListener('click', () => showChessStandings(run));
     for (const button of app.querySelectorAll('[data-chess-item]')) button.addEventListener('click', () => {
       const index = Number(button.dataset.chessItem);
@@ -3337,6 +3352,7 @@ function updateChessClock(delta) {
     }
     return;
   }
+  if(strategyPreview?.preparation?.manual)return;
   const display = app.querySelector('[data-chess-clock]');
   if (strategyPreview?.liveBoard && !run.board.length && run.preparationSeconds <= 1) {
     if (display && display.textContent !== 'Xếp quân') {

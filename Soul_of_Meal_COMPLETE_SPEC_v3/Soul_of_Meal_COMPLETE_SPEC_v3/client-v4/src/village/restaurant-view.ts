@@ -1,4 +1,6 @@
 import './tavern.css';
+import { drawSprite,loadSprite,portraits } from '../adventure/art.ts';
+import { waitingForSupper } from './invitations.ts';
 import lilia from './art/lilia.webp';
 import { stamp } from './art.ts';
 import { SPIRITS, isSpirit } from '../adventure/content.ts';
@@ -16,7 +18,40 @@ const lines={
   farmer:['Gừng hôm nay mới nhổ đấy.','Mai tôi đem thêm rau đến!'],
 };
 
-export function restaurantView(panel:Panel) {
+type Waiter={table:number;from:number;orders:string};
+function showServer(parent:HTMLElement,id:string,route:Waiter,signal:AbortSignal,paused:boolean){
+  const canvas=node(parent,'canvas','','inn-server');
+  canvas.width=canvas.height=172;
+  canvas.setAttribute('aria-hidden','true');
+  const still=paused || !!parent.closest('[data-still=true]') || matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const x=(index:number)=>index<0?4:12+index*34;
+  const to=x(route.table), from=x(route.from);
+  canvas.style.left=to+'%';
+  const ctx=canvas.getContext('2d')!;
+  void loadSprite(id).then(sprite=>{
+    if(signal.aborted)return;
+    const duration=still?0:Math.max(270,Math.abs(to-from)*11);
+    const start=performance.now();
+    let frame=0,prev=-60;
+    function animate(time:number){
+      if(signal.aborted)return;
+      const elapsed=Math.max(0,time-start);
+      if(elapsed-prev>=33){
+        prev=elapsed;
+        const moving=elapsed<duration;
+        const pos=moving?from+(to-from)*elapsed/duration:to;
+        canvas.style.left=pos+'%';
+        ctx.clearRect(0,0,172,172);
+        drawSprite(ctx,sprite,moving?'run':'idle',Math.floor(elapsed*.03),86,168,moving && to<from?-1:1,165);
+      }
+      if(!still)frame=requestAnimationFrame(animate);
+    }
+    animate(start);
+    signal.addEventListener('abort',()=>cancelAnimationFrame(frame),{once:true});
+  }).catch(()=>canvas.remove());
+}
+
+export function restaurantView(panel:Panel,route:Waiter) {
   const {host, service, snapshot, run, go, chime}=panel;
   const {save,village,time}=snapshot;
   const inn=node(host,'section','','inn');
@@ -40,6 +75,18 @@ export function restaurantView(panel:Panel) {
   instruction.setAttribute('aria-live','polite');
   const paused=current?.pausedAt!==undefined;
   const seats:HTMLButtonElement[]=[];
+  const visitors=current?.open ? [] : waitingForSupper(save);
+  if(current){
+    const key=current.id+'|'+current.orders.map(o=>o.status==='served'?'1':'0').join('');
+    const old=route.orders.split('|');
+    route.from=old[0]===current.id?route.table:-1;
+    route.table=old[0]===current.id?route.table:-1;
+    current.orders.forEach((order,i)=>{
+      if(order.status==='served' && (old[0]!==current.id || old[1]?.[i]!=='1'))route.table=i;
+    });
+    route.orders=key;
+    if(current.open || route.table>=0)showServer(tables,current.staff.server??'chr_bunbo_holinh',route,panel.signal,paused);
+  }
   let holding:RecipeId|undefined;
   function serve(index:number) {
     if(!manual || !current || !holding){
@@ -50,6 +97,22 @@ export function restaurantView(panel:Panel) {
     void run(()=>service.serveTable(current.id,index,recipe),'harvest');
   }
   guests.forEach((initial,index)=>{
+    const visitor=visitors[index];
+    if(visitor){
+      const ready=portions(save,visitor.recipe)>0;
+      const seat=button(tables,'',()=>{
+        if(ready)void run(()=>service.shareSupper(visitor.recipe),'harvest');
+        else go('kitchen',visitor.recipe);
+      });
+      seat.className='inn-seat inn-visitor';
+      const bubble=node(seat,'span','','inn-speech');
+      node(bubble,'small',visitor.person+' · Tầng '+visitor.floor);
+      stamp(node(bubble,'b',(ready?'Mời ăn · ':'Nấu · ')+RECIPES[visitor.recipe].name),visitor.recipe);
+      const portrait=node(seat,'img','','inn-guest');
+      portrait.src=portraits[visitor.actor];portrait.alt=visitor.person;
+      seat.title=visitor.line+' '+visitor.benefit;
+      return;
+    }
     const order=current?.orders[index];
     const guest=order?.guest??initial;
     const served=order?.status==='served';

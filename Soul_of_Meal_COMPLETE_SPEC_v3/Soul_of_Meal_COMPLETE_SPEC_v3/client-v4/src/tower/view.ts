@@ -15,6 +15,9 @@ import grove from './art/sprites/grove.webp';
 import guardians from './art/sprites/guardians.webp';
 import spirits from './art/sprites/spirits.webp';
 import atlas from './art/sprites/atlas.json';
+import mortar from './art/mortar.webp';
+import lotus from './art/lotus.webp';
+const heroCuts=import.meta.glob<string>('../../../client/assets/original/cutins/*.webp',{eager:true,query:'?url',import:'default'});
 import palace from './art/palace.webp';
 import forest from './art/emerald.webp';
 import swamp from './art/swamp.webp';
@@ -114,10 +117,12 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   const env = battle.map.detour==='lantern'?{...base,ambient:['weather/cherry-blossoms','weather/fog','fire/torch','fire/candle']}:
     battle.map.detour==='moon'?{...base,ambient:['weather/fireflies','weather/shooting-stars','critters/wisp','critters/frog']}:base;
   const panorama=landscape(battle.map);
-  const [sky, tile, shield, sprites, props, bolts] = await Promise.all([
+  const cutUrl=heroCuts['../../../client/assets/original/cutins/'+heroId+'.webp'];
+  const [sky, tile, shield, sprites, props, bolts, cut] = await Promise.all([
     imageAsset(panorama),imageAsset(env.ground ?? terrain),imageAsset(shieldArt),loadTowerSprites(battle,heroId),
     Promise.all(Object.entries(landscapeProps).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
     Promise.all(Object.entries(shotArt).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
+    !reduced && options.effects && cutUrl ? imageAsset(cutUrl).catch(()=>null) : null,
   ]);
   if (signal.aborted) throw new Error('Tower view was closed');
   const images = new Map(props);
@@ -236,7 +241,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       camera.y += (ideal.y-camera.y)*weight;
       const shift = reduced ? 0 : Math.sin(time*75)*flash*9;
       const sx = Math.round(camera.x + shift), sy = Math.round(camera.y);
-      const sxBudget = Math.floor(sky.width*((panorama===lanterns||panorama===moonfields||panorama===palace) ? .50 : .22));
+      const sxBudget = Math.floor(sky.width*((panorama===lanterns||panorama===moonfields||panorama===palace||panorama===mortar||panorama===lotus) ? .50 : .22));
       const sxArt = Math.round(sxBudget*Math.min(1,Math.max(0,camera.x/Math.max(1,battle.map.width-WIDTH))));
       context.imageSmoothingEnabled = true;
       const skyY=Math.floor(sky.height*Math.min(.16,Math.max(.02,.075+camera.y*.00027)));
@@ -332,6 +337,19 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           frameText(name,x,y-(node.type==='merchant'?74:node.type==='well'?47:42),9);
         }
       }
+      for(const w of battle.state.warnings??[]){
+        const wait=w.hit-battle.tick;
+        const x=w.x-sx,y=w.y-sy;
+        context.save();
+        context.globalAlpha=wait<=0?.8:Math.max(.45,1-wait/90);
+        stamp(context,wait>0?ring.danger:ring.wood,x,y,2*w.radius,w.kind==='quake'?19:26);
+        if(wait>0){
+          stamp(context,8,x,y-17,13);
+          if(!reduced)stamp(context,ring.danger,x,y,2*w.radius*Math.min(1,wait/47),15);
+        }
+        context.restore();
+        if(w.kind==='quake')frameText('Nhảy · '+(wait/60).toFixed(1)+' s',x,y-29,9,'#ffdf89');
+      }
       for (const enemy of battle.activeEnemies) {
         const x=enemy.x-sx,y=enemy.y-sy;
         if (x < -100 || x > WIDTH+100) continue;
@@ -357,12 +375,13 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
             const charge = reduced ? 1 : Math.max(.25, 1-(cast.hit-battle.tick)/22);
             context.save();
             context.globalAlpha=.52+charge*.45;
-            stamp(context,ring.danger,threat,y,enemy.type==='boss'?(cast.phase===2?124:96):52,18);
+            if(!battle.state.warnings?.length || enemy.type!=='boss' || cast.skill!=='ranged') stamp(context,ring.danger,threat,y,enemy.type==='boss'?(cast.phase===2?124:96):52,18);
             stamp(context,8,x,warnY-13,16+charge*6);
             context.restore();
             if(enemy.type==='boss') {
               const wave=battle.map.version>=4 && battle.map.floor===10 && cast.skill==='ranged';
-              const hint=wave?(cast.phase===2?'Sóng kép · Nhảy!':'Sóng nấm · Nhảy!'):cast.skill==='ranged'?'Né đạn!':cast.phase?'Rời vòng sáng!':'Lùi lại!';
+              const pattern=cast.skill==='ranged' && battle.state.warnings?.[0]?.kind;
+              const hint=pattern==='quake'?'Chày đá · Nhảy!':pattern==='bloom'?'Tránh đầm độc!':wave?(cast.phase===2?'Sóng kép · Nhảy!':'Sóng nấm · Nhảy!'):cast.skill==='ranged'?'Né đạn!':cast.phase?'Rời vòng sáng!':'Lùi lại!';
               frameText(hint,x,warnY-24,9,'#ffdf89');
             }
 
@@ -417,6 +436,20 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         context.restore();
       }
       combat?.draw(context,'front');
+      // A brief portrait on the opposite flank. The simulation and inputs continue uninterrupted.
+      if(cut && cast && SKILLS[cast.skill]?.ultimate && battle.tick<=cast.hit+7){
+        const age=battle.tick-cast.from;
+        const alpha=Math.min(1,age/6,(cast.hit+8-battle.tick)/8);
+        const right=hx<WIDTH/2;
+        const w=91*cut.width/cut.height;
+        const left=right?WIDTH-w-16:16;
+        context.save();
+        context.globalAlpha=alpha;
+        context.imageSmoothingEnabled=true;
+        context.drawImage(cut,left+(right?1:-1)*28*(1-alpha),65,w,91);
+        frameText(SKILLS[cast.skill]!.name,right?WIDTH-68:68,164,10,COLORS[SKILLS[cast.skill]!.element]);
+        context.restore();
+      }
       for (let i=floaters.length-1;i>=0;i--) {
         const f=floaters[i]!;
         f.remaining-=dt;
@@ -441,6 +474,8 @@ const AFFIX_LABELS = {
 
 export function landscape(map:Floor) {
   if(map.floor===10 && map.version>=4) return palace;
+  if(map.version>=5 && !map.detour && map.floor>=11 && map.floor<=30 && (map.floor%10===0 || ['steps','courts','lotus','levee'].includes(map.layout)))
+    return map.floor<=20?mortar:lotus;
   if(map.detour==='lantern')return lanterns;
   if(map.detour==='moon')return moonfields;
   const {floor,layout,version}=map;

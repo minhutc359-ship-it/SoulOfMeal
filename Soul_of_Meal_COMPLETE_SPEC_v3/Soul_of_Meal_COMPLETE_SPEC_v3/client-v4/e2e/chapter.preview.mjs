@@ -23,3 +23,38 @@ test('TCG training resolves the three puzzles without replacing the live game', 
   expect(await snapshot()).toEqual(real);
   expect(errors).toEqual([]);
 });
+
+test('Tactical readout lists the opening hand without committing a move',async({page},info)=>{
+  await page.goto('/');
+  await page.locator('.mode.tcg').click();
+  await page.locator('[data-enter]').click();
+  await page.getByLabel('Menu game').click();
+  await page.locator('[data-tcg-tactics]').click();
+  await expect(page.locator('.tcg-tactics article')).toHaveCount(4);
+  await expect(page.locator('.tcg-tactics [data-ready]')).toHaveCount(3);
+  await page.screenshot({path:info.outputPath('tactics.png')});
+  await page.locator('[data-close-info]').click();
+  await expect(page.locator('[data-tcg-mulligan]')).toBeVisible();
+});
+
+test('Manual preparation and right flank keep pieces on the deployed board at lock',async({page},info)=>{
+  await page.goto('/');
+  await page.locator('.mode.chess').click();
+  await page.locator('[data-enter]').click();
+  if(info.project.use.isMobile)await page.setViewportSize({width:844,height:390});
+  await page.getByLabel('Menu game').click();
+  await page.locator('[data-prep-clock]').click();
+  await expect(page.locator('[data-chess-clock]')).toHaveText('Tự bấm');
+  await page.locator('[data-buy]:enabled').first().click();
+  await page.locator('[data-bench]').first().click();
+  await page.locator('[data-cell="3,1"]').click();
+  await page.getByLabel('Menu game').click();
+  await page.locator('[data-chess-tactics]').click();
+  await page.locator('[data-layout-plan=right]').click();
+  await expect(page.locator('[data-chess-board-index]')).toHaveAttribute('data-cell',/^6,/);
+  await page.evaluate(()=>window.prepBoard=document.querySelector('.chess-formation'));
+  await page.locator('[data-chess-fight]').click();
+  await expect(page.locator('[data-chess-pause]')).toBeVisible();
+  expect(await page.evaluate(()=>window.prepBoard===document.querySelector('.chess-formation'))).toBe(true);
+  await page.screenshot({path:info.outputPath('flank.png')});
+});

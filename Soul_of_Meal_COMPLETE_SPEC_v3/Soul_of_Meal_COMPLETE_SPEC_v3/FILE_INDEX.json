@@ -794,8 +794,8 @@
     },
     {
       "path": "client/src/main.js",
-      "bytes": 264022,
-      "sha256": "ea6de6afb777a233cf77d623a79af0421c101178c70d8968653720e6a79fe6ef"
+      "bytes": 265443,
+      "sha256": "617ebcbca1de3b7ae2ed37324a46c5de6bb6278dcf7a84728f618f9258671839"
     },
     {
       "path": "client/src/modes/adventure.js",
@@ -809,8 +809,8 @@
     },
     {
       "path": "client/src/modes/tcg.js",
-      "bytes": 66710,
-      "sha256": "0e0c05b13e020bba7e25ea19abc8435f5ff65bd81f0f9fe8030e9ce3094524a0"
+      "bytes": 68558,
+      "sha256": "96e6153c83f7550df0179ae51a88c97948ab87d4c91035246d39c0ecd42819d2"
     },
     {
       "path": "client/styles.css",

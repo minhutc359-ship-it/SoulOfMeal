@@ -8,9 +8,11 @@ const cards=JSON.parse(await readFile(new URL('../../examples/cards/cards.catalo
 const decks=Object.keys(cards.table_decks).map(id=>game.tcgTableDeck(cards,id));
 const count=Number(process.argv[2]??112);
 assert(Number.isInteger(count) && count>0);
+const startSeed=Number(process.argv[3]??20261215);
+assert(Number.isSafeInteger(startSeed) && startSeed>=0 && startSeed+count<=0x100000000);
 function run(i,difficulty,policy) {
   const deck=decks[i%decks.length], foe=decks[Math.floor(i/decks.length)%decks.length];
-  let m=game.mulliganTcg(game.createTcgMatch(cards,deck,20261215+i,foe,difficulty,TCG_TABLE_VERSION,!!(i%2)),[]);
+  let m=game.mulliganTcg(game.createTcgMatch(cards,deck,startSeed+i,foe,difficulty,TCG_TABLE_VERSION,!!(i%2)),[]);
   const digest=createHash('sha256');
   for (let n=0; !m.result;n++) {
     assert(n<1000,'stuck at '+i);
@@ -38,6 +40,6 @@ for(const difficulty of ['normal','hard','extreme']){
   const runs=Array.from({length:count},(_,i)=>run(i,difficulty,policy));
   if(difficulty==='hard') baseline.push(...runs);
   const changed=difficulty==='extreme' ? runs.filter((x,i)=>x.hash!==baseline[i].hash).length : undefined;
-  console.log({policy,difficulty,count,botWins:runs.filter(x=>x.win).length,meanRounds:runs.reduce((a,x)=>a+x.round,0)/count,changed});
+  console.log({policy,difficulty,startSeed,count,botWins:runs.filter(x=>x.win).length,meanRounds:runs.reduce((a,x)=>a+x.round,0)/count,changed});
 }
 }

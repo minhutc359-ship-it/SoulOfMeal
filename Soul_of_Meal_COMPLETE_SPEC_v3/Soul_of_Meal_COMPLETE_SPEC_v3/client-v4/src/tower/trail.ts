@@ -61,7 +61,7 @@ export function trail(b:TowerBattle,choice:string,scene:string,pinned:string){
       <img class="trail-you" src="${portraits[b.heroSprite as SpiritId]}" alt="Vị trí của bạn" style="left:${x(b.hero.x)}%;top:${Math.min(89,Math.max(15,y(b.hero.y)))}%">
     </div></div>
     <div class="trail-read"><div><strong>${landmarkName(mark)} · ${progress?'Đã ghé':distance}</strong>
-    <p>${mark.type==='echo'?echoHint(b,mark)+(echoCount(b)===0?' '+notes.echo:''):notes[mark.type]}</p></div>
+    <p>${mark.id.startsWith('mark-')?'Thu đủ '+b.objective.total+' mốc trên đường chính để mở cổng. Đã lấy '+b.objective.done+'.':mark.type==='echo'?echoHint(b,mark)+(echoCount(b)===0?' '+notes.echo:''):notes[mark.type]}</p></div>
     ${progress?'':`<button type="button" data-pin="${mark.id}">${pinned===mark.id?'Bỏ ghim':'Ghim đường'}</button>`}
     <button type="button" class="secondary" data-tower="continue">${b.near(mark)&&!progress?'Trở lại · '+landmarkAction(mark):'Tiếp tục leo'}</button></div>
     </div>`;

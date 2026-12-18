@@ -67,8 +67,8 @@ export function atPier(panel:Panel, assisted:{value:boolean}) {
   const unlocked=canVisitSpring(snapshot.save);
   if(!unlocked) {pond.options[1]!.disabled=true;pond.options[1]!.text+=' · Tầng 10 hoặc Rừng';}
   if(unlocked && (panel.focus==='spring'||['river_prawn','moon_koi'].includes(panel.focus)))pond.value='spring';
-  const bait=checkbox(setup,'Dùng 1 hành lá làm mồi');
-  bait.disabled=!snapshot.save.inventory.stacks.scallion;
+  const bait=checkbox(setup,snapshot.save.quest.lotusSupper?'Dùng mồi sen miễn phí':'Dùng 1 hành lá làm mồi');
+  bait.disabled=!snapshot.save.quest.lotusSupper && !snapshot.save.inventory.stacks.scallion;
   const assistance=checkbox(setup,'Bật hỗ trợ móc câu và kéo dây');
   assistance.checked=assisted.value;
   assistance.onchange=()=>{assisted.value=assistance.checked;};

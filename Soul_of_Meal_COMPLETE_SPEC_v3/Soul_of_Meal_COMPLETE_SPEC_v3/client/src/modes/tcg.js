@@ -394,9 +394,9 @@ function chooseTcgStrike(match, playerIndex, expert = false) {
         + (kill ? tcgUnitAttack(target.unit) * .55 : 0) - (risk ? tcgUnitAttack(attacker) * .65 : 0);
       if (expert) {
         if (!target.unit && pressure >= opponent.hp || result.spill >= opponent.hp) score += 20000;
-        if (kill) score += (danger ? 1.4 : .7) * tcgUnitAttack(target.unit) + (risk ? 0 : 230);
+        if (kill) score += (danger ? 1.4 : .7) * tcgUnitAttack(target.unit) + (risk ? 0 : 680);
         if (risk) score -= tcgUnitAttack(attacker) * .55;
-        if (!target.unit && !danger) score += Math.min(450,pressure * .32);
+        if (!target.unit && !danger && !opponent.units.length) score += Math.min(450,pressure * .32);
         if (target.unit && !kill && !target.unit.keywords?.includes('guard') && !match.frontline) score -= 350;
         if (result.absorbed) score += result.absorbed * .45;
       }
@@ -505,7 +505,18 @@ function stepBotTurn(match, yieldToPlayer, expert = false) {
     }
     const move = chooseBotCard(match.players[1], match, expert);
     if (!move && tcgCanRotate(match, 1) && !tcgCanStrike(match, 1, tcgActiveUnit(match, 1))) {
-      const replacement = match.players[1].units.find(unit => tcgCanAttack(unit));
+      const reserves = match.players[1].units.filter(tcgCanAttack);
+      if (expert && match.difficulty === 'extreme') {
+        const target = tcgStrikeTargets(match, 1)[0].unit;
+        const value = unit => {
+          const strike = tcgStrikePreview(unit, target, match.players[0].hp);
+          const wins = strike.spill >= match.players[0].hp || !target && strike.damage >= match.players[0].hp;
+          return (wins ? 20000 : 0) + strike.damage + strike.spill - strike.counter
+            + (target && strike.damage >= target.current_def ? 1000 : 0) - (strike.counter >= unit.current_def ? 600 : 0);
+        };
+        reserves.sort((a,b) => value(b) - value(a));
+      }
+      const replacement = reserves[0];
       if (replacement) return rotateTcgActive(match, 1, replacement.instance_id);
     }
     // Rally can only target an ally after it strikes.
@@ -566,7 +577,7 @@ export function tcgResponsePending(match, autoTraps = false) {
 
 export function stepTcgResponse(match, autoTraps = false, strategyPreview = false) {
   if (!tcgResponsePending(match, autoTraps)) return match;
-  const expert = strategyPreview && match.difficulty === 'extreme' && match.rulesVersion === TCG_TABLE_VERSION;
+  const expert = strategyPreview && ['hard', 'extreme'].includes(match.difficulty) && match.rulesVersion === TCG_TABLE_VERSION;
   if (autoTraps && match.phase === 'trap_choice') {
     return decideTcgTrap(match, match.priority, chooseTcgTrap(match));
   }
@@ -587,7 +598,7 @@ export function advanceTcgResponses(match) {
 function chooseBotCard(player, match, expert = false) {
   const playable = player.hand.filter(card => canPlayTcgCard(match, 1, card)
     && (card.type !== 'slow_spell' || match.activePlayer === 1));
-  if (expert && match.phase === 'action' && match.activePlayer === 1) {
+  if (expert && match.difficulty === 'extreme' && match.phase === 'action' && match.activePlayer === 1) {
     const finish = spellFinish(match, playable);
     if (finish) return { instance_id: finish.instance_id, target_id: 'commander' };
   }
@@ -598,10 +609,23 @@ function chooseBotCard(player, match, expert = false) {
       if (expert) {
         const guard = card.keywords?.includes('guard');
         const threatened = match.players[0].units.reduce((n,u)=>n+tcgUnitAttack(u),0) >= player.hp;
+        // PROPOSED V4 table. Establish a board before paying for minor effects.
+        const cost = tcgCardCost(match, 1, card);
+        if (!player.units.length) score += 700;
+        else if (player.units.length <= match.players[0].units.length) score += 300;
         if (guard && threatened) score += 2000;
+        if (match.difficulty === 'extreme') {
+          // Prefer a curve that leaves mana for a second body. Never inspect the rival hand.
+          const resonance = !player.resonanceUsed && cost === card.cost;
+          if (player.units.length + 2 <= tcgBoardLimit(match) && player.hand.some(other => {
+            if (other === card || other.type !== 'unit') return false;
+            const discount = resonance && other.cost > 0 && other.element === card.element;
+            return cost + other.cost - Number(discount) <= player.mana;
+          })) score += 380;
+        }
         if (card.keywords?.includes('haste')) score += card.atk;
         if (player.units.some(u=>u.element===card.element)) score += 100;
-        score /= 1 + tcgCardCost(match,1,card)*.09;
+        score /= 1 + cost * .09;
       }
       return [{card,score}];
     }
@@ -609,6 +633,10 @@ function chooseBotCard(player, match, expert = false) {
     return tcgSpellTargets(match, 1, card).flatMap(target => {
       let score = scoreTcgSpell(match, card, target);
       if (expert) {
+        const enemy = match.players[0];
+        const enemyUnit = target.unit && enemy.units.includes(target.unit);
+        if (enemyUnit && ['deal_damage','drain_unit','bind_damage'].includes(card.effect.kind)
+            && card.effect.value >= tcgUnitDurability(target.unit)) score += 650;
         if (card.effect.kind === 'deal_damage' && !target.unit) {
           const ready = player.units.filter(u=>tcgCanStrike(match,1,u));
           const face = tcgStrikeTargets(match,1).some(t=>!t.unit);
@@ -617,7 +645,7 @@ function chooseBotCard(player, match, expert = false) {
         }
         if (card.effect.kind === 'boost_attack' && target.unit && !match.pendingAttack
             && !tcgCanStrike(match,1,target.unit)) score = 0;
-        if (card.effect.kind === 'draw_cards' && (!player.deck.length || player.hand.length >= 8)) score = 0;
+        if (card.effect.kind === 'draw_cards' && (!player.deck.length || player.hand.length >= tcgHandLimit(match))) score = 0;
       }
       return score > 0 ? [{ card, targetId: target.id, score: advanced ? score / (1 + .09 * tcgCardCost(match, 1, card)) : score }] : [];
     });

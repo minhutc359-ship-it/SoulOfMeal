@@ -1,7 +1,8 @@
 import { createSeededRng } from '../core/clock.ts';
 
 import { chapter } from './first-feast.ts';
-export const GENERATOR = 4;
+import { river, fragments } from './river.ts';
+export const GENERATOR = 5;
 export const WIDTH = 480;
 export const HEIGHT = 270;
 export const HZ = 60;
@@ -34,10 +35,10 @@ export type Encounter = Point & { id: string; type: Archetype; home: string; wav
 export type ChestKind = 'supplies' | 'gear' | 'relic';
 export type Landmark = Point & { id: string; type: 'portal' | 'chest' | 'key' | 'merchant' | 'shrine' | 'rest' | 'herbs' | 'well' | 'memory' | 'pouch' | 'ward' | 'potion' | 'echo';
   surface: string; chest?: ChestKind };
-export type FloorLayout = 'approach' | 'ascent' | 'bridges' | 'cavern' | 'watch' | 'sanctum' | 'terraces' | 'gorge' | 'skyline';
+export type FloorLayout = 'approach' | 'ascent' | 'bridges' | 'cavern' | 'watch' | 'sanctum' | 'terraces' | 'gorge' | 'skyline' | 'steps' | 'courts' | 'levee' | 'lotus';
 export type Hazard = Point & { id: string; surface: string; kind: 'spikes' | 'embers'; offset: number };
 export const layoutNames: Record<FloorLayout,string> = {approach:'Lối vào',ascent:'Bậc leo',bridges:'Cầu treo',
-  cavern:'Hang tầng sâu',watch:'Gác cao',sanctum:'Điện thủ hộ',terraces:'Ruộng trên mây',gorge:'Vực nấm đêm',skyline:'Cầu đèn gió'};
+  cavern:'Hang tầng sâu',watch:'Gác cao',sanctum:'Điện thủ hộ',terraces:'Ruộng trên mây',gorge:'Vực nấm đêm',skyline:'Cầu đèn gió',steps:'Bậc thạch ấn',courts:'Tam đình',levee:'Đê vỡ',lotus:'Bến lá sen'};
 export const HAZARD_PERIOD = 210;
 // PROPOSED. The first lotus touched sets the route's blessing. No second timer or RNG stream.
 export const ECHO_GIFTS = {
@@ -61,6 +62,10 @@ export const chestNames: Record<ChestKind,string> = {supplies:'Rương tiếp t�
 export const objectNames: Record<Landmark['type'],string> = {portal:'Cổng',chest:'Rương',key:'Ấn chìa khóa',
   merchant:'Quầy Lilia',shrine:'Đàn ban phúc',rest:'Lửa trại',herbs:'Khóm thảo mộc',well:'Giếng linh lực',memory:'Bia ký ức',pouch:'Túi vàng',ward:'Đèn hộ thân',potion:'Bình hồi phục',echo:'Mảnh ký ức'};
 export function landmarkName(object: Landmark) {
+  if(object.type==='key' && object.id.startsWith('mark-')){
+    const [,floor,rank]=object.id.split('-');
+    return fragments[Number(floor)]+' '+rank;
+  }
   return object.type==='chest' ? chestNames[object.chest ?? 'gear'] : objectNames[object.type];
 }
 export function landmarkAction(object: Landmark) {
@@ -202,7 +207,8 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
   const cycle = CYCLE[floor <= 100 ? Math.floor((floor - 1) / 10) : range(rng, 0, CYCLE.length - 1)]!;
   let roll = rng() * 100;
   const randomType = types.find(([, weight]) => (roll -= weight) < 0)?.[0] ?? 'combat';
-  const scene = version>=4 && !hardcore && !detour ? chapter[floor-1] : undefined;
+  const episode=version>=5 && !hardcore && !detour ? river[floor-11] : undefined;
+  const scene = episode ?? (version>=4 && !hardcore && !detour ? chapter[floor-1] : undefined);
   const type: FloorType = scene?.type ?? (detour==='moon'?'explore':detour==='lantern'?'challenge':floor % 10 === 0 ? 'boss' : floor > 1 && floor % 10 === 1 ? 'rest'
     : floor === 1 ? 'combat' : floor === 2 ? 'explore' : floor === 3 ? 'shrine' : floor === 7 ? 'treasure' : randomType);
   const quiet = type === 'merchant' || type === 'shrine' || type === 'rest';
@@ -211,12 +217,12 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
   const patterns = extended ? ['ascent','bridges','cavern','watch','terraces','gorge','skyline'] as const
     : ['ascent','bridges','cavern','watch'] as const;
   const layout: FloorLayout = detour==='moon'?'terraces':detour==='lantern'?'skyline':type==='boss' ? 'sanctum' : !changed || floor===1 || quiet ? 'approach'
-    : floor===2 ? 'ascent' : floor===4 ? 'bridges' : floor===5 ? 'cavern' : floor===6 ? 'watch' : extended && floor<=9 ? patterns[floor-3]! : patterns[(seed>>>7)%patterns.length]!;
+    : episode?.layout ? episode.layout : floor===2 ? 'ascent' : floor===4 ? 'bridges' : floor===5 ? 'cavern' : floor===6 ? 'watch' : extended && floor<=9 ? patterns[floor-3]! : patterns[(seed>>>7)%patterns.length]!;
   const size = floor <= 5 ? [4, 6] : floor <= 10 ? [5, 8] : floor <= 25 ? [6, 10]
     : floor <= 50 ? [8, 12] : floor <= 100 ? [10, 14] : [10, 16];
-  const count = detour ? (detour==='moon'?5:6)+((seed>>>13)%3) : type === 'boss' ? 3 : scene && floor===9 ? 4 : quiet ? 3 : trial === 5 ? 4 : range(rng, size[0]!, size[1]!);
+  const count = detour ? (detour==='moon'?5:6)+((seed>>>13)%3) : type === 'boss' ? 3 : scene && floor%10===9 ? 4 : episode && type==='survival' ? 5 : quiet ? 3 : trial === 5 ? 4 : range(rng, size[0]!, size[1]!);
   // A pair of high platforms straddles two lanes. Keep a lower path open.
-  const firstHigh = extended && (!quiet || scene && floor===9) && type!=='boss' ? 1 + (seed>>>11)%(count-3) : -3;
+  const firstHigh = extended && (!quiet || scene && floor%10===9) && type!=='boss' ? 1 + (seed>>>11)%(count-3) : -3;
   const high: Surface[] = [];
   const surfaces: Surface[] = [];
   const route: Surface[] = [];
@@ -227,6 +233,10 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
     const chunk = edge ? chunks[0] : CHUNK_VARIANTS[range(rng, 0, CHUNK_VARIANTS.length - 1)]!;
     const bridge = (layout==='bridges'||layout==='skyline') && i>0 && i<count-1 && i%2===1;
     let rise=chunk.rise, gap=chunk.gap;
+    if(layout==='steps'){rise=i%4===0?34:-39;gap=i%2?38:24;}
+    if(layout==='courts'){rise=i===2?-36:i===3?36:0;gap=22;}
+    if(layout==='levee'){rise=i%2===0?-47:28;gap=i%2===0?27:64;}
+    if(layout==='lotus'){rise=[-38,-24,37,12][i%4]!;gap=32+(seed+i*11)%21;}
     if (layout==='ascent') { rise = -(24+(seed+i*5)%14); gap = 25+(seed+i*7)%16; }
     if (layout==='bridges' && i>0) { rise = i%2 ? -21 : -10; gap = bridge?34:28; }
     if (layout==='cavern' && i>0) { rise = i < Math.ceil(count/3) ? 23 : -31; gap = 26+i%4*4; }
@@ -238,7 +248,7 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
       x += gap;
       y = clamp(y+rise,changed && layout!=='approach'?-205:158,251);
     }
-    const width = type==='boss' && i===1 ? 390 : bridge ? 118+(seed+i)%22 : chunk.width;
+    const width = type==='boss' && i===1 ? 390 : !edge && type==='survival' && episode ? 242 : !edge && layout==='lotus' ? 136+(seed+i)%36 : bridge ? 118+(seed+i)%22 : chunk.width;
     const surface: Surface = { id: `p${i}-${chunk.id}`, x, y, width, ledge: false, ...(bridge?{bridge}: {}) };
     route.push(surface);
     surfaces.push(surface);
@@ -265,12 +275,18 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
   });
   const bonus = surfaces.find(surface => surface.ledge && !surface.id.startsWith('loft')) ?? middle;
   const landmarks: Landmark[] = [];
-  if (type === 'explore') landmarks.push(anchor(bonus, 'key', .6));
+  if (episode?.seals) {
+    const total=episode.seals;
+    for(let i=0;i<total;i++){
+      const platform=route[1+Math.round(i*(count-3)/(total-1))]!;
+      landmarks.push({...anchor(platform,'key',.48),id:'mark-'+floor+'-'+(i+1)});
+    }
+  } else if (type === 'explore') landmarks.push(anchor(bonus, 'key', .6));
   if(detour==='moon') landmarks.push(anchor(route[0]!, 'well',.59));
   if (floor===1 || type === 'treasure' || (!detour && !quiet && type !== 'boss' && seed % 4 === 0)) {
     const choice = (seed>>>5)%10;
     const chest = floor===1 ? 'gear' : floor>=7 && (type==='treasure' || choice>=8) ? 'relic' : choice<4 ? 'supplies' : 'gear';
-    const pedestal = extended && type==='explore' && bonus===middle ? route[0]! : floor===1 ? route[0]! : type==='explore' ? middle : bonus;
+    const pedestal = episode?.seals ? route[0]! : extended && type==='explore' && bonus===middle ? route[0]! : floor===1 ? route[0]! : type==='explore' ? middle : bonus;
     landmarks.push({...anchor(pedestal,'chest',floor===1?.63:.36),chest});
   }
   if (!detour && !quiet && type!=='boss') {
@@ -339,6 +355,23 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
       remaining -= cost;
     }
   }
+  if(episode && type==='elite'){
+    const guard=placements[0]!;
+    guard.type=floor===13?'tank':'assassin';
+    guard.affixes=[floor===13?'shielded':'teleporter'];
+  }
+  if(episode && type==='survival'){
+    // Advance through three independent arenas, without sending the player back to spawn.
+    placements.length=0;
+    const groups:Archetype[][]=floor===14
+      ? [['grunt','ranger'],['tank','assassin'],['grunt','tank','ranger']]
+      : [['assassin','mage'],['tank','healer','ranger'],['assassin','tank','healer']];
+    groups.forEach((group,wave)=>group.forEach((type,i)=>{
+      const lane=route[wave+1]!;
+      placements.push({id:'f'+placements.length,type,home:lane.id,x:lane.x+Math.round(lane.width*(.29+i*.26)),
+        y:lane.y,wave,gate:true,affixes:[]});
+    }));
+  }
   if(scene && [4,5,8].includes(floor)) {
     // Put support units and their escorts on the same island. Always leave a landing.
     const party:Archetype[] = floor===4 ? ['ranger','grunt','ranger','grunt'] :
@@ -361,7 +394,7 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
 export function generateFloor(run: number, floor: number, hardcore = false, version = GENERATOR, detour?:Detour) {
   if(detour!==undefined && (detour!==detourFor(floor)||hardcore||version<3)) throw new RangeError('Invalid detour');
   if (!Number.isSafeInteger(run) || run < 0 || run > 0xffff_ffff || !Number.isSafeInteger(floor) || floor < 1 ||
-    floor >= Number.MAX_SAFE_INTEGER || ![1,2,3,GENERATOR].includes(version)) throw new RangeError('Invalid tower seed or floor');
+    floor >= Number.MAX_SAFE_INTEGER || ![1,2,3,4,GENERATOR].includes(version)) throw new RangeError('Invalid tower seed or floor');
   for (let trial = 0; trial <= 5; trial++) {
     const candidate = build(run, floor, trial, hardcore, version, detour);
     if (validateFloor(candidate)) return candidate;

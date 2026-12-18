@@ -71,6 +71,7 @@ export function farmView({ host, service, snapshot, run,signal }: Panel, prefere
     for(const [key,control] of input)control.setAttribute('aria-pressed',String(id===key));
     const spec=CROPS[id];
     detail.textContent=worker.value?'Nhanh hơn 20% · 3 phần':'2 phần · Cử Vị Linh để thu 3 phần';
+    if(save.quest.stoneSupper && id==='red_rice')detail.textContent+=' · Diệp Nhi +1';
     const needed= !save.quest.liliaReturned && (id==='scallion'||id==='shiitake') && !save.inventory.stacks[id];
     note.textContent=(needed?'Lilia cần · ':'')+seconds(spec.maturity*(worker.value ? .8:1))+'  ·  Dùng nấu '+Object.values(RECIPES).filter(r=>r.ingredients[id]).map(r=>r.name).slice(0,2).join(', ');
   }
@@ -126,7 +127,7 @@ export function farmView({ host, service, snapshot, run,signal }: Panel, prefere
     if(!plot) {tag.textContent='+  Gieo';return;}
     const spec=CROPS[plot.crop];
     stamp(control,plot.crop).classList.add('plant-fruit');
-    tag.textContent=spec.name;
+    tag.textContent=spec.name+(save.quest.stoneSupper && plot.crop==='red_rice'?' +1':'');
     if(plot.worker && isSpirit(plot.worker)){
       const helper=node(control,'img','','farm-helper');
       helper.src=portraits[plot.worker];helper.alt=SPIRITS[plot.worker].name;

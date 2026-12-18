@@ -87,7 +87,8 @@ test('Every new loft pair is directly jumpable in both directions using the comp
       assert.equal(body.grounded,b.id,seed+' / '+floor+' / '+dir);
     }
   }
-  assert.equal(shapes.size,9);
+  assert.equal(shapes.size,13);
+  for(const id of ['steps','courts','levee','lotus'])assert.ok(shapes.has(id));
 });
 test('Twin echoes work in either order and cannot be claimed twice after reloading',async()=>{
   const {store}=await fixture();

@@ -415,3 +415,12 @@
 .practice-cards button:enabled:hover {box-shadow:0 0 12px #ce8934}
 .practice-table p[role=status] {padding:.6em;border-radius:.5em;background:#3f2535;color:#ffedb0}
 @media(max-height:480px) {.practice-table p{margin:.45em 0}.practice-cards{padding:.3em 0}.practice-cards button img{height:50px}}
+.tcg-tactics{display:grid;gap:.55rem;text-align:left}
+.tcg-tactics>div{display:grid;grid-template-columns:repeat(3,1fr);gap:.3rem}
+.tcg-tactics>div span{border-radius:.65em;background:#f4e3c1;text-align:center;padding:.45em .25em}
+.tcg-tactics span[data-ready=true]{background:#d4f2ae;color:#224728}
+.tcg-tactics small{display:block;font-size:.84em;line-height:1.38;font-weight:600}
+.tcg-tactics article{display:flex;align-items:center;gap:.7rem;font-weight:900}
+.tcg-tactics article img{width:44px;height:53px;object-fit:cover;border-radius:.4rem;border:1px solid #a76c38}
+.tcg-tactics>b{margin-top:.4em;color:#822d22}
+.strategy-preview .match-menu[open]>div{max-height:calc(100dvh - 5rem);overflow:auto}

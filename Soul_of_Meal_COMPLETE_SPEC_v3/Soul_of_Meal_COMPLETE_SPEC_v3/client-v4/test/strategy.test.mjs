@@ -9,8 +9,8 @@ const cards=JSON.parse(await readFile(new URL('../../examples/cards/cards.catalo
 const deck=tcgTableDeck(cards);
 const card=(id,n)=>({...cards.cards.find(c=>c.card_id===id),instance_id:'bot'+n});
 
-test('V4 expert takes lethal before spending mana, independent of private cards, V3 retains old choices',()=>{
-  const m=createTcgMatch(cards,deck,17,deck,'extreme',TCG_TABLE_VERSION);
+for(const level of ['hard','extreme'])test('V4 '+level+' takes lethal before spending mana, independent of private cards, V3 retains old choices',()=>{
+  const m=createTcgMatch(cards,deck,17,deck,level,TCG_TABLE_VERSION);
   Object.assign(m,{activePlayer:1,priority:1,round:2,mulliganDone:true});
   m.players[0].hp=150;
   Object.assign(m.players[1],{mana:2,maxMana:2,hand:[card('card_demo_01',2)],
@@ -25,6 +25,20 @@ test('V4 expert takes lethal before spending mana, independent of private cards,
     const changed=stepTcgResponse(m,!manual,true);
     assert.deepEqual(visible.log,changed.log);
   }
+});
+
+test('Extreme rotation compares legal reserves on the public frontline and leaves V3 choices alone',()=>{
+  const m=createTcgMatch(cards,deck,17,deck,'extreme',TCG_TABLE_VERSION,true);
+  Object.assign(m,{activePlayer:1,priority:1,round:2,mulliganDone:true});
+  const me=m.players[1];
+  const units=[100,100,1200].map((atk,lane)=>({...card('card_demo_01',lane),current_def:500,lane,ready:lane>0,atk}));
+  Object.assign(me,{units,activeUnitId:units[0].instance_id,hand:[],mana:1,maxMana:1});
+  m.players[0].hp=950;
+  const choice=stepTcgResponse(m,true,true).players[1];
+  assert.equal(choice.activeUnitId,units[2].instance_id);
+  assert.equal(choice.mana,0);
+  assert.equal(stepTcgResponse(m,true,false).players[1].activeUnitId,units[1].instance_id);
+  assert.equal(me.mana,1);
 });
 
 test('suggestions flag uncastable ultimates, price the opening and never commit mulligans',()=>{

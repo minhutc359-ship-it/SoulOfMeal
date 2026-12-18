@@ -1,3 +1,4 @@
+import { riverScene } from './river.ts';
 import { icon } from '../village/art.ts';
 import { landscape } from './view.ts';
 import { pages } from './memories.ts';
@@ -9,10 +10,10 @@ export function pathChoice(seed:number,floor:number) {
   const routes=[null,side].map(path=>{
     const m=generateFloor(seed,floor,false,GENERATOR,path??undefined);
     const detail=path ? DETOURS[path] : null;
-    const main=m.landmarks.some(n=>n.type==='echo')?'Ghép hai mảnh trên cầu cao để nhận thêm trang bị.':
+    const main=riverScene(m)?.hint ?? (m.landmarks.some(n=>n.type==='echo')?'Ghép hai mảnh trên cầu cao để nhận thêm trang bị.':
       m.type==='elite'?'Hạ tinh anh mang khiên ở đầu đường.':
       m.type==='rest'?'Hồi đầy HP và Mana, nấu món trước trận boss.':
-      m.type==='shrine'?'Đến đàn nhận 1 điểm Linh Ấn và hồi tối đa 20 HP.':'Một chặng an toàn để đổi vật phẩm.';
+      m.type==='shrine'?'Đến đàn nhận 1 điểm Linh Ấn và hồi tối đa 20 HP.':'Một chặng an toàn để đổi vật phẩm.');
     const boon=path==='moon'?'Khiên 30% HP trong 25 giây đầu trận boss.':path==='lantern'?'+15% sát thương lên boss.':'';
     const facts=[m.route.length+' đảo',m.encounters.length+' địch',m.hazards.length+' bẫy'];
     return `<button type="button" data-path="${path??'main'}">
@@ -22,9 +23,7 @@ export function pathChoice(seed:number,floor:number) {
       </span>
       <span class="fork-brief"><b>${TYPES[m.type]}</b>
         <small>${layoutNames[m.layout]} · ${facts.join(' · ')}</small>
-        <span>${icon(path==='moon'?'essence':path?'relic':m.type==='elite'?'Hạ tinh anh mang khiên ở đầu đường.':
-      m.type==='rest'?'Hồi đầy HP và Mana, nấu món trước trận boss.':
-      m.type==='shrine'?'amulet':'box')}${detail?.desc??main}</span>
+        <span>${icon(path==='moon'?'essence':path?'relic':m.type==='elite'?'weapon':m.type==='rest'?'herb_broth':m.type==='shrine'?'amulet':'box')}${detail?.desc??main}</span>
         ${boon?'<small>Ghép đủ thay phúc cũ · '+boon+'</small>':''}
       </span></button>`;
   });
