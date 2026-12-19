@@ -296,7 +296,7 @@ test('Tower old saves keep the in-progress map and advance into versioned vertic
   before.state.end='cleared';before.state.ready=true;
   Object.assign(before.hero,before.map.portal);
   const next=nextFloor(record,before);
-  assert.equal(next.version,5);
+  assert.equal(next.version,6);
   assert.equal(battleFor(next).map.floor,3);
 });
 

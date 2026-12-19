@@ -1,3 +1,5 @@
+import { exitRoad, validRoads, mapFor, freshRoads, lockReason, remember, travelIssue, place } from './roads.ts';
+import type { Roads,Stop } from './roads.ts';
 import { validSeal } from './first-feast.ts';
 import type { Seal } from './first-feast.ts';
 import { addItems } from '../core/inventory.ts';
@@ -17,8 +19,9 @@ import { BIOMES, GENERATOR, detourFor, chestNames, floorSeed, generateFloor, obj
 import type { Biome, Detour } from './world.ts';
 
 export type Mode = 'adventure' | 'hardcore' | 'daily';
-type Checkpoint = { floor: number; build: Build; hero: string };
-export type Run = { detour?: Detour | null; id: string; seq: number; version: number; seed: number; floor: number; mode: Mode; day: number | null;
+// Only quest rewards earned since this checkpoint need restoring on a wipe.
+type Checkpoint = { roadStep?:number; roadPoints?:number; floor: number; build: Build; hero: string };
+export type Run = { roads?:Roads; detour?: Detour | null; id: string; seq: number; version: number; seed: number; floor: number; mode: Mode; day: number | null;
   build: Build; state: State | null; life: {hp:number;mana:number} | null; checkpoint: Checkpoint | null;
   reached: number; hero: string; ended: boolean; cleared: boolean };
 type Record = { memories: string[]; mastery: number; best: number; hardcore: number; daily: number; dailyBest: number; bosses: Biome[]; runs: RecordMap };
@@ -69,15 +72,17 @@ function validState(value: unknown): value is State {
     ['cleared','lost',null].includes(end as never) && typeof ready==='boolean';
 }
 function validRun(value: unknown, mode: Mode): value is Run {
-  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==3 && value.version!==4 && value.version!==GENERATOR || typeof value.id!=='string' ||
+  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==3 && value.version!==4 && value.version!==5 && value.version!==GENERATOR || typeof value.id!=='string' ||
     !isCount(value.seed) || value.seed>0xffff_ffff || !positive(value.floor) || value.floor >= Number.MAX_SAFE_INTEGER ||
     !isCount(value.seq) || !isCount(value.reached) || typeof value.ended!=='boolean' ||
     typeof value.cleared!=='boolean' || !HEROES.some(hero=>hero.id===value.hero) || !validBuild(value.build)) return false;
   const {state,life,checkpoint,day} = value;
-  return (value.detour==null || mode==='adventure' && value.version>=3 && value.detour===detourFor(value.floor)) &&
+  return (value.roads===undefined || mode==='adventure' && validRoads(value.roads,value.floor,validState)) && (value.detour==null || mode==='adventure' && value.version>=3 && value.detour===detourFor(value.floor)) &&
     (state===null || validState(state)) &&
     (life===null || isRecord(life) && finite(life.hp) && life.hp>0 && finite(life.mana)) &&
     (checkpoint===null || isRecord(checkpoint) && positive(checkpoint.floor) && checkpoint.floor<=value.floor &&
+      (checkpoint.roadStep===undefined || isCount(checkpoint.roadStep)&&checkpoint.roadStep<=9) &&
+      (checkpoint.roadPoints===undefined || isCount(checkpoint.roadPoints)&&checkpoint.roadPoints<=6) &&
       validBuild(checkpoint.build) && HEROES.some(hero=>hero.id===checkpoint.hero)) &&
     (mode==='daily' ? isCount(day) && value.seed===dailySeed(day) : day===null);
 }
@@ -89,7 +94,15 @@ export function readTower(value: unknown): Record {
   const { runs,bosses,memories } = value;
   if(Array.isArray(memories)) out.memories=pages.map(page=>page.id).filter(id=>memories.includes(id));
   if (Array.isArray(bosses)) out.bosses=BIOMES.filter(biome=>bosses.includes(biome));
-  if (isRecord(runs)) for (const mode of choices) if (validRun(runs[mode],mode)) out.runs[mode]=runs[mode];
+  if (isRecord(runs)) for (const mode of choices) {
+    const current=runs[mode];
+    if(validRun(current,mode)) out.runs[mode]=current;
+    else if(mode==='adventure' && isRecord(current) && isRecord(current.roads)){
+      // If just the excursion snapshot is unreadable, fall back to the frontier.
+      const recovered={...current,roads:{...current.roads,scene:null,here:null,flame:0}};
+      if(validRun(recovered,mode))out.runs[mode]=recovered;
+    }
+  }
   return out;
 }
 const asObject = (data: Record) => {
@@ -160,6 +173,11 @@ export function saveRun(store: SaveStore, record: Run) {
       draft.quest.liliaReturned=true;
       draft.profile.essence+=2;
     }
+    if(next.mode==='adventure' && next.roads?.step===9 && !draft.quest.shadowFerry){
+      draft.quest.shadowFerry=true;
+      draft.profile.essence+=3;
+      addItems(draft,{red_rice:2,lotus:2,ginger:2});
+    }
     const oldPages=data.memories.length;
     if(next.mode==='adventure' && next.version>=3 && next.state?.opened.includes('echo0') && next.state.opened.includes('echo1')) {
       const map=generateFloor(next.seed,next.floor,false,next.version,next.detour??undefined);
@@ -206,16 +224,47 @@ export function saveRun(store: SaveStore, record: Run) {
   });
 }
 export function battleFor(run: Run) {
-  const map = generateFloor(run.seed,run.floor,run.mode==='hardcore',run.version,run.detour??undefined);
-  return new TowerBattle(map,structuredClone(run.build),run.mode==='hardcore',run.state ? structuredClone(run.state) : undefined,run.life ?? undefined, run.hero);
+  const map=mapFor(run);
+  const visit=run.roads?.here!=null;
+  const state=visit?run.roads!.scene:run.state;
+  const b=new TowerBattle(map,structuredClone(run.build),run.mode==='hardcore',state ? structuredClone(state) : undefined,run.life ?? undefined,run.hero);
+  if(run.mode==='adventure' && run.id!=='practice'){
+    b.roads=run.roads?structuredClone({...run.roads,scene:null}):freshRoads();
+    if(b.roads.here==='town')b.state.opened=b.roads.shop.map(i=>'buy:'+i);
+    if(typeof b.roads.here==='number'&&!state){
+      b.state.enemies=[];b.state.end='cleared';b.state.ready=true;
+      b.state.opened=[]; // Clear maps never pay out twice.
+    }
+    if(typeof b.roads.here==='number')map.landmarks=[];
+  }
+  return b;
 }
 export function reachFloor(run: Run, battle: TowerBattle): Run {
+  if(battle.roads){
+    remember(battle.roads,battle);
+    run={...run,roads:structuredClone(battle.roads)};
+    if(battle.roads.here!==null){
+      run.roads!.scene=structuredClone(battle.state);
+      return {...run,build:structuredClone(battle.build)};
+    }
+  }
   const won = battle.state.ready && battle.state.end==='cleared';
   return { ...run, build:structuredClone(battle.build), state:structuredClone(battle.state), life:null,
     reached:won?Math.max(run.reached,run.floor):run.reached, cleared:won,
     ended: battle.state.ready && battle.state.end==='lost' };
 }
+function roadPoints(r?:Roads){
+  return r?Number(r.step>=4)+Number(r.jobs.includes('port'))+2*Number(r.archive)+2*Number(r.step===9):0;
+}
 export function nextFloor(run: Run, battle: TowerBattle, detour:Detour|null=null): Run {
+  if(run.roads?.here!=null||battle.roads?.here!=null)throw Error('Return to the active ascent first');
+  if(battle.roads){
+    run={...run,roads:structuredClone(battle.roads)};
+    if(run.floor<100){
+      run.roads!.paths=run.roads!.paths.filter(n=>n!==run.floor+1);
+      if(detour)run.roads!.paths.push(run.floor+1);
+    }
+  }
   if(detour && (run.mode!=='adventure'||detour!==detourFor(run.floor+1))) throw new Error('Invalid path');
   if (!battle.state.ready || battle.state.end!=='cleared' || !battle.near(battle.map.portal)) throw new Error('Portal is not ready');
   const floor = run.floor+1, build = structuredClone(battle.build);
@@ -229,16 +278,49 @@ export function nextFloor(run: Run, battle: TowerBattle, detour:Detour|null=null
   if (floor>100) build.mastery++;
   const stats = powerOf(build);
   const restored = run.floor%10===0;
-  const checkpoint = restored && run.mode==='adventure' ? {floor,build:structuredClone(build),hero:run.hero} : run.checkpoint;
+  const checkpoint = restored && run.mode==='adventure' ? {floor,build:structuredClone(build),hero:run.hero,roadStep:run.roads?.step??0,roadPoints:roadPoints(run.roads)} : run.checkpoint;
   const life = {hp:restored ? stats.hp : Math.min(stats.hp,battle.hero.hp+12),mana:Math.min(stats.mana,battle.hero.mana+13)};
   return { ...run, detour, version:run.mode==='adventure'?GENERATOR:3, floor,build,life,state:null,checkpoint,cleared:false,reached:Math.max(run.reached,run.floor) };
 }
 export function restoreCheckpoint(run: Run): Run {
-  if (run.mode!=='adventure' || !run.ended) throw new Error('Checkpoint unavailable');
+  if (run.roads?.here!=null || run.mode!=='adventure' || !run.ended) throw new Error('Checkpoint unavailable');
   const checkpoint = run.checkpoint;
   const build=checkpoint ? structuredClone(checkpoint.build) : newBuild();
   build.seal??=run.build.seal??'ward';
   if(!checkpoint && run.build.supplies) build.supplies=structuredClone(run.build.supplies);
+  const r=run.roads;
+  if(r){
+    const step=checkpoint?.roadStep??0;
+    if(step<3 && r.choice) build.attributes[r.choice==='fire'?'force':'vitality']++;
+    build.points+=Math.max(0,roadPoints(r)-(checkpoint?.roadPoints??0));
+    if(step<9 && r.step===9){
+      const gift=r.freed?'relic.special.3.1':'relic.special.0.1';
+      if(!build.inventory.includes(gift)&&build.inventory.length<48)build.inventory.push(gift);
+    }
+  }
   return { ...run,detour:null,version:GENERATOR,floor:checkpoint?.floor??1,build,hero:checkpoint?.hero??run.hero,
     life:null,state:null,cleared:false,ended:false };
+}
+
+// Travel is a single save transaction. It cannot call the floor completion path.
+export function travel(run:Run,b:TowerBattle,to:Stop|null,edge=false):Run{
+  const rescue=b.state.end==='lost' && b.state.ready && b.roads?.here!=null && to==='town';
+  if(!b.roads || run.mode!=='adventure' || !rescue && travelIssue(b) || lockReason(run,to) || to===b.roads.here)
+    throw Error('Travel unavailable');
+  const out=reachFloor(run,b);
+  const r=out.roads!;
+  const from=r.here??run.floor;
+  r.here=to;r.scene=null;r.flame=0;
+  if(place(to)&&!r.visited.includes(to))r.visited.push(to);
+  const next=battleFor(out);
+  next.state.choices=[...b.state.choices];
+  next.hero.hp=rescue?next.stats.hp:Math.max(1,Math.min(next.stats.hp,b.hero.hp));
+  next.hero.mana=rescue?next.stats.mana:Math.min(next.stats.mana,b.hero.mana);
+  if(edge && (typeof from==='number' && typeof to==='number' && from>to ||
+      place(from) && place(to) && exitRoad(r)===from)){
+
+    const gate=next.map.portal;
+    Object.assign(next.hero,{x:gate.x-34,y:gate.y,safe:gate.surface,grounded:gate.surface,facing:-1});
+  }
+  return reachFloor(out,next);
 }

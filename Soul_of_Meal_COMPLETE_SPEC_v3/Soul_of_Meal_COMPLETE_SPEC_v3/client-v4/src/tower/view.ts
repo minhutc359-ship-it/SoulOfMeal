@@ -1,3 +1,10 @@
+import { signs,exitRoad,districts } from './roads.ts';
+import town from './art/roads/town.webp';
+import teaGarden from './art/roads/tea.webp';
+import blade from './art/roads/blade.webp';
+import gate from './art/roads/gate.webp';
+import ridge from './art/roads/ridge.webp';
+import registry from './art/roads/registry.json';
 import { ring, stamp } from '../art/marks.ts';
 import { drawSprite, imageAsset, loadSprites } from '../adventure/art.ts';
 import type { Sprite } from '../adventure/art.ts';
@@ -81,16 +88,17 @@ const UTILITY = ['melee/sword-slash','holy/heal','impacts/crit-hit','impacts/par
 export function warmTowerArt(biome: Biome) {
   return imageAsset(ENVIRONMENTS[biome].bg);
 }
-const spritePages = { grove, guardians, spirits };
+const spritePages = { grove, guardians, spirits, blade, gate, ridge };
 type TowerSprite = (typeof atlas)[keyof typeof atlas];
 const towerSprites: Readonly<Partial<Record<string, TowerSprite>>> = atlas;
 
 async function loadTowerSprites(battle: TowerBattle, heroId: string) {
-  const ids = [...new Set([heroId,'npc_lilia',actorSprite({type:'grunt'},battle.map),
+  const hd:Readonly<Partial<Record<string,{page:string;frames:Record<string,{x:number;y:number;w:number;h:number}>;clips:Record<string,{fps:number;loop:boolean;directions:Record<string,{frames:string[];anchor_normalized:number[]}>}>}>>>=registry;
+  const ids = [...new Set([heroId,...signs(battle).map(t=>t.actor).filter((id):id is string=>!!id),'npc_lilia',actorSprite({type:'grunt'},battle.map),
     ...battle.enemies.map(enemy=>actorSprite(enemy,battle.map))])];
-  const sprites = await loadSprites(ids.filter(id=>!towerSprites[id]));
+  const sprites = await loadSprites(ids.filter(id=>!towerSprites[id]&&!hd[id]));
   for (const id of ids) {
-    const entry = towerSprites[id];
+    const entry = hd[id]??towerSprites[id];
     if (!entry) continue;
     const sprite: Sprite = { image:await imageAsset(spritePages[entry.page as keyof typeof spritePages]),atlas:entry };
     sprites.set(id,sprite);
@@ -112,7 +120,11 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   signal: AbortSignal; reduced: boolean; ambience: number; effects: boolean;
 }) {
   const { signal, reduced } = options;
+  // Physics, HUD and particles stay in 480 x 270 world units.
+  const scale=options.effects && window.innerWidth>=1080 ? 3 : 2;
+  canvas.width=WIDTH*scale;canvas.height=HEIGHT*scale;
   const context = canvas.getContext('2d', { alpha: false })!;
+  context.setTransform(scale,0,0,scale,0,0);
   const base=ENVIRONMENTS[battle.map.biome];
   const env = battle.map.detour==='lantern'?{...base,ambient:['weather/cherry-blossoms','weather/fog','fire/torch','fire/candle']}:
     battle.map.detour==='moon'?{...base,ambient:['weather/fireflies','weather/shooting-stars','critters/wisp','critters/frog']}:base;
@@ -127,8 +139,8 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   if (signal.aborted) throw new Error('Tower view was closed');
   const images = new Map(props);
   const projectiles = new Map(bolts);
-  const combat = sceneEffects(canvas,SKILL_IDS,{signal,reduced:!options.effects || reduced});
-  const ambiance = sceneEffects(canvas,env.ambient,{signal,reduced:!options.effects || reduced || !options.ambience});
+  const combat = sceneEffects({width:WIDTH,height:HEIGHT},SKILL_IDS,{signal,reduced:!options.effects || reduced});
+  const ambiance = sceneEffects({width:WIDTH,height:HEIGHT},env.ambient,{signal,reduced:!options.effects || reduced || !options.ambience});
   const masks = new Map<string, ReturnType<typeof spriteActor>>();
   if (combat) {
     const frame = document.createElement('canvas');
@@ -144,6 +156,12 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   await Promise.all([combat?.ready, ambiance?.ready]);
   if (signal.aborted) throw new Error('Tower view was closed');
   const camera = battle.camera();
+  let portraitWidth=0, lastOffset=-1;
+  const sizeField=()=>{
+    portraitWidth=window.innerWidth<window.innerHeight?canvas.offsetWidth:0;lastOffset=-1;
+    if(!portraitWidth)canvas.style.removeProperty('--pan');
+  };
+  window.addEventListener('resize',sizeField,{signal});sizeField();
   const floaters: Float[] = [];
   let flash = 0;
   let time = 0;
@@ -151,9 +169,9 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   let portalCue = false;
   let weatherBottom = HEIGHT;
   const shade = context.createLinearGradient(0,0,0,HEIGHT);
-  shade.addColorStop(0,'#10241fb7');
+  shade.addColorStop(0,'#17162272');
   shade.addColorStop(.42,'#0c221018');
-  shade.addColorStop(1,'#050e0ddd');
+  shade.addColorStop(1,'#0b09198c');
 
   function drawProp(id: keyof typeof landscapeProps, x: number, y: number, width: number, opacity = 1) {
     const image = images.get(id)!;
@@ -198,16 +216,21 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         ctx.drawImage(images.get(h.kind==='embers'?'vent':'spikesActive')!,x(h.x)-9,y(h.y)-13,18,13);
       const seen=new Set<string>();
       for(const e of battle.activeEnemies){
-        if(e.hp<=0||!e.gate||seen.has(e.home)) continue;
+        if(e.hp<=0||!m.district&&!e.gate||seen.has(e.home)) continue;
         seen.add(e.home);
         drawSprite(ctx,sprites.get(actorSprite(e,m))!,'idle',0,x(e.x),y(e.y),e.face,24);
+      }
+      for(const t of signs(battle)){
+        const size=pinned==='road:'+t.key?39:24;
+        if(t.actor)drawSprite(ctx,sprites.get(t.actor)!,'idle',0,x(t.x),y(t.y),1,size+10);
+        else ctx.drawImage(images.get(t.art as keyof typeof landscapeProps)!,x(t.x)-size/2,y(t.y)-size,size,size);
       }
       for(const n of [...m.landmarks,m.portal]){
         if(battle.state.opened.includes(n.id)) continue;
         const art=n.type==='chest'?n.chest??'gear':n.type==='merchant'?'stall':n.type==='key'?'seal':
           n.type==='rest'?'lamp':n.type==='shrine'?'memory':n.type;
         const size=n.id===pinned?38:n.type==='portal'?32:23;
-        ctx.globalAlpha=n.type==='portal'&&!battle.state.ready?.52:1;
+        ctx.globalAlpha=n.type==='portal'&&!m.district&&!battle.state.ready?.52:1;
         ctx.drawImage(images.get(art)!,x(n.x)-size/2,y(n.y)-size,size,size);
       }
       ctx.globalAlpha=1;
@@ -241,20 +264,25 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       camera.y += (ideal.y-camera.y)*weight;
       const shift = reduced ? 0 : Math.sin(time*75)*flash*9;
       const sx = Math.round(camera.x + shift), sy = Math.round(camera.y);
-      const sxBudget = Math.floor(sky.width*((panorama===lanterns||panorama===moonfields||panorama===palace||panorama===mortar||panorama===lotus) ? .50 : .22));
+      if(portraitWidth){
+        const offset=Math.round(Math.max(0,Math.min(portraitWidth-window.innerWidth,
+          (battle.hero.x-sx)/WIDTH*portraitWidth-window.innerWidth*.5)));
+        if(offset!==lastOffset){canvas.style.setProperty('--pan',-offset+'px');lastOffset=offset;}
+      }
+      const sxBudget = Math.floor(sky.width*((panorama===town||panorama===teaGarden||panorama===lanterns||panorama===moonfields||panorama===palace||panorama===mortar||panorama===lotus) ? .50 : .22));
       const sxArt = Math.round(sxBudget*Math.min(1,Math.max(0,camera.x/Math.max(1,battle.map.width-WIDTH))));
       context.imageSmoothingEnabled = true;
       const skyY=Math.floor(sky.height*Math.min(.16,Math.max(.02,.075+camera.y*.00027)));
       context.drawImage(sky,sxArt,skyY,sky.width-sxBudget,Math.floor(sky.height*.78),0,0,WIDTH,HEIGHT);
-      context.fillStyle = panorama===env.bg?env.tint:'#160e233e';
+      context.fillStyle = panorama===town||panorama===teaGarden?'#24163412':panorama===env.bg?env.tint:'#160e233e';
       context.fillRect(0,0,WIDTH,HEIGHT);
       if (battle.map.variant!==0) {
-        context.fillStyle = ['#0000','#334c5530','#461a3c32','#98541622'][battle.map.variant]!;
+        context.fillStyle = panorama===town?'#0000':['#0000','#334c5530','#461a3c32','#98541622'][battle.map.variant]!;
         context.fillRect(0,0,WIDTH,HEIGHT);
       }
       context.fillStyle = shade;
       context.fillRect(0,0,WIDTH,HEIGHT);
-      context.imageSmoothingEnabled = false;
+      context.imageSmoothingEnabled = true;
       if (time >= nextAmbient && ambiance) {
         nextAmbient = time+3.8;
         const phase = Math.round(time/3.8) % env.ambient.length;
@@ -316,6 +344,19 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         }
       }
       const nearby=battle.landmark();
+      for(const token of signs(battle)){
+        const x=token.x-sx,y=token.y-sy;
+        if(x<-96||x>WIDTH+96)continue;
+        const npc=token.actor,near=battle.near(token);
+        const art=token.art as keyof typeof landscapeProps;
+        if(npc){
+          drawProp(art,x+32,y,124,.89);
+          drawSprite(context,sprites.get(npc)!,'idle',time*30,x,y,battle.hero.x<token.x?-1:1,npc==='npc_lilia'?71:79);
+        }else drawProp(art,x,y,art==='portal'?48:art==='lamp'?41:32);
+        const textY=y-(npc?74:art==='portal'?58:44);
+        frameText(token.title,Math.max(28,Math.min(WIDTH-29,x)),textY,near?9:8,near?'#ffffb0':'#ffde89');
+        if(npc||near)frameText(npc?'!':'◆',x,textY-11+(reduced?0:2*Math.sin(time*4)),12,'#ffce41');
+      }
       for (const node of [...battle.map.landmarks,battle.map.portal]) {
         const x=node.x-sx,y=node.y-sy;
         if (x<-60||x>WIDTH+60) continue;
@@ -328,10 +369,10 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           const art = node.type==='chest' ? opened?'chestOpen':node.chest ?? 'gear'
             : node.type==='key'?'seal':node.type==='rest'?'lamp':node.type==='shrine'?'memory':node.type;
           const width = { echo:24,portal:58,chest:36,key:26,shrine:43,rest:48,herbs:23,well:45,memory:34,pouch:24,ward:25,potion:19 }[node.type];
-          drawProp(art,x,y-(node.type==='echo'?9+(reduced?0:Math.sin(time*3)*3):0),width,node.type==='portal'&&!battle.state.ready?.54:opened?.67:1);
+          drawProp(art,x,y-(node.type==='echo'?9+(reduced?0:Math.sin(time*3)*3):0),width,node.type==='portal'&&!battle.map.district&&!battle.state.ready?.54:opened?.67:1);
         }
         if (node===nearby || node.type==='portal' && battle.near(node)) {
-          const name = node.type==='portal' ? battle.state.ready?'Lên tầng':'Cổng đang khóa' : node.type==='echo'?
+          const name = node.type==='portal' ? battle.map.district&&battle.roads?districts[exitRoad(battle.roads)!].name:battle.state.ready?'Lên tầng':'Cổng đang khóa' : node.type==='echo'?
             battle.state.opened.some(id=>id==='echo0'||id==='echo1')?'Ghép ký ức':ECHO_GIFTS[echoGift(battle.map,node.id)].title
             : landmarkName(node);
           frameText(name,x,y-(node.type==='merchant'?74:node.type==='well'?47:42),9);
@@ -342,7 +383,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         const x=w.x-sx,y=w.y-sy;
         context.save();
         context.globalAlpha=wait<=0?.8:Math.max(.45,1-wait/90);
-        stamp(context,wait>0?ring.danger:ring.wood,x,y,2*w.radius,w.kind==='quake'?19:26);
+        stamp(context,wait>0?ring.danger:battle.map.district==='snow'?ring.water:ring.wood,x,y,2*w.radius,w.kind==='quake'?19:26);
         if(wait>0){
           stamp(context,8,x,y-17,13);
           if(!reduced)stamp(context,ring.danger,x,y,2*w.radius*Math.min(1,wait/47),15);
@@ -363,11 +404,12 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           enemy.vx && !battle.state.end?'walk':'idle';
         const drawAge = cast ? retimedAge(cast,battle.tick) : !enemy.hp?age : hit?battle.tick-enemy.hurt:time*49;
         context.globalAlpha = !enemy.hp?Math.min(1,(25-age)/12):1;
-        drawSprite(context,sprites.get(id)!,clip,reduced?0:drawAge,x,y,enemy.face,size,
+        const bob=!reduced&&enemy.hp&&!cast&&id.startsWith('road_')?(id==='road_tea'?3+Math.sin(time*4)*3:enemy.vx?Math.abs(Math.sin(time*11))*3:0):0;
+        drawSprite(context,sprites.get(id)!,clip,reduced?0:drawAge,x,y-bob,enemy.face,size,
           cast?cast.end-cast.from:!enemy.hp?25:undefined);
         context.globalAlpha = 1;
         if (enemy.hp) {
-          const warnY=y-size*.70;
+          const warnY=y-size*.83;
           bar(x,warnY,enemy.hp/enemy.maxHp,enemy.type==='boss'?57:23,'#ef996c');
           if (enemy.sparks && battle.build.seal==='ember') frameText('Lửa ×'+enemy.sparks,x+28,warnY+10,8,'#ffb26b');
           if (cast && battle.tick<cast.hit) {
@@ -414,7 +456,9 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           context.restore();
         }
       }
-      drawSprite(context,sprites.get(heroId)!,pose,reduced?0:age,hx,hy,cast?.direction??h.facing,79,dead?25:cast?cast.end-cast.from:undefined);
+      const airborne=heroId==='chr_bunbo_holinh' && !h.grounded && !cast && !dead && !hurt;
+      drawSprite(context,sprites.get(heroId)!,airborne?h.vy<0?'jump':'fall':pose,reduced?0:age,hx,hy,cast?.direction??h.facing,83,dead?25:cast?cast.end-cast.from:undefined);
+      if(battle.roads?.flame && battle.roads.flame>battle.tick)drawProp('lamp',hx,hy-70,18);
       if (h.shield>0) context.drawImage(shield,hx-24,hy-55,48,48);
       if (h.combo>=3 && h.comboEnd>battle.tick) frameText(`${h.combo} liên kích`,hx,hy-62,9,'#ffd783');
       if((h.riposteUntil??0)>battle.tick && battle.build.seal==='riposte') frameText('Phản công ×2',hx,hy-64,9,'#ffdd85');
@@ -473,6 +517,10 @@ const AFFIX_LABELS = {
 };
 
 export function landscape(map:Floor) {
+  if(map.district==='town'||map.version>=6 && map.floor===1)return town;
+  if(map.district==='tea'||map.version>=6 && map.floor===3&&!map.detour&&!map.district)return teaGarden;
+  if(map.district==='port')return lotus;
+  if(map.district==='grove')return deepwood;
   if(map.floor===10 && map.version>=4) return palace;
   if(map.version>=5 && !map.detour && map.floor>=11 && map.floor<=30 && (map.floor%10===0 || ['steps','courts','lotus','levee'].includes(map.layout)))
     return map.floor<=20?mortar:lotus;

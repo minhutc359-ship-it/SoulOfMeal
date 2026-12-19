@@ -25,7 +25,7 @@ export const river: Episode[] = [
   {type:'boss',name:'Bữa cơm mùa lũ',hint:'Thiềm Vương đánh dấu chỗ bạn đứng. Rời hoa độc trước khi nở. Pha cuối có thêm hai hoa ở hai bên.'},
 ];
 export function riverScene(map: Floor) {
-  return map.version>=5 && !map.detour ? river[map.floor-11] : undefined;
+  return !map.district && map.version>=5 && !map.detour ? river[map.floor-11] : undefined;
 }
 export const fragments: Record<number,string> = {12:'Dấu tay',16:'Nét khắc',22:'Đèn đò',26:'Phần cơm'};
 export const finales:Record<number,{title:string;ending:string;gift:string}> = {

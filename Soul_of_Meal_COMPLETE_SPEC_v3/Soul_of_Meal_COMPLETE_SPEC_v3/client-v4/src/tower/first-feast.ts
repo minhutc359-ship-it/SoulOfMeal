@@ -16,6 +16,7 @@ export const chapter: {type:FloorType; name:string; hint:string}[] = [
   {type:'boss', name:'Ba tiếng gõ', hint:'Nấm Vương canh chiếc muôi. Nhảy qua sóng nấm, rời vòng sáng khi bào tử rơi.'},
 ];
 export function sceneFor(map:Floor) {
+  if(map.district)return undefined;
   return riverScene(map) ?? (map.version>=4 && !map.detour ? chapter[map.floor-1] : undefined);
 }
 export const seals = {

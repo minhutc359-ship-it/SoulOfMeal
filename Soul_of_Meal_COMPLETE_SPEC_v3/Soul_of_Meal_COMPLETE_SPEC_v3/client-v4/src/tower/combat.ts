@@ -74,8 +74,20 @@ const BOSSES = {
 export const ENEMY_FX = [...new Set([...Object.values(ENEMY_EFFECTS).flat(), ...Object.values(ELEMENT_SHOT), ...Object.values(ELEMENT_HIT),
   ...Object.values(BOSSES).flatMap(boss=>boss.fx)])];
 const affixElements: Partial<Record<Affix, Affinity>> = { burning:'fire', frozen:'ice', electrified:'storm', toxic:'wood', corrupted:'shadow' };
-export function bossName(floor: Floor) { return BOSSES[floor.biome].name; }
+export function bossName(floor: Floor) { return floor.district==='forge'?'Nanh Lửa':floor.district==='snow'?'Tam Vĩ':BOSSES[floor.biome].name; }
 export function actorSprite(enemy: Pick<Encounter, 'type'>, floor: Floor) {
+  if(floor.version>=6){
+    if(enemy.type==='boss'){
+      if(floor.district==='forge')return 'road_boar';
+      if(floor.district==='snow')return 'road_fox';
+      if(floor.biome==='forest')return 'road_king';
+      if(floor.biome==='ruins')return 'road_stone';
+      if(floor.biome==='swamp')return 'road_frog';
+    }
+    if(enemy.type==='grunt')return 'road_squirrel';
+    if(enemy.type==='ranger'||enemy.type==='mage')return 'road_tea';
+    if(enemy.type==='healer')return 'road_rice';
+  }
   if (enemy.type === 'boss') return BOSSES[floor.biome].sprite;
   if (enemy.type === 'ranger') return ['shadow','crystal','astral','corruption'].includes(floor.biome) ? 'mob_tower_bat' : 'pepper';
   return { grunt:'mushroom', tank:'mob_tower_pot', assassin:'mob_tower_chili', mage:'mob_tower_tea', healer:'mob_tower_rice' }[enemy.type];
@@ -93,6 +105,7 @@ function spawnEnemy(encounter: Encounter, floor: Floor, hardcore: boolean): Enem
 }
 
 export class TowerBattle {
+  roads?:import('./roads.ts').Roads;
   readonly map: Floor;
   readonly build: Build;
   readonly state: State;
@@ -127,6 +140,10 @@ export class TowerBattle {
     }
   }
 
+  get roadSkill(){
+    const id=signature(this.heroSprite).skill;
+    return this.roads?.step && !this.build.skills.includes(id) && this.build.skills.length<4?id:null;
+  }
   get stats() { return this.power; }
   get hero() { return this.state.hero; }
   get tick() { return this.state.tick; }
@@ -295,7 +312,7 @@ export class TowerBattle {
       this.fields(true);
     }
     if (h.hp <= 0) this.finish('lost');
-    else if (this.objective.complete) {
+    else if (!this.map.district && this.objective.complete) {
       const immediate = !['explore','treasure','merchant','shrine','rest'].includes(this.map.type);
       if (immediate || this.near(this.map.portal)) this.finish('cleared');
     }
@@ -377,10 +394,11 @@ export class TowerBattle {
     const canMove = h.statuses.stun <= this.tick;
     const canJump = canMove && this.jumpUntil >= this.tick;
     const groundJump = canJump && (was !== null || this.groundUntil >= this.tick);
-    const airJump = canJump && !groundJump && this.map.floor >= 15 && h.jumps < 2;
+    const aerial=this.map.floor>=15 || (this.roads?.step??0)>=3;
+    const airJump = canJump && !groundJump && aerial && h.jumps < 2;
     if (motion && h.dashEnd <= this.tick) h.facing = motion;
     if (canMove && dash && this.tick >= h.dashReady && (!casting || this.tick >= h.cast!.hit + 5)
-      && (was || this.map.floor >= 15)) {
+      && (was || aerial)) {
       h.cast = null;
       h.dashEnd = this.tick + 11;
       h.immune = this.tick + 13;
@@ -407,6 +425,7 @@ export class TowerBattle {
     const rescue=this.surfaces.get(h.safe) ?? this.map.route[0]!;
     const voidLine=this.map.version===1?RECOVERY_Y:Math.min(RECOVERY_Y,rescue.y+122);
     if (h.y>voidLine) {
+      if(this.roads?.flame){this.roads.flame=0;this.emit('effect',h,{label:'Lửa đã tắt',fx:'spawn/poof'});}
       if (!this.state.end) this.hurtHero(Math.ceil(this.power.hp*.15),'neutral',true);
       Object.assign(h,{ x:rescue.x+rescue.width*.5,y:rescue.y,vx:0,vy:0,grounded:rescue.id,cast:null });
       this.jumpUntil = this.groundUntil = -1;
@@ -418,7 +437,7 @@ export class TowerBattle {
     if (this.buffer && !h.cast && h.dashEnd <= this.tick && h.statuses.stun <= this.tick) {
       const request = this.buffer.skill;
       this.buffer = null;
-      const selected = this.build.skills.includes(request) || this.build.ultimate === request ? SKILLS[request] : request === BASIC.id ? BASIC : undefined;
+      const selected = request===this.roadSkill || this.build.skills.includes(request) || this.build.ultimate === request ? SKILLS[request] : request === BASIC.id ? BASIC : undefined;
       if (selected && !this.state.end) this.cast(selected);
     }
   }
@@ -558,9 +577,9 @@ export class TowerBattle {
     if (this.tick >= unit.ready && Math.abs(gap) <= range && Math.abs(h.y-unit.y) < (boss ? 76 : 41)
       && (boss || other < (this.map.floor < 15 ? 1 : 2)) && this.visibleLine(unit,h)) {
       const windup = stats.windup - (unit.affixes.includes('berserker') && unit.hp < unit.maxHp*.4 ? 6 : 0);
-      if(boss && ranged && riverScene(this.map)) {
+      if(boss && ranged && (riverScene(this.map)||this.map.district)) {
         const hit=this.tick+windup;
-        if(this.map.floor===20){
+        if(this.map.floor===20||this.map.district==='forge'){
           this.state.warnings=[{kind:'quake',x:unit.x,y:unit.y,radius:200,hit}];
           if(unit.phase===2)this.state.warnings.push({kind:'quake',x:unit.x,y:unit.y,radius:200,hit:hit+50});
         } else {
@@ -606,15 +625,16 @@ export class TowerBattle {
     for(const w of s.warnings){
       const quake=w.kind==='quake';
       if(w.hit===this.tick){
-        this.emit('effect',w,{hostile:true,fx:quake?'nature/quake':'nature/toxic-puddle',
-          element:quake?'neutral':'wood',size:w.radius,seconds:quake?.45:1.4});
+        const frost=this.map.district==='snow';
+        this.emit('effect',w,{hostile:true,fx:quake?'nature/quake':frost?'ice/ice-spikes':'nature/toxic-puddle',
+          element:quake?'neutral':frost?'ice':'wood',size:w.radius,seconds:quake?.45:1.4});
       }
       // Contact is evaluated once per pulse, independent of rendering or frame rate.
       const elapsed=this.tick-w.hit;
       if(elapsed<0 || elapsed%40!==0 || Math.abs(this.hero.x-w.x)>w.radius)continue;
       if(quake && (!this.hero.grounded || Math.abs(this.hero.y-w.y)>32))continue;
       if(!quake && Math.abs(this.hero.y-w.y)>42)continue;
-      this.hurtHero(enemyStats.boss.atk*this.hpMultiplier*(quake?1.25:.63),quake?'neutral':'wood',false,elapsed===0);
+      this.hurtHero(enemyStats.boss.atk*this.hpMultiplier*(quake?1.25:.63),quake?'neutral':this.map.district==='snow'?'ice':'wood',false,elapsed===0);
     }
     s.warnings=s.warnings.filter(w=>this.tick<w.hit+(w.kind==='quake'?0:80));
   }
@@ -623,7 +643,7 @@ export class TowerBattle {
     const boss = unit.type === 'boss';
     unit.count++;
     unit.ready = this.tick+stats.recovery;
-    if(boss && action.skill==='ranged' && riverScene(this.map)) return;
+    if(boss && action.skill==='ranged' && (riverScene(this.map)||this.map.district)) return;
     const damage = stats.atk * this.hpMultiplier * (1+action.phase*.18);
     const theme = BOSSES[this.map.biome];
     const effect = (boss && unit.element === theme.element ? theme.fx : ENEMY_EFFECTS[unit.element])[action.phase]!;
@@ -698,7 +718,7 @@ export class TowerBattle {
   }
   private shove(enemy: Enemy, delta: number) {
     const home = this.surfaces.get(enemy.home)!;
-    enemy.x = bounded(enemy.x+delta,home.x+12,home.x+home.width-12);
+    enemy.x = bounded(enemy.x+delta,home.x+home.width-12,home.x+12);
   }
   private hurtEnemy(enemy: Enemy, power: number, element: Affinity, canCrit = true, mark = true) {
     if (!enemy.hp) return;
@@ -788,7 +808,7 @@ export class TowerBattle {
       enemy.ready=this.tick+49;
       enemy.cast=null;
       enemy.shield += Math.ceil(enemy.maxHp*.05);
-      this.emit('phase',enemy,{fx:'arcane/magic-circle-cast',label:riverScene(this.map)?(this.map.floor===20?'Chày đá · Nhảy!':'Hoa độc · Tìm khe trống!'):sceneFor(this.map)?(enemy.phase===1?'Bào tử rơi':'Sóng kép'):`Pha ${enemy.phase+1}`});
+      this.emit('phase',enemy,{fx:'arcane/magic-circle-cast',label:this.map.district?(this.map.district==='forge'?'Nhảy qua chấn động':'Tránh hoa băng'):riverScene(this.map)?(this.map.floor===20?'Chày đá · Nhảy!':'Hoa độc · Tìm khe trống!'):sceneFor(this.map)?(enemy.phase===1?'Bào tử rơi':'Sóng kép'):`Pha ${enemy.phase+1}`});
     }
     if (mark && amount && element !== 'neutral') this.applyElement(enemy,element,amount);
   }

@@ -61,7 +61,7 @@
   width:min(100%,177.778dvh);
   height:auto;
   transform:translate(-50%,-50%);
-  image-rendering:pixelated;
+  image-rendering:auto;
 }
 #tower-canvas:focus {outline:none;}
 .tower-hud {

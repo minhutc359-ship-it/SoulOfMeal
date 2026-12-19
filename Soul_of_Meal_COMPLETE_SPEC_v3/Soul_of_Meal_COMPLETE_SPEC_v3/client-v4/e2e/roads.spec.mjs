@@ -1,0 +1,48 @@
+import {test,expect} from '@playwright/test';
+
+test('Accept the broken bowl, walk between districts, resume a visit and return to the same climb',async({page},info)=>{
+  test.setTimeout(65000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const button=name=>page.getByRole('button',{name,exact:true}).first().click();
+  const ready=()=>expect(page.locator('#tower-field')).toHaveAttribute('aria-busy','false',{timeout:15000});
+  const run=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('soul-of-meal.save.v3')).save.modes.infiniteTower.runs.adventure);
+  const screenshot=name=>page.screenshot({path:info.outputPath(name+'.png')});
+  await page.goto('/');
+  await page.locator('#open-tower').click();await button('Vào tháp');await ready();
+  await screenshot('arrival');
+  await button('Trò chuyện');
+  await screenshot('talk');
+  await page.locator('[data-say=start]').click();
+  await expect.poll(async()=> (await run()).roads?.step).toBe(1);
+  const quick=page.locator('#tower-skills [data-spell]').filter({hasText:'Q'});
+  await expect(quick).toBeVisible();
+  if(info.project.use.isMobile)await quick.tap();
+  else await page.keyboard.press('q');
+  await expect(quick.locator('b')).toHaveText(/s$/);
+  await expect(quick).toHaveAttribute('aria-disabled','false',{timeout:15000});
+  if(info.project.use.isMobile)await page.setViewportSize({width:844,height:390});
+  const go=async key=>{
+    await page.locator('#road-open').click();
+    await page.locator('.roads-chart [data-zone='+key+']').click();
+    await page.locator('[data-trip='+key+']').click();
+    await expect.poll(async()=>(await run()).roads?.here).toBe(key);
+    await ready();
+  };
+  await go('town');await screenshot('town');
+  await page.locator('#road-open').click();await screenshot('atlas');
+  await page.locator('[data-zone=snow]').click();
+  await expect(page.locator('#roads-detail')).toContainText('Nanh Lửa');
+  await page.locator('[data-tower=continue]').click();
+  await go('grove');
+  await screenshot('grove');
+  const saved=await run();
+  await page.reload();await page.locator('#open-tower').click();
+  await page.locator('[data-tower=resume]').click();
+  await ready();
+  await expect(page.locator('#tower-floor')).toHaveText('Rừng Hạt Dẻ');
+  await page.locator('#road-open').click();
+  await page.locator('[data-trip=up]').click();await expect.poll(async()=>(await run()).roads.here).toBeNull();
+  await ready();await expect(page.locator('#tower-floor')).toContainText('Tầng 1');
+  expect((await run()).state.hero.x).toBe(saved.state.hero.x);
+  expect(errors).toEqual([]);
+});

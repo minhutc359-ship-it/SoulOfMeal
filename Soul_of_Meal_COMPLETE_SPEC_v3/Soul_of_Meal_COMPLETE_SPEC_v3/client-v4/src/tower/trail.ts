@@ -1,3 +1,4 @@
+import {signs} from './roads.ts';
 import {icon} from '../village/art.ts';
 import {DETOURS,ECHO_GIFTS,echoGift,TYPES,layoutNames,landmarkName,landmarkAction} from './world.ts';
 import type { Landmark,Floor } from './world.ts';
@@ -36,7 +37,7 @@ const notes:Record<Landmark['type'],string>={
   potion:'Hồi 24% HP tối đa.',
   echo:'Mỗi mảnh cho 1 nguyên liệu.',
 };
-export function directions(b:TowerBattle,mark:Landmark) {
+export function directions(b:TowerBattle,mark:Pick<Landmark,'x'|'y'>) {
   const delta=mark.x-b.hero.x;
   return b.near(mark)?'Trong tầm':(Math.abs(delta)<32?'Cùng vị trí':(delta>0?'Phải ':'Trái ')+Math.ceil(Math.abs(delta)/8)+' m')
     +(mark.y<b.hero.y-18?' · trên cao':mark.y>b.hero.y+18?' · bên dưới':'');
@@ -52,16 +53,17 @@ export function trail(b:TowerBattle,choice:string,scene:string,pinned:string){
   const progress=b.state.opened.includes(mark.id);
   const distance=directions(b,mark);
   const echoes=map.landmarks.some(n=>n.type==='echo');
-  return `<div class="trail" data-region="${map.biome}"><div class="trail-title"><b>Tầng ${map.floor} · ${map.detour?DETOURS[map.detour].name:map.name} · ${layoutNames[map.layout]}</b>
-      <span>${b.objective.complete?'Đã hoàn thành':TYPES[map.type]}${echoes?' · Ký ức '+echoCount(b)+'/2':''}</span></div>
+  return `<div class="trail" data-region="${map.biome}"><div class="trail-title"><b>${map.district?'':'Tầng '+map.floor+' · '}${map.detour?DETOURS[map.detour].name:map.name} · ${layoutNames[map.layout]}</b>
+      <span>${map.district?'Đường qua vùng':b.objective.complete?'Đã hoàn thành':TYPES[map.type]}${echoes?' · Ký ức '+echoCount(b)+'/2':''}</span></div>
+    <div class="roads-pins">${signs(b).map(t=>`<button data-pin="road:${t.key}" aria-pressed="${pinned==='road:'+t.key}">${t.title} · ${directions(b,t)}</button>`).join('')}</div>
     <div class="trail-scroll" style="--scene:url('${scene}')"><div class="trail-pan" style="min-width:${Math.ceil(map.width*.45)}px">
       ${map.surfaces.map(s=>`<div class="trail-tile" data-platform="${s.ledge?'high':'low'}" data-seen="${b.state.visited.includes(s.id)}" style="left:${x(s.x)}%;top:${y(s.y)}%;width:${92*s.width/map.width}%"></div>`).join('')}
       ${map.hazards.map(h=>`<img class="trail-hazard" alt="${h.kind==='spikes'?'Gai bật':'Khe lửa'}" src="${h.kind==='spikes'?spikes:vent}" style="left:${x(h.x)}%;top:${y(h.y)}%">`).join('')}
       ${points.map(point=>`<button type="button" data-point="${point.id}" data-done="${b.state.opened.includes(point.id)}" aria-pressed="${point===mark}" aria-label="${landmarkName(point)}" style="left:${x(point.x)}%;top:${y(point.y)}%">${point.type==='echo'?'<img alt="" src="'+echo+'">':icon(marks[point.type])}</button>`).join('')}
       <img class="trail-you" src="${portraits[b.heroSprite as SpiritId]}" alt="Vị trí của bạn" style="left:${x(b.hero.x)}%;top:${Math.min(89,Math.max(15,y(b.hero.y)))}%">
     </div></div>
-    <div class="trail-read"><div><strong>${landmarkName(mark)} · ${progress?'Đã ghé':distance}</strong>
-    <p>${mark.id.startsWith('mark-')?'Thu đủ '+b.objective.total+' mốc trên đường chính để mở cổng. Đã lấy '+b.objective.done+'.':mark.type==='echo'?echoHint(b,mark)+(echoCount(b)===0?' '+notes.echo:''):notes[mark.type]}</p></div>
+    <div class="trail-read"><div><strong>${map.district?'Cổng đổi vùng':landmarkName(mark)} · ${progress?'Đã ghé':distance}</strong>
+    <p>${map.district?'Chọn một địa điểm phía trên để ghim hướng di chuyển.':mark.id.startsWith('mark-')?'Thu đủ '+b.objective.total+' mốc trên đường chính để mở cổng. Đã lấy '+b.objective.done+'.':mark.type==='echo'?echoHint(b,mark)+(echoCount(b)===0?' '+notes.echo:''):notes[mark.type]}</p></div>
     ${progress?'':`<button type="button" data-pin="${mark.id}">${pinned===mark.id?'Bỏ ghim':'Ghim đường'}</button>`}
     <button type="button" class="secondary" data-tower="continue">${b.near(mark)&&!progress?'Trở lại · '+landmarkAction(mark):'Tiếp tục leo'}</button></div>
     </div>`;
