@@ -143,3 +143,20 @@ test('Loot is stable inside a visit and rarer than the old guaranteed equipment'
     assert.ok(Math.abs(mat/n-ingredient)<.04,type+' ingredient '+mat);
   }
 });
+
+test('Atlas travel restores the exact standing position on every village seam',async()=>{
+  const {run,b}=await town();
+  for(const surface of b.map.route.slice(0,-1)){
+    for(const dx of [1,4,7]){
+      const x=surface.x+surface.width+dx;
+      b.hero.x=x;
+      b.advance(1);
+      assert.ok(b.hero.grounded);
+      const away=travel(run,b,'grove');
+      const back=battleFor(travel(away,battleFor(away),'town'));
+      assert.equal(back.hero.x,x);
+      assert.equal(back.hero.grounded,b.hero.grounded);
+      assert.equal(back.hero.y,surface.y);
+    }
+  }
+});

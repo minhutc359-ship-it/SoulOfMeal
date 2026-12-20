@@ -16,8 +16,8 @@ import type { State } from './combat.ts';
 import { ELEMENTS, ITEMS, RUNES, SKILLS, newBuild, powerOf } from './progression.ts';
 import type { Build } from './progression.ts';
 import { guestsFromTower } from '../village/invitations.ts';
-import { BIOMES, GENERATOR, detourFor, chestNames, floorSeed, generateFloor, objectNames } from './world.ts';
-import type { Biome, Detour } from './world.ts';
+import { BIOMES, GENERATOR, PHYSICS, detourFor, chestNames, floorSeed, generateFloor, objectNames } from './world.ts';
+import type { Biome, Detour, Surface } from './world.ts';
 
 export type Mode = 'adventure' | 'hardcore' | 'daily';
 // Only quest rewards earned since this checkpoint need restoring on a wipe.
@@ -233,6 +233,11 @@ export function saveRun(store: SaveStore, record: Run) {
     return {changed:true,value:next};
   });
 }
+// A player's feet can straddle adjacent stones. Match move() even if the center
+// falls between two surface rectangles while the character is grounded.
+function streetAt(route:Surface[],x:number){
+  return route.find(s=>x+PHYSICS.half>s.x&&x-PHYSICS.half<s.x+s.width);
+}
 export function battleFor(run: Run) {
   const map=mapFor(run);
   const visit=run.roads?.here!=null;
@@ -245,7 +250,7 @@ export function battleFor(run: Run) {
       // V4.7 had raised terraces. Land a visitor on the new street below.
       const h=b.hero;
       if(h.grounded && h.y!==228){
-        const street=map.route.find(s=>s.x<=h.x&&h.x<=s.x+s.width);
+        const street=streetAt(map.route,h.x);
         if(street)Object.assign(h,{y:street.y,safe:street.id,grounded:street.id});
       }
     }
@@ -340,7 +345,7 @@ export function travel(run:Run,b:TowerBattle,to:Stop|null,edge=false):Run{
     const gate=edge?signs(next).find(t=>t.to===(typeof from==='number'?null:from)):null;
     const x=gate?.x??r.townX;
     if(x!==undefined){
-      const street=next.map.route.find(s=>s.x<=x&&x<=s.x+s.width);
+      const street=streetAt(next.map.route,x);
       if(street)Object.assign(next.hero,{x,y:street.y,safe:street.id,grounded:street.id});
     }
   }else if(edge && (typeof from==='number' && typeof to==='number' && from>to ||
