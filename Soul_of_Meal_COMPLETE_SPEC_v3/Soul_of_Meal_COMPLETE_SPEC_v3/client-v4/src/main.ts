@@ -127,13 +127,13 @@ function showTitle(moveFocus = false) {
   const label = kind === 'empty' ? 'Bắt đầu' : kind === 'legacy' ? 'Nhập hồ sơ V3.2' : 'Tiếp tục';
   element('journey-action').textContent = label;
   open.setAttribute('aria-label', label);
-  open.setAttribute('aria-description', 'Làng Ẩm Thực · Ngoại truyện');
+  open.setAttribute('aria-description', 'Hồi ức Vị Linh · Sáu chương truyện');
   const tower = save?.modes.infiniteTower;
   const run = isRecord(tower) && isRecord(tower.runs) ? tower.runs.adventure : null;
   const checkpoint = isRecord(run) && isRecord(run.checkpoint) ? run.checkpoint.floor : null;
-  const floor = isRecord(run) ? run.ended ? checkpoint : run.cleared ? Number(run.floor) + 1 : run.floor : null;
+  const floor = isRecord(run) ? run.ended ? checkpoint ?? 1 : run.floor : null;
   element('tower-action').textContent = isRecord(run) && Number.isSafeInteger(floor)
-    ? (run.ended ? 'Về mốc' : 'Tiếp tục') + ' · Tầng ' + floor : 'Hành trình · Tầng 1';
+    ? (run.ended ? 'Về mốc' : isRecord(run.roads) && run.roads.here==='town' ? 'Trong làng' : 'Tiếp tục') + ' · Tầng ' + floor : 'Làng Ẩm Thực · Tầng 1';
   retry.hidden = Boolean(kind);
   exportButton.hidden = !kind || kind === 'empty';
   (needsRepair ? element('repair') : data).prepend(exportButton);

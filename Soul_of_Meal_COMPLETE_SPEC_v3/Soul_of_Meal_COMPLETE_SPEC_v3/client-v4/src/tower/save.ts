@@ -1,8 +1,8 @@
-import { exitRoad, validRoads, mapFor, freshRoads, lockReason, remember, travelIssue, place } from './roads.ts';
+import { signs,nearest,exitRoad, validRoads, mapFor, freshRoads, lockReason, remember, travelIssue, place } from './roads.ts';
 import type { Roads,Stop } from './roads.ts';
 import { validSeal } from './first-feast.ts';
 import type { Seal } from './first-feast.ts';
-import { addItems } from '../core/inventory.ts';
+import { addItems, spendItems } from '../core/inventory.ts';
 import { memoryId, pages } from './memories.ts';
 import { plannedSupper, validKeepsakes } from '../village/supper.ts';
 import type { Save } from '../core/save.ts';
@@ -114,7 +114,7 @@ export function towerStatus(store: SaveStore) {
   return readTower('save' in profile ? profile.save.modes[KEY] : null);
 }
 // This runs in the same save transaction as creating or resuming the run.
-// Equipment and training stay fixed for one climb. A late delivery is allowed once.
+// Gear changes only in town. A late delivery is allowed once.
 function provision(save: Save, run: Run) {
   if(run.mode!=='adventure' || run.build.supplies?.meal) return false;
   const before = powerOf(run.build);
@@ -127,21 +127,23 @@ function provision(save: Save, run: Run) {
   } else delete save.quest.liliaSent;
   if(run.checkpoint) run.checkpoint.build.supplies=structuredClone(run.build.supplies);
   const after=powerOf(run.build);
-  const life=run.state?.hero??run.life;
+  const life=run.roads?.scene?.hero??run.state?.hero??run.life;
   if(life && life.hp>0) {
     life.hp=Math.min(after.hp,life.hp+after.hp-before.hp);
     life.mana=Math.min(after.mana,life.mana+after.mana-before.mana);
   }
   return true;
 }
-export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string, replace: boolean, now = Date.now(), seal:Seal='ward') {
+export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string, replace: boolean, now = Date.now(), seal:Seal='ward', inVillage=false) {
   const recruited = towerSummons();
   return store.transact(draft => {
     const data = readTower(draft.modes[KEY]);
     const day = dailyKey(now);
     const previous = data.runs[mode];
     if (previous && (mode === 'daily' ? previous.day===day : !replace)) {
-      if(provision(draft,previous)){
+      const furnished=provision(draft,previous);
+      // Refreshing a browser while indoors resumes on the street.
+      if(fitInTown(draft,previous)||furnished){
         previous.seq++;
         draft.modes[KEY]=asObject(data);
         return {changed:true,value:previous};
@@ -155,9 +157,10 @@ export function openRun(store: SaveStore, mode: Mode, seed: number, hero: string
     if(mode==='adventure' && validSeal(seal)) record.build.seal=seal;
     provision(draft,record);
     if (!validRun(record,mode)) throw new Error('Invalid tower run');
-    data.runs[mode] = record;
+    const initial=inVillage&&mode==='adventure'?travel(record,battleFor(record),'town'):record;
+    data.runs[mode] = initial;
     draft.modes[KEY] = asObject(data);
-    return {changed:true,value:record};
+    return {changed:true,value:initial};
   });
 }
 export function saveRun(store: SaveStore, record: Run) {
@@ -172,6 +175,10 @@ export function saveRun(store: SaveStore, record: Run) {
       ((next.cleared && !previous.cleared) || next.reached>previous.reached)) {
       draft.quest.liliaReturned=true;
       draft.profile.essence+=2;
+    }
+    if(next.mode==='adventure' && next.roads?.step && !draft.quest.hometownPantry){
+      draft.quest.hometownPantry=true;
+      addItems(draft,{scallion:1,shiitake:1});
     }
     if(next.mode==='adventure' && next.roads?.step===9 && !draft.quest.shadowFerry){
       draft.quest.shadowFerry=true;
@@ -230,7 +237,15 @@ export function battleFor(run: Run) {
   const b=new TowerBattle(map,structuredClone(run.build),run.mode==='hardcore',state ? structuredClone(state) : undefined,run.life ?? undefined,run.hero);
   if(run.mode==='adventure' && run.id!=='practice'){
     b.roads=run.roads?structuredClone({...run.roads,scene:null}):freshRoads();
-    if(b.roads.here==='town')b.state.opened=b.roads.shop.map(i=>'buy:'+i);
+    if(b.roads.here==='town'){
+      b.state.opened=b.roads.shop.map(i=>'buy:'+i);
+      // V4.7 had raised terraces. Land a visitor on the new street below.
+      const h=b.hero;
+      if(h.grounded && h.y!==228){
+        const street=map.route.find(s=>s.x<=h.x&&h.x<=s.x+s.width);
+        if(street)Object.assign(h,{y:street.y,safe:street.id,grounded:street.id});
+      }
+    }
     if(typeof b.roads.here==='number'&&!state){
       b.state.enemies=[];b.state.end='cleared';b.state.ready=true;
       b.state.opened=[]; // Clear maps never pay out twice.
@@ -279,7 +294,7 @@ export function nextFloor(run: Run, battle: TowerBattle, detour:Detour|null=null
   const stats = powerOf(build);
   const restored = run.floor%10===0;
   const checkpoint = restored && run.mode==='adventure' ? {floor,build:structuredClone(build),hero:run.hero,roadStep:run.roads?.step??0,roadPoints:roadPoints(run.roads)} : run.checkpoint;
-  const life = {hp:restored ? stats.hp : Math.min(stats.hp,battle.hero.hp+12),mana:Math.min(stats.mana,battle.hero.mana+13)};
+  const life = {hp:restored ? stats.hp : Math.min(stats.hp,battle.hero.hp+12+(run.roads?.hearth?12:0)),mana:Math.min(stats.mana,battle.hero.mana+13+(run.roads?.hearth?8:0))};
   return { ...run, detour, version:run.mode==='adventure'?GENERATOR:3, floor,build,life,state:null,checkpoint,cleared:false,reached:Math.max(run.reached,run.floor) };
 }
 export function restoreCheckpoint(run: Run): Run {
@@ -310,17 +325,75 @@ export function travel(run:Run,b:TowerBattle,to:Stop|null,edge=false):Run{
   const out=reachFloor(run,b);
   const r=out.roads!;
   const from=r.here??run.floor;
+  if(from==='town'&&b.hero.grounded)r.townX=b.hero.x;
   r.here=to;r.scene=null;r.flame=0;
   if(place(to)&&!r.visited.includes(to))r.visited.push(to);
   const next=battleFor(out);
   next.state.choices=[...b.state.choices];
   next.hero.hp=rescue?next.stats.hp:Math.max(1,Math.min(next.stats.hp,b.hero.hp));
   next.hero.mana=rescue?next.stats.mana:Math.min(next.stats.mana,b.hero.mana);
-  if(edge && (typeof from==='number' && typeof to==='number' && from>to ||
+  if(to==='town'&&!rescue&&!(edge&&from==='grove'&&r.townX!==undefined&&Math.abs(r.townX-next.map.portal.x)<65)){
+    // A physical entrance meets its matching gate. The atlas returns to the last doorstep.
+    const gate=edge?signs(next).find(t=>t.to===(typeof from==='number'?null:from)):null;
+    const x=gate?.x??r.townX;
+    if(x!==undefined){
+      const street=next.map.route.find(s=>s.x<=x&&x<=s.x+s.width);
+      if(street)Object.assign(next.hero,{x,y:street.y,safe:street.id,grounded:street.id});
+    }
+  }else if(edge && (typeof from==='number' && typeof to==='number' && from>to ||
       place(from) && place(to) && exitRoad(r)===from)){
 
     const gate=next.map.portal;
     Object.assign(next.hero,{x:gate.x-34,y:gate.y,safe:gate.surface,grounded:gate.surface,facing:-1});
   }
   return reachFloor(out,next);
+}
+
+// Only the village can fit new equipment during a run. Remove and re-equip
+// without healing: preserve current values and clamp when maximums decrease.
+function fitInTown(save:Save,run:Run) {
+  const r=run.roads;
+  if(run.mode!=='adventure'||r?.here!=='town'||!r.scene)return false;
+  const plan=plannedSupper(save,run.hero),prior=run.build.supplies;
+  if(prior?.rank===plan.rank&&prior.equipment.length===plan.equipment.length&&
+    prior.equipment.every(id=>plan.equipment.includes(id)))return false;
+  run.build.supplies={...plan,meal:prior?.meal??null};
+  if(run.checkpoint)run.checkpoint.build.supplies=structuredClone(run.build.supplies);
+  const stats=powerOf(run.build),h=r.scene.hero;
+  h.hp=Math.min(h.hp,stats.hp);
+  h.mana=Math.min(h.mana,stats.mana);
+  return true;
+}
+export function leaveHouse(store:SaveStore, run:Run) {
+  return store.transact(save=>{
+    const data=readTower(save.modes[KEY]),current=data.runs.adventure;
+    if(!current||current.id!==run.id||current.seq!==run.seq||current.roads?.here!=='town'||!current.roads.scene)
+      throw Error('Village session changed');
+    provision(save,current);
+    fitInTown(save,current);
+    current.seq++;
+    save.modes[KEY]=asObject(data);
+    return {changed:true,value:current};
+  });
+}
+
+// Consume one bowl and light the hearth together. A stale tab cannot charge twice.
+export function serveHearth(store:SaveStore, run:Run){
+  return store.transact(save=>{
+    const data=readTower(save.modes[KEY]),current=data.runs.adventure;
+    const r=current?.roads;
+    if(!current||current.id!==run.id||current.seq!==run.seq||r?.here!=='town'||r.step!==9||
+       !r.archive||r.hearth||!r.scene||r.scene.hero.hp<=0||nearest(battleFor(current))?.key!=='lilia')
+      throw Error('Hearth unavailable');
+    const bowl=['lotus_porridge','lotus_porridge_q1','lotus_porridge_q2'].find(k=>save.inventory.stacks[k]);
+    if(!bowl||!spendItems(save,{[bowl]:1}))return {changed:false,value:null};
+    r.hearth=true;
+    if(!save.quest.hearthFeast){
+      save.quest.hearthFeast=true;
+      save.profile.essence+=3;
+    }
+    current.seq++;
+    save.modes[KEY]=asObject(data);
+    return {changed:true,value:current};
+  });
 }

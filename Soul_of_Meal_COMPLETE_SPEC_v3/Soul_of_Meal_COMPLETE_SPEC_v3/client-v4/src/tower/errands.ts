@@ -4,7 +4,7 @@ import type {TowerBattle} from './combat.ts';
 import {ITEMS} from './progression.ts';
 
 export const thread=[
-  ['Chiếc bát không bóng','Gặp Lilia tại tầng 1 hoặc Trấn Nồi Đồng.','town','lilia'],
+  ['Chiếc bát không bóng','Gặp Lilia tại tầng 1 hoặc Làng Ẩm Thực.','town','lilia'],
   ['Dấu men xanh','Tìm ba mảnh sứ trên người nhóm trộm trong Rừng Hạt Dẻ.','grove','hunt'],
   ['Người giấu gạo','Quay về lối vào rừng, đưa mảnh sứ cho Diệp Nhi.','grove','leaf'],
   ['Tiếng trà reo','Nhảy lên các gác trà. Gõ theo thứ tự Gió → Mây → Trăng.','tea','bell'],
@@ -12,20 +12,22 @@ export const thread=[
   ['Đừng để tắt lửa','Nhận lửa từ Lam Vũ. Chạy tới bếp bên kia cầu trong 36 giây, tránh rơi xuống vực.','port','flame'],
   ['Nợ một bữa cơm','Đến Lò Than Đỏ tìm Nanh Lửa. Nhảy tránh chấn động khi vòng khép lại.','forge','hunt'],
   ['Mùa đông của Tam Vĩ','Hạ Tam Vĩ hoặc dâng ba Ngọc sương tại bàn tế ở đầu Đền Hồ Tuyết.','snow','peace'],
-  ['Chỗ trống bên bếp','Về Trấn Nồi Đồng kể sự thật cho Lilia.','town','lilia'],
+  ['Chỗ trống bên bếp','Về Làng Ẩm Thực kể sự thật cho Lilia.','town','lilia'],
   ['Bếp sáng đèn','Quán đã đón lại vị khách cũ. Hoàn thành các việc phụ hoặc tiếp tục lên Tháp.','town','done'],
 ] as const;
 export const bells=['Gió','Mây','Trăng'];
 export function tracker(b:TowerBattle){
   const r=b.roads!,z=region(r);
-  const [title,line,goal,key]=thread[r.step]!;
+  const [title,line,goal,key]=r.step!==9 ? thread[r.step]! : r.hearth ? ['Lửa làng đã về','Lửa bếp sẽ hồi thêm 12 HP và 8 Mana mỗi khi lên tầng.','town','done'] as const :
+    !r.archive ? ['Trang cuối của Dạ Vũ','Tìm trang sổ trên gác cao tầng 2, 4 và 7 của Tháp. Ghép sổ ở làng.','town','scribe'] as const :
+    ['Bữa cháo đoàn viên','Nấu Cháo hạt sen. Để món trong túi và gặp Lilia ở làng.','town','lilia'] as const;
   const wanted=r.step===3?'bell'+[1,0,2][r.bells]:r.step===5&&!r.flame?'boat':key;
-  const token=r.step===8 && z!=='town'?undefined:signs(b).find(t=>t.key===wanted);
+  const token=r.step>=8 && z!=='town'?undefined:signs(b).find(t=>t.key===wanted);
   const enemy=b.activeEnemies.filter(e=>e.hp>0 && !e.id.startsWith('summon')).sort((a,c)=>Math.abs(a.x-b.hero.x)-Math.abs(c.x-b.hero.x))[0];
   const target=token??(z===goal && r.step!==9?enemy:undefined);
   const delta=target?target.x-b.hero.x:0;
   const direction=target?(Math.abs(delta)>46?(delta>0?'→ ':'← ')+Math.ceil(Math.abs(delta)/10)+' m':target.y<b.hero.y-36?'↑ Nhảy':target.y>b.hero.y+36?'↓ Xuống':token?'Tương tác':'Đánh'):'';
-  const subtitle=r.step===1?count(r,'grove')+'/3 mảnh':r.step===3?'Gõ '+bells[r.bells]:r.step===5&&r.flame?Math.ceil((r.flame-b.tick)/60)+' giây':r.step===7?'Ngọc '+r.pearls.length+'/3':'';
+  const subtitle=r.step===9&&!r.archive?r.pages.length+'/3 trang':r.step===1?count(r,'grove')+'/3 mảnh':r.step===3?'Gõ '+bells[r.bells]:r.step===5&&r.flame?Math.ceil((r.flame-b.tick)/60)+' giây':r.step===7?'Ngọc '+r.pearls.length+'/3':'';
   const local=z===goal||!!token;
   return {title,line,goal,key:wanted,direction,subtitle,local,label:[local?token?.title??title:districts[goal].name,subtitle,local?direction:''].filter(Boolean).join(' · ')};
 }
@@ -34,10 +36,14 @@ export function speak(b:TowerBattle,key:string):Speech{
   const r=b.roads!,s=r.step;
   const say=(line:string,...choices:[string,string][])=>({line,choices});
   if(key==='lilia'){
-    if(s===0)return say('Cậu thử soi vào chiếc bát này xem. Mọi người đều thấy bóng mình, trừ bà bán trà. Tối qua lũ sóc tha ba mảnh men của bà lên rừng. Cậu tìm giúp tớ nhé?', ['start','Nhận việc · Dấu men xanh']);
-    if(s===8&&r.here!=='town')return say('Bà bán trà đang đợi cả hai chúng ta ở Trấn Nồi Đồng. Về đó dọn bữa với tớ nhé.');
+    if(s===0)return say('Đêm Thất Vị, lửa trên Tháp tắt dần. Đến sáng thì bát trong làng bắt đầu mất bóng. Cậu thử soi vào chiếc bát này xem. Mọi người đều thấy bóng mình, trừ bà bán trà. Tối qua lũ sóc tha ba mảnh men của bà lên rừng. Cậu tìm giúp tớ nhé?', ['start','Nhận việc · Dấu men xanh']);
+    if(s===8&&r.here!=='town')return say('Bà bán trà đang đợi cả hai chúng ta ở Làng Ẩm Thực. Về đó dọn bữa với tớ nhé.');
     if(s===8&&r.here==='town')return say(r.freed?'Tam Vĩ đã trả bóng cho bà. Nhìn kìa, nó đang đợi ngoài cửa. Cậu kê thêm một ghế nhé?':'Trong đáy bát có một cái tên. Bà bán trà từng dành cả mùa đông nuôi con cáo ấy. Ta sẽ mời cả hai cùng về.', ['finish','Dọn bữa · Linh vật và 2 Linh Ấn']);
-    if(s===9)return say(r.freed?'Tam Vĩ cuộn đuôi ngủ dưới bếp. Lần đầu tiên cả hai chiếc bóng đều in lên bát.':'Bà bán trà trở về. Mỗi tối bà lại đặt một bát đầy ở bậc cửa, chờ dấu chân trên tuyết.');
+    if(s===1&&r.here==='town')return say('Có hành lá và nấm hương thì nấu được Canh nấm hành. Cất vào túi rồi gói lên Tháp, cậu sẽ đỡ đau khi trúng đòn. Lối vào Rừng Hạt Dẻ ở bên phải vườn nhà Dạ Vũ.');
+    if(s===9&&r.here!=='town')return say('Về làng gặp Dạ Vũ. Chiếc bát đang đợi một cái tên cuối cùng.');
+    if(s===9&&r.archive&&!r.hearth)return say('Ba trang sổ ghép thành một công thức! Bà bán trà từng nấu cháo cho những người gác Tháp. Lấy một gạo đỏ và một hạt sen ở túi, nấu một bát rồi đem lại đây. Đừng gói phần này mang đi nhé.');
+    if(s===9&&r.hearth)return say('Tên từng người gác Tháp đã hiện lại trên thành bát. Từ giờ, mỗi lần lên tầng cậu sẽ hồi thêm 12 HP và 8 Mana.');
+    if(s===9)return say((r.freed?'Tam Vĩ cuộn đuôi ngủ dưới bếp. Lần đầu tiên cả hai chiếc bóng đều in lên bát.':'Bà bán trà trở về. Mỗi tối bà lại đặt một bát đầy ở bậc cửa, chờ dấu chân trên tuyết.')+' Dạ Vũ nói còn thiếu ba trang sổ trên Tháp. Biết đâu trong đó có ghi món bà thích?');
     return say(thread[s]![1]);
   }
   if(key==='leaf')return s===2?say('Sóc chỉ nhặt mảnh bát để lót ổ. Vết răng trên men là của cáo. Ba tiếng chuông ở Trà Viện sẽ gọi được người lái đò. Nhớ gõ Gió, Mây, rồi Trăng. Mình sẽ dạy cậu Khinh công. Chọn một món mang theo nhé.', ['fire','Muối ớt · +1 lực'],['water','Trà gừng · +1 sinh lực']):say(s<2?'Theo dấu những bao hạt dẻ. Tìm đủ ba mảnh rồi quay lại gặp mình.':'Gió đẩy Mây đi, rồi Trăng mới hiện ra. Hãy tìm chuông trên các gác cao.');
@@ -62,7 +68,7 @@ export function act(b:TowerBattle,action=''){
   if(action && !speak(b,k).choices.some(([id])=>id===action))return '';
   const gift=(id:string)=>b.give(id)?ITEMS[id]!.name:'Quy đổi đồ thành vàng';
   if(action==='rest'){b.hero.hp=b.stats.hp;b.hero.mana=b.stats.mana;return 'Đã hồi đầy HP và Mana.';}
-  if(action==='start'){r.step=1;remember(r,b);return 'Mở chiêu riêng của Vị Linh · Phím Q hoặc chạm chiêu. Tới Trấn Nồi Đồng qua Địa đồ.';}
+  if(action==='start'){r.step=1;remember(r,b);return 'Mở chiêu riêng của Vị Linh · Phím Q hoặc chạm chiêu. Ghé bếp nấu canh hoặc tới Rừng Hạt Dẻ.';}
   if(action==='fire'||action==='water'){
     r.step=3;r.choice=action;
     b.build.attributes[action==='fire'?'force':'vitality']++;b.refreshPower();
@@ -82,11 +88,11 @@ export function act(b:TowerBattle,action=''){
   }
   if(action==='free'){
     r.step=8;r.freed=true;r.dead.push('snow-2');b.state.enemies=b.enemies.filter(e=>e.type!=='boss');
-    return 'Tam Vĩ cúi đầu, thả lại chiếc bóng. Về Trấn Nồi Đồng.';
+    return 'Tam Vĩ cúi đầu, thả lại chiếc bóng. Về Làng Ẩm Thực.';
   }
   if(action==='finish'){r.step=9;b.build.points+=2;return 'Bữa cơm đủ người · +2 Linh Ấn · '+gift(r.freed?'relic.special.3.1':'relic.special.0.1');}
   if(k==='pearl'&&region(r)){r.pearls.push(region(r)!);return 'Ngọc sương '+r.pearls.length+'/3 · Dâng tại Đền Hồ Tuyết để cứu Tam Vĩ.';}
-  if(k==='page'){r.pages.push(b.map.floor);return 'Trang sổ '+r.pages.length+'/3 · Mang về cho Dạ Vũ ở trấn.';}
+  if(k==='page'){r.pages.push(b.map.floor);return 'Trang sổ '+r.pages.length+'/3 · Mang về cho Dạ Vũ ở làng.';}
   if(action==='pages'){r.archive=true;b.build.points+=2;return 'Đã ghép Sổ đường núi · +2 Linh Ấn.';}
   if(action==='tea'||action==='port'){r.jobs.push(action);if(action==='tea')b.build.gold+=45;else b.build.points++;return action==='tea'?'+45 vàng':'+1 Linh Ấn';}
   return '';

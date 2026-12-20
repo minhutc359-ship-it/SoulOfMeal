@@ -88,12 +88,24 @@ const UTILITY = ['melee/sword-slash','holy/heal','impacts/crit-hit','impacts/par
 export function warmTowerArt(biome: Biome) {
   return imageAsset(ENVIRONMENTS[biome].bg);
 }
-const spritePages = { grove, guardians, spirits, blade, gate, ridge };
+import villageSprites from './art/village/registry.json';
+import pho from './art/village/pho.webp';
+import goicuon from './art/village/goicuon.webp';
+import banhbao from './art/village/banhbao.webp';
+import caphe from './art/village/caphe.webp';
+import stove from './art/village/stove.webp';
+import garden from './art/village/garden.webp';
+import fishing from './art/village/fishing.webp';
+import restaurant from './art/village/restaurant.webp';
+import armory from './art/village/armory.webp';
+import shrine from './art/village/shrine.webp';
+
+const spritePages = { pho, goicuon, banhbao, caphe, grove, guardians, spirits, blade, gate, ridge };
 type TowerSprite = (typeof atlas)[keyof typeof atlas];
 const towerSprites: Readonly<Partial<Record<string, TowerSprite>>> = atlas;
 
 async function loadTowerSprites(battle: TowerBattle, heroId: string) {
-  const hd:Readonly<Partial<Record<string,{page:string;frames:Record<string,{x:number;y:number;w:number;h:number}>;clips:Record<string,{fps:number;loop:boolean;directions:Record<string,{frames:string[];anchor_normalized:number[]}>}>}>>>=registry;
+  const hd:Readonly<Partial<Record<string,{page:string;frames:Record<string,{x:number;y:number;w:number;h:number}>;clips:Record<string,{fps:number;loop:boolean;directions:Record<string,{frames:string[];anchor_normalized:number[]}>}>}>>>={...registry,...villageSprites};
   const ids = [...new Set([heroId,...signs(battle).map(t=>t.actor).filter((id):id is string=>!!id),'npc_lilia',actorSprite({type:'grunt'},battle.map),
     ...battle.enemies.map(enemy=>actorSprite(enemy,battle.map))])];
   const sprites = await loadSprites(ids.filter(id=>!towerSprites[id]&&!hd[id]));
@@ -106,7 +118,8 @@ async function loadTowerSprites(battle: TowerBattle, heroId: string) {
   return sprites;
 }
 const SKILL_IDS = new Set([...UTILITY,...BASIC_CHAIN.map(step=>step.fx),...ENEMY_FX,...Object.values(SKILLS).map(skill=>skill.fx),...REACTIONS.flatMap(item=>item.fx)]);
-const landscapeProps = { echo, portal, chestOpen, tree, lamp, stall, seal, hollowPot, conch, supplies, gear, relic, herbs, well, memory, guild, kitchen, bridge,spikesIdle,spikesActive,vent,ward,pouch,potion };
+const villageProps={stove,garden,fishing,restaurant,armory,shrine};
+const landscapeProps = { ...villageProps, echo, portal, chestOpen, tree, lamp, stall, seal, hollowPot, conch, supplies, gear, relic, herbs, well, memory, guild, kitchen, bridge,spikesIdle,spikesActive,vent,ward,pouch,potion };
 const groveDecor = ['tree','ward','herbs','tree','conch','tree'] as const;
 const stoneDecor = ['memory','guild','conch','ward','hollowPot','lamp'] as const;
 const coldDecor = ['conch','tree','memory','conch','hollowPot','ward'] as const;
@@ -196,6 +209,14 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
     context.fillRect(x-width/2+1,y+1,Math.max(0,width-2)*ratio,2);
   }
   return {
+    villageTarget(clientX:number,clientY:number){
+      if(battle.map.district!=='town')return;
+      const bounds=canvas.getBoundingClientRect();
+      const x=camera.x+(clientX-bounds.left)*WIDTH/bounds.width;
+      const y=camera.y+(clientY-bounds.top)*HEIGHT/bounds.height;
+      return signs(battle).filter(t=>Math.abs(t.x-x)<=56 && y>=t.y-121 && y<=t.y+10)
+        .sort((a,c)=>Math.abs(a.x-x)-Math.abs(c.x-x))[0];
+    },
     miniMap(canvas:HTMLCanvasElement,pinned:string) {
       const ctx=canvas.getContext('2d')!,m=battle.map;
       const scale=(canvas.width-36)/m.width;
@@ -349,13 +370,21 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         if(x<-96||x>WIDTH+96)continue;
         const npc=token.actor,near=battle.near(token);
         const art=token.art as keyof typeof landscapeProps;
-        if(npc){
-          drawProp(art,x+32,y,124,.89);
+        const building=Object.hasOwn(villageProps,art)||token.key==='spirits';
+        if(building){
+          drawProp(art,x,y,art==='shrine'?82:art==='guild'?83:116);
+        }else if(npc){
+          if(battle.map.district!=='town'||token.key==='lilia')drawProp(art,x+32,y,119,.88);
           drawSprite(context,sprites.get(npc)!,'idle',time*30,x,y,battle.hero.x<token.x?-1:1,npc==='npc_lilia'?71:79);
         }else drawProp(art,x,y,art==='portal'?48:art==='lamp'?41:32);
-        const textY=y-(npc?74:art==='portal'?58:44);
+        const textY=y-(building?(art==='shrine'?90:113):npc?74:art==='portal'?58:44);
+        if(x<-5||x>WIDTH+5)continue;
         frameText(token.title,Math.max(28,Math.min(WIDTH-29,x)),textY,near?9:8,near?'#ffffb0':'#ffde89');
-        if(npc||near)frameText(npc?'!':'◆',x,textY-11+(reduced?0:2*Math.sin(time*4)),12,'#ffce41');
+        const r=battle.roads;
+        const quest=!!npc && (r?.here!=='town'||
+          token.key==='lilia'&&(!r.step||r.step===8||r.step===9&&r.archive&&!r.hearth)||
+          token.key==='scribe'&&!r.archive || token.key==='cook'&&r.jobs.length<2);
+        if(quest||near)frameText(quest?'!':'◆',x,textY-11+(reduced?0:2*Math.sin(time*4)),12,'#ffce41');
       }
       for (const node of [...battle.map.landmarks,battle.map.portal]) {
         const x=node.x-sx,y=node.y-sy;
@@ -456,7 +485,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           context.restore();
         }
       }
-      const airborne=heroId==='chr_bunbo_holinh' && !h.grounded && !cast && !dead && !hurt;
+      const airborne=!h.grounded && !cast && !dead && !hurt;
       drawSprite(context,sprites.get(heroId)!,airborne?h.vy<0?'jump':'fall':pose,reduced?0:age,hx,hy,cast?.direction??h.facing,83,dead?25:cast?cast.end-cast.from:undefined);
       if(battle.roads?.flame && battle.roads.flame>battle.tick)drawProp('lamp',hx,hy-70,18);
       if (h.shield>0) context.drawImage(shield,hx-24,hy-55,48,48);

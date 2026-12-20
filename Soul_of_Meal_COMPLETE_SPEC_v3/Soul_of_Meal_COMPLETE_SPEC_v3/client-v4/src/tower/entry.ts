@@ -2,7 +2,11 @@ import {roadBook,conversation,indicator,hereName,destination} from './road-book.
 import {act,tracker} from './errands.ts';
 import {exitRoad,lockReason,nearest,place,remember,travelIssue,region,signs} from './roads.ts';
 import type {Stop} from './roads.ts';
-import {travel} from './save.ts';
+import {house,houses,villageStep} from './hometown.ts';
+import type {House} from './hometown.ts';
+import type {Token} from './roads.ts';
+import {getSave} from '../adventure/progress.ts';
+import {leaveHouse,serveHearth,travel} from './save.ts';
 import mapThumb from './art/roads/chart.webp';
 import { seals, validSeal, matchingGear, sceneFor, chapterClear } from './first-feast.ts';
 import type { Seal } from './first-feast.ts';
@@ -57,7 +61,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   const owner = new AbortController();
   const { signal } = owner;
   const profile = store.inspect();
-  const saved = 'save' in profile ? profile.save : undefined;
+  let saved = 'save' in profile ? profile.save : undefined;
   const levels = mixerSettings(store);
   const reduced = saved?.settings.reducedMotion===true || matchMedia('(prefers-reduced-motion: reduce)').matches;
   const keys = {...defaults};
@@ -85,6 +89,14 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
           <button type="button" id="tower-map" aria-label="Mở bản đồ nhỏ" data-tower="trail"><canvas width="450" height="105" aria-hidden="true"></canvas></button>
         </div>
         <button type="button" id="road-open" data-tower="roads" hidden><img src="${mapThumb}" alt=""><span>Địa đồ <small id="road-name"></small></span></button>
+        <div id="village-path" hidden>
+          <button data-walk="road">${icon('lotus_charm')}Lên Tháp</button>
+          <button data-walk="kitchen">${icon('herb_broth')}Bếp</button>
+          <button data-walk="garden">${icon('sprout')}Vườn</button>
+          <button data-walk="bag">${icon('bag')}Túi</button>
+          <button data-walk="fishing">${icon('river_carp')}Câu cá</button>
+          <button data-walk="restaurant">${icon('ginger_rice')}Quán</button>
+        </div>
         <div class="portrait-kit"><button type="button" data-tower="gear">${icon('bag')}Trang bị</button>
            <button type="button" data-tower="trail">${icon('lotus_charm')}Đường đi</button></div>
         <div class="tower-notice" id="tower-notice" role="status"></div>
@@ -134,6 +146,8 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   let scene: AbortController | undefined;
   let demo: AbortController | undefined;
   let run: Run | undefined, battle: TowerBattle | undefined;
+  let walkTo:Token|undefined;
+  let inside:(()=>void)|undefined;
   let frame=0, previous=0, lastAutosave=0, lastHud=-1, hitStop=0, loading=false, practice=false;
   let mode: Mode='adventure', runeFilter: Affinity='fire', tab: Panel='lobby';
   let action = {jump:false,dash:false,attack:undefined as string|undefined};
@@ -150,7 +164,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   function sound() { audio ??= towerSound(levels);return audio; }
   function say(message: string) {note.textContent=message;tipTime=performance.now()+4500;}
   function clear() {
-    held.clear();attacks.clear();movementOrder=0;
+    targetWalk();held.clear();attacks.clear();movementOrder=0;
     if (steerTouch && pad.hasPointerCapture(steerTouch.id)) pad.releasePointerCapture(steerTouch.id);
     steerTouch=undefined;pad.dataset.direction='0';
     action={jump:false,dash:false,attack:undefined};battle?.clearInput();
@@ -243,7 +257,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
         <div class="tower-mode-pick" role="group" aria-label="Chế độ leo tháp">
           ${Object.entries(MODES).map(([id,name])=>`<button type="button" class="secondary" data-mode="${id}" aria-pressed="${id===mode}">${name}</button>`).join('')}
         </div>
-        <small>${mode==='adventure'?'Gặp Lilia để nhận nhiệm vụ. Mở Địa đồ để qua lại giữa các vùng.':mode==='hardcore'
+        <small>${mode==='adventure'?'Bắt đầu ở Làng Ẩm Thực. Tìm Lilia, chuẩn bị bữa cơm rồi theo cổng tím lên Tháp.':mode==='hardcore'
           ?'Một mạng. Có thể tạm dừng và tiếp tục trên thiết bị này.':'Mọi người chơi cùng seed theo ngày. Kỷ lục lưu trên thiết bị.'}</small>
         <div class="tower-setup">
           ${mode!=='daily'?`<label>Vị Linh<select id="tower-hero-select">${HEROES.map(actor=>{
@@ -257,14 +271,15 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
           <div><b id="tower-loadout"></b>
           ${recent&&!recent.ended?'<small>Tiếp tục · '+(recent.build.supplies?.meal?
             'Đã dùng một món. Hộp mới sẽ dành cho lượt sau.':validParcel(current.quest.parcel)?
-            'Nhận món đã gói. Giữ trang bị lúc xuất phát.':'Có thể nhận một món từ Túi làng.')+'</small>':''}</div>
+            'Nhận món đã gói. Ghé làng để đổi trang bị.':'Có thể nhận một món từ Túi làng.')+'</small>':''}</div>
         </div>`:''}
         ${mode==='adventure'?`<div class="seal-choice"><b>Dấu bếp · Lượt mới</b>${sealChoices(startingSeal)}
           <small aria-live="polite" id="seal-hint">${seals[startingSeal].effect}</small></div>`:''}
         <div class="tower-lobby-actions">
-          ${available&&!available.ended?`<button type="button" data-tower="resume">Tiếp tục · Tầng ${available.floor}</button>`:''}
+          ${!available&&mode==='adventure'?'<button type="button" data-tower="arrival">Vào làng</button>':''}
+          ${available&&!available.ended?`<button type="button" data-tower="resume">Tiếp tục · ${available.roads?.here!=null?hereName(available.roads.here,available):'Tầng '+available.floor}</button>`:''}
           ${available?.ended&&mode==='adventure'?`<button type="button" data-tower="restore-lobby">Về mốc · Tầng ${available.checkpoint?.floor??1}</button>`:''}
-          ${!(available&&mode==='daily')?`<button type="button" ${available?'class="secondary"':''} data-tower="start">${available?'Lượt mới':'Vào tháp'}</button>`:''}
+          ${!(available&&mode==='daily')?`<button type="button" ${available||mode==='adventure'?'class="secondary"':''} data-tower="start">${available?'Lượt mới':'Vào tháp'}</button>`:''}
           <button type="button" class="secondary" data-tower="training">Luyện tập</button>
           ${record.best>=10?`<button type="button" class="secondary" data-tower="boss">Đấu lại boss</button>`:''}
         </div>
@@ -367,7 +382,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     view?.miniMap(mapCanvas,pinned);
   }
   async function persist() {
-    if (practice||stopAuto||!run||!battle) return;
+    if (inside||practice||stopAuto||!run||!battle) return;
     saveRequested=true;
     if (saving) return saving;
     const drain = async () => {
@@ -396,6 +411,9 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     battle=battleFor(record);
     lobby.hidden=true;
     field.hidden=false;
+    saved=getSave(store);
+    field.dataset.home=String(battle.map.district==='town');
+    get('village-path').hidden=battle.map.district!=='town';
     field.style.setProperty('--vista',`url('${landscape(battle.map)}')`);
     field.setAttribute('aria-busy','true');
     field.inert=true;
@@ -420,7 +438,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       field.setAttribute('aria-busy','false');
       view.render(0,false);
       const message=battle.map.detour ? DETOURS[battle.map.detour].desc : record.floor===1 ? (matchMedia('(pointer: coarse)').matches ? 'Giữ hướng bên trái. Chạm Nhảy hoặc Đánh bằng ngón kia.' : 'Giữ A/D hoặc ← → và bấm Space để vượt khe. J đánh · K né · E tương tác') : chapterEntry(record.floor,battle.map.biome);
-      say(battle.roads?.here!=null?tracker(battle).line:battle.roads && record.floor===1 && !battle.roads.step?
+      say(battle.map.district==='town'&&!battle.roads?.step?'Gặp Lilia trước bếp. Chạm người hoặc mái nhà để tự đi đến đó.':battle.roads?.here!=null?tracker(battle).line:battle.roads && record.floor===1 && !battle.roads.step?
         'Gặp Lilia · Chạm Trò chuyện hoặc bấm E. Mở Địa đồ bằng phím M.':practice && record.floor===1 ? 'Thử chiêu 1 và tuyệt kỹ R · '+signature(record.hero).name+' · '+signature(record.hero).desc : message||sceneFor(battle.map)?.hint||(record.floor===3?'Chạm Linh Ấn trên HUD để chọn hệ chính.':record.floor===5?'Đã mở kỹ năng nguyên tố đầu tiên trong Linh Ấn.':''));
       previous=performance.now();clock.reset();lastHud=-1;lastAutosave=previous;
       canvas.focus({preventScroll:true});
@@ -433,7 +451,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     }
   }
   function loop(now: number) {
-    if (signal.aborted||!battle||!view) return;
+    if (signal.aborted||inside||!battle||!view) return;
     const b=battle;
     const dt=Math.max(0,Math.min(100,now-previous));
     previous=now;
@@ -441,7 +459,20 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if (!paused&&!loading) {
       const left=held.has(keys.left)||held.has('KeyA');
       const right=held.has(keys.right)||held.has('KeyD');
-      const motion=steerTouch?.direction ?? (left&&right?movementOrder:left?-1:right?1:0);
+      let motion=steerTouch?.direction ?? (left&&right?movementOrder:left?-1:right?1:0);
+      if(motion||action.jump||action.dash||action.attack)targetWalk();
+      if(walkTo){
+        const step=villageStep(b,walkTo);
+        if(step.arrived){
+          targetWalk();
+          b.clearInput();
+          interact();
+          if(loading||dialog.open){frame=requestAnimationFrame(loop);return;}
+        }else{
+          motion=step.motion;
+          action.jump=step.jump;
+        }
+      }
       const repeat = attacks.size && !b.hero.cast && b.tick >= (b.hero.cooldowns.basic??0);
       b.inputState({...action,motion,attack:action.attack ?? (repeat?'basic':undefined)});
       action={jump:false,dash:false,attack:undefined};
@@ -491,14 +522,13 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     cancelAnimationFrame(frame);scene?.abort();view?.dispose();view=undefined;battle=undefined;run=undefined;
     stopAuto=false;practice=false;clear();dialog.close();get('tower-loot').hidden=true;
   }
-  async function lobbyAfterSave(village=false) {
+  async function lobbyAfterSave() {
     if (loading) return;
     loading=true;
     await persist();
     if (!stopAuto || practice) {
       disposeBattle();
-      if(village && toBag) toBag();
-      else showLobby();
+      showLobby();
     }
     loading=false;
   }
@@ -535,7 +565,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     const close = next!=='defeat'?`<button type="button" class="secondary tower-close" data-tower="${next==='pause'||next==='fork'||next==='roads'||next==='talk'?'continue':next==='upgrade'?'stats':'plan'}">${next==='pause'?'Tiếp tục':next==='roads'||next==='talk'?'Đóng':'Quay lại'}</button>`:'';
     let body='';
     const button=(action:string,text:string,disabled=false)=>`<button type="button" data-tower="${action}" ${disabled?'disabled':''}>${text}</button>`;
-    if(next==='roads'&&b.roads)body=roadBook(b,run!);
+    if(next==='roads'&&b.roads)body=roadBook(b,run!,getSave(store));
     if(next==='talk'&&b.roads)body=conversation(b);
     const ending=finales[b.map.floor];
     if(next==='reunion' && ending) body=`<section class="tower-reunion"><img src="${landscape(b.map)}" alt="${b.map.name}">
@@ -649,7 +679,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       <div class="tower-market">${Object.entries(keys).map(([id,key])=>`<button type="button" class="secondary" data-binding="${id}">${names[id as keyof typeof keys]} · ${key}</button>`).join('')}</div>
       <p id="tower-bind-msg" role="status"></p>`;
     if (next==='defeat') body=`<p>Tầng ${run!.floor} · Cấp ${build.level} · ${practice?'Luyện tập miễn phí':`Mốc cao nhất lượt này ${Math.max(run!.reached,b.state.end==='cleared'?run!.floor:0)}`}</p>
-       <div class="tower-dialog-actions">${!practice&&run!.mode==='adventure'&&b.state.end==='lost'?b.roads?.here!=null?button('rescue','Hồi sinh ở trấn'):button('checkpoint','Quay về mốc lưu'):''}${button('leave','Về sảnh Tháp')}</div>`;
+       <div class="tower-dialog-actions">${!practice&&run!.mode==='adventure'&&b.state.end==='lost'?b.roads?.here!=null?button('rescue','Hồi sinh ở làng'):button('checkpoint','Quay về mốc lưu'):''}${button('leave','Về sảnh Tháp')}</div>`;
     return `<header><h2 id="tower-dialog-title" tabindex="-1">${title}</h2>${close}</header>${body}`;
   }
 
@@ -723,6 +753,8 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   async function start(next: string,trial?:string,rematch?:number) {
     if (loading) return;
     loading=true;
+    const arrival=next==='arrival'||(next==='start'&&mode==='adventure'&&!!towerStatus(store).runs.adventure);
+    if(next==='arrival')next='start';
     for (const button of lobby.querySelectorAll<HTMLButtonElement>('button')) button.disabled=true;
     sound().confirm();resumeMusic();
     try {
@@ -748,7 +780,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       const seed=text?Number.parseInt(text,16):crypto.getRandomValues(new Uint32Array(1))[0]!;
       const hero=lobby.querySelector<HTMLSelectElement>('#tower-hero-select')?.value??HEROES[0]!.id;
       if (next==='start'&&towerStatus(store).runs[mode]&&mode!=='daily'&&!window.confirm('Bỏ lượt đang lưu và bắt đầu lượt mới?')) return;
-      let record=await openRun(store,mode,seed,hero,next==='start',Date.now(),startingSeal);
+      let record=await openRun(store,mode,seed,hero,next==='start',Date.now(),startingSeal,arrival);
       if (next==='restore-lobby'&&record.ended) record=await saveRun(store,restoreCheckpoint(record));
       await reloadFloor(record);
     } catch (error) {
@@ -790,7 +822,9 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   }
   function confirmToken(choice=''){
     if(!battle)return;
-    const line=act(battle,choice);
+    const gift=choice==='start'&&!getSave(store).quest.hometownPantry;
+    const response=act(battle,choice);
+    const line=gift&&response?'Lilia tặng 1 hành lá và 1 nấm hương. Nấu Canh nấm hành ở bếp. Đã mở chiêu Q.':response;
     if(!line){if(!choice)openPanel('talk');return;}
     sound().confirm();dialog.close();canvas.focus({preventScroll:true});
     battle.emit('reward',battle.hero,{fx:'pickups/collect-burst'});
@@ -801,10 +835,105 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       if(copy)copy.textContent+=' '+line;
     }
   }
+  // Village destinations suspend the exact same climb instead of opening a second game.
+  function targetWalk(target?:Token){
+    if(target===walkTo)return;
+    walkTo=target;
+    for(const btn of get('village-path').querySelectorAll<HTMLButtonElement>('button')){
+      if(target&&btn.dataset.walk===target.key)btn.setAttribute('aria-current','location');
+      else btn.removeAttribute('aria-current');
+    }
+  }
+  function walk(key:string){
+    if(!battle||battle.map.district!=='town'||loading||inside)return;
+    const target=signs(battle).find(t=>t.key===key);
+    if(!target)return;
+    dialog.close();
+    clear();
+    canvas.focus({preventScroll:true});
+    targetWalk(target);
+    say('Đang đến '+target.title+' · Di chuyển để dừng');
+  }
+  canvas.addEventListener('click',event=>{
+    const target=view?.villageTarget(event.clientX,event.clientY);
+    if(target)walk(target.key);
+  },{signal});
+  async function enter(key:House|'adventure'){
+    dialog.close();
+    if(inside||loading||!battle||!run||battle.map.district!=='town'||nearest(battle)?.key!==(key==='adventure'?'scribe':key))return;
+    const room=document.getElementById('adventure-screen')!;
+    loading=true;
+    clear();
+    try {
+      await persist();
+      if(signal.aborted||stopAuto)return;
+      const {mountAdventure}=await import('../adventure/entry.ts');
+      if(signal.aborted)return;
+      host.hidden=true;
+      room.hidden=false;
+      inside=mountAdventure(room,store,()=>void stepOutside(false),music,'',key,()=>void stepOutside(true));
+      cancelAnimationFrame(frame);
+    }catch{
+      host.hidden=false;
+      room.hidden=true;
+      say('Chưa mở được '+(key==='adventure'?'Hồi ức':houses[key])+'. Hãy thử lại.');
+    }finally{loading=false;}
+  }
+  async function stepOutside(climb:boolean){
+    if(loading||!inside||!run)return;
+    loading=true;
+    const prior=provisionsText(run.build.supplies);
+    try{
+      const next=await leaveHouse(store,run);
+      if(signal.aborted)return;
+      inside();inside=undefined;
+      document.getElementById('adventure-screen')!.hidden=true;
+      host.hidden=false;
+      if(climb){
+        try{
+          const up=travel(next,battleFor(next),null);
+          await reloadFloor(await saveRun(store,up));
+        }catch{
+          await reloadFloor(next);
+          say('Chưa qua được cổng. Hãy thử lại khi đứng trên mặt đất.');
+          return;
+        }
+      }else await reloadFloor(next);
+      const change=provisionsText(next.build.supplies);
+      if(prior!==change)say(change?'Đã chuẩn bị · '+change:'Đã cất trang bị ở làng.');
+    }catch{
+      if(signal.aborted)return;
+      if(inside){
+        inside();inside=undefined;
+        document.getElementById('adventure-screen')!.hidden=true;
+        host.hidden=false;
+        disposeBattle();showLobby();
+        get('tower-lobby-message').textContent='Lượt chơi đã thay đổi. Mở lại lượt mới nhất để tiếp tục.';
+      }else say('Chưa qua được cổng. Hãy thử lại.');
+    }finally{loading=false;}
+  }
+  async function serve(){
+    if(!battle||!run||loading)return;
+    loading=true;clear();
+    try{
+      await persist();
+      if(stopAuto||signal.aborted)return;
+      const next=await serveHearth(store,run);
+      if(!next){
+        const line=dialog.querySelector('.road-talk p');
+        if(line)line.textContent='Cần một bát Cháo hạt sen trong Túi đồ. Nấu bằng gạo đỏ và hạt sen rồi chọn Cất vào túi.';
+        return;
+      }
+      await reloadFloor(next);
+      if(battle&&nearest(battle)?.key==='lilia'){sound().victory();openPanel('talk');}
+    }catch{dialog.close();say('Chưa thể dọn bữa. Hãy kiểm tra lượt lưu.');}
+    finally{loading=false;}
+  }
   function interact() {
     if (!battle||loading) return;
     const token=nearest(battle),obj=battle.landmark();
     if(token&&(!obj||Math.abs(token.x-battle.hero.x)<Math.abs(obj.x-battle.hero.x))){
+      if(battle.map.district==='town'&&house(token.key)){void enter(token.key);return;}
       if(token.to!==undefined){void visit(token.to,true);return;}
 
       if(token.key==='shop'){openPanel('merchant');return;}
@@ -1003,9 +1132,12 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if(command==='bag' && !lobby.hidden && !loading){toBag?.();return;}
     if (command==='exit') {exit();return;}
     if (command==='training'){practiceMenu();return;}
-    if (command&&['start','resume','restore-lobby','boss'].includes(command)) {void start(command);return;}
+    if (command&&['start','arrival','resume','restore-lobby','boss'].includes(command)) {void start(command);return;}
     if (!battle||loading) return;
     const b=battle, build=b.build;
+    if(d.walk){walk(d.walk);return;}
+    if(command==='memories'&&tab==='talk'&&dialog.open){void enter('adventure');return;}
+    if(command==='serve'&&tab==='talk'&&dialog.open){void serve();return;}
     if(command==='rescue'&&tab==='defeat'&&b.roads?.here!=null){void visit('town');return;}
     if(command==='roads'&&b.roads){openPanel('roads');return;}
     if(d.say&&tab==='talk'&&dialog.open){confirmToken(d.say);return;}
@@ -1046,7 +1178,9 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     }
     if (command&&['stats','tree','gear','journal','options','upgrade'].includes(command)) openPanel(command as Panel);
     if (command==='leave') void lobbyAfterSave();
-    if (command==='village' && tab==='reunion') void lobbyAfterSave(true);
+    if(command==='village'&&tab==='reunion'){
+      void visit('town').then(()=>{if(battle?.map.district==='town')walk('bag');});
+    }
     if (command==='checkpoint') void transition(true);
     if (command==='jump' && event.detail===0) action.jump=true;
     if (command==='dash' && event.detail===0) action.dash=true;
@@ -1120,5 +1254,5 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   },{signal});
 
   showLobby();
-  return () => {owner.abort();demo?.abort();runeObserver?.disconnect();disposeBattle();audio?.dispose();host.replaceChildren();};
+  return () => {owner.abort();inside?.();demo?.abort();runeObserver?.disconnect();disposeBattle();audio?.dispose();host.replaceChildren();};
 }

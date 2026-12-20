@@ -11,7 +11,7 @@ export type Place = typeof places[number];
 export type Stop = Place | number;
 type District = {name:string;level:number;biome:Biome;route:number[];links:Place[];hint:string};
 export const districts:Record<Place,District>={
-  town:{name:'Trấn Nồi Đồng',level:1,biome:'city',route:[0,0,-20,0,-12,0],links:['grove','port'],hint:'Lilia • nghỉ chân, nhận việc và trở lại Tháp'},
+  town:{name:'Làng Ẩm Thực',level:1,biome:'city',route:[0,0,0,0,0,0],links:['grove','port'],hint:'Gặp Lilia, trồng cây, nấu ăn, câu cá hoặc qua cổng lên Tháp.'},
   grove:{name:'Rừng Hạt Dẻ',level:2,biome:'forest',route:[0,-28,-54,-12,-40,-83,-117,-72,-98,-69,-102,-66],links:['town','tea'],hint:'Sóc Hạt Dẻ • men theo tán cây tìm dấu chân'},
   tea:{name:'Trà Viện Vân Sơn',level:3,biome:'garden',route:[0,-35,-65,-105,-82,-122,-159,-128,-170,-207,-184],links:['grove','port','snow'],hint:'Ba chuông trà • nghe lời Diệp Nhi trước khi gõ'},
   port:{name:'Bến Đom Đóm',level:3,biome:'swamp',route:[0,-15,-38,-6,-32,-10,-40,-19,-4,-39,-13,0],links:['town','tea','forge'],hint:'Lam Vũ • giữ lửa qua cầu gió'},
@@ -20,7 +20,7 @@ export const districts:Record<Place,District>={
 };
 export type Roads={
   here:Stop|null; scene:State|null; visited:Place[]; dead:string[]; paths:number[];
-  step:number; choice:''|'water'|'fire'; bells:number; flame:number; shop:number[];
+  townX?:number; hearth?:boolean; step:number; choice:''|'water'|'fire'; bells:number; flame:number; shop:number[];
   pages:number[]; archive:boolean; pearls:Place[]; freed:boolean; jobs:string[];
 };
 export function freshRoads():Roads{
@@ -32,6 +32,8 @@ export function validRoads(r:unknown,floor:number,state:(v:unknown)=>boolean){
   if(!isRecord(r))return false;
   const list=(v:unknown,n:number,check:(k:unknown)=>boolean)=>Array.isArray(v)&&v.length<=n&&v.every(check)&&new Set(v).size===v.length;
   return (r.here===null ? r.scene===null : (place(r.here)||isCount(r.here)&&r.here>0&&r.here<floor)&&state(r.scene))
+    && (r.townX===undefined || typeof r.townX==='number' && Number.isFinite(r.townX) && r.townX>=0 && r.townX<=4096)
+    && (r.hearth===undefined || typeof r.hearth==='boolean' && (!r.hearth||r.step===9&&r.archive===true))
     && list(r.visited,6,place)&&list(r.pearls,6,place)&&list(r.pages,3,k=>[2,4,7].includes(Number(k))&&isCount(k))
     && list(r.dead,64,k=>typeof k==='string'&&/^(grove|port|tea|snow|forge)-[0-9]+$/.test(k))
     && list(r.paths,100,k=>isCount(k)&&k>0&&k<=100&&!!detourFor(k))
@@ -55,7 +57,7 @@ export function mapFor(run: Run){
     const width=i===0?435:boss && i===arena?560:here==='town'?310:bridge?185:245+((i*29)%71);
     const s={id:'road'+i,x,y:228+rise,width,ledge:false,bridge};
     route.push(s);surfaces.push(s);
-    if(i>0 && i<d.route.length-1 && !bridge && !(here==='port'&&i===10) && !(boss&&i===arena)){
+    if(here!=='town' && i>0 && i<d.route.length-1 && !bridge && !(here==='port'&&i===10) && !(boss&&i===arena)){
       surfaces.push({...s,x:x+52,y:s.y-66,width:width-104,id:'high'+i,ledge:true,bridge:i%3===0});
     }
     x+=width+(i===d.route.length-1?0:here==='town'?8:22+i%3*10);
@@ -123,6 +125,7 @@ export function signs(b:TowerBattle):Token[]{
   }
   const z=region(r);
   if(!z){
+    if(map.floor===1 && r.here===null)add('village','Về làng','portal',0,18,undefined,false,'town');
     if(map.floor>1)add('back','Tầng '+(map.floor-1),'portal',0,21,undefined,false,map.floor-1);
     if(map.floor===1||map.floor%10===1)add('lilia','Lilia','kitchen',0,map.floor===1?101:178,'npc_lilia');
     if([2,4,7].includes(map.floor)&&!r.pages.includes(map.floor)){
@@ -132,15 +135,21 @@ export function signs(b:TowerBattle):Token[]{
     return nodes;
   }
   const left=z==='town'?null:places[places.indexOf(z)-1]!;
-  add('road',left?districts[left].name:'Về Tháp','portal',0,32,undefined,false,left);
+  add('road',left?districts[left].name:'Lên Tháp','shrine',0,32,undefined,false,left);
   if(z==='town'){
     add('lilia','Lilia','kitchen',0,143,'npc_lilia');
-    add('bed','Nghỉ chân','lamp',0,315);
-    add('scribe','Dạ Vũ','guild',1,155,'chr_caphe_davu');
-    add('shop','Tiệm đồ','stall',5,78);
-    add('cook','Bạch Ngọc','stall',3,112,'chr_banhbao_bachngoc');
-    add('grove','Rừng Hạt Dẻ','tree',2,130,undefined,false,'grove');
-    add('port','Bến Đom Đóm','conch',4,145,undefined,false,'port');
+    add('kitchen','Bếp làng','stove',0,402);
+    add('garden','Vườn làng','garden',1,92);
+    add('bag','Túi đồ · Rèn','armory',2,238);
+    add('restaurant','Quán Vạn Vị','restaurant',3,227);
+    add('fishing','Bến cá','fishing',4,252);
+    add('spirits','Nhà Vị Linh','guild',5,156);
+    add('bed','Nghỉ chân','lamp',0,279);
+    add('scribe','Dạ Vũ','guild',1,239,'chr_caphe_davu');
+    add('shop','Tiệm đồ','stall',5,51);
+    add('cook','Bạch Ngọc','stall',3,65,'chr_banhbao_bachngoc');
+    add('grove','Rừng Hạt Dẻ','tree',2,77,undefined,false,'grove');
+    add('port','Bến Đom Đóm','conch',4,68,undefined,false,'port');
   }
   if(z==='grove')add('leaf','Diệp Nhi','tree',0,164,'chr_goicuon_diepnhi');
   if(z==='tea')for(const [i,key] of ['Mây','Gió','Trăng'].entries())add('bell'+i,key,'ward',2+i*3,75,undefined,true);
@@ -155,5 +164,7 @@ export function signs(b:TowerBattle):Token[]{
 }
 export function nearest(b:TowerBattle){
   const h=b.hero;
-  return signs(b).filter(t=>Math.abs(t.y-h.y)<39&&Math.abs(t.x-h.x)<=55).sort((a,c)=>Math.abs(a.x-h.x)-Math.abs(c.x-h.x))[0];
+  const tokens=signs(b).filter(t=>Math.abs(t.y-h.y)<39&&Math.abs(t.x-h.x)<=55).sort((a,c)=>Math.abs(a.x-h.x)-Math.abs(c.x-h.x));
+  // The stairway back to the village yields to Lilia at the first spawn.
+  return tokens.find(t=>t.key==='lilia')??tokens[0];
 }

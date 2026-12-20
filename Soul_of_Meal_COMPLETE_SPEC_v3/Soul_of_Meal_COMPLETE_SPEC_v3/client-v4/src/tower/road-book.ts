@@ -1,3 +1,5 @@
+import {townGuide} from './hometown.ts';
+import type {Save} from '../core/save.ts';
 import {places,districts,region,place,lockReason,nearest,travelIssue,count,signs} from './roads.ts';
 import type {Stop,Place} from './roads.ts';
 import {speak,tracker} from './errands.ts';
@@ -15,7 +17,7 @@ import './roads.css';
 const points={town:[18,73],grove:[19,30],tea:[50,28],port:[48,78],forge:[81,76],snow:[83,34]};
 const chapters=[...chapter,...river];
 export const hereName=(stop:Stop|null,run:Run)=>place(stop)?districts[stop].name:'Tầng '+(stop??run.floor)+' · '+(chapters[(stop??run.floor)-1]?.name??'Vô tận');
-export function roadBook(b:TowerBattle,run:Run){
+export function roadBook(b:TowerBattle,run:Run,save?:Save){
   const r=b.roads!,task=tracker(b),busy=travelIssue(b);
   const zoneButton=(id:Place)=>{
     const locked=lockReason(run,id);
@@ -28,15 +30,20 @@ export function roadBook(b:TowerBattle,run:Run){
   const district=region(r);
   const open=lockReason(run,goal);
   const next=r.here===null?'':`<button data-trip="up">Về lượt leo · Tầng ${run.floor}</button>`;
-  const row=task.local||r.step===9?'':`<button data-zone="${open?'town':goal}">Tới ${districts[open?'town':goal].name}</button>`;
+  const missing=[2,4,7].find(f=>!r.pages.includes(f));
+  const row=r.step===9&&!r.archive&&missing
+    ? missing<run.floor&&r.here!==missing?`<button data-zone="${missing}">Tìm trang sổ · Tầng ${missing}</button>`:
+      missing>run.floor?`<p>Tiếp tục leo đến tầng ${missing}.</p>`:''
+    :task.local||r.hearth?'':`<button data-zone="${open?'town':goal}">Tới ${districts[open?'town':goal].name}</button>`;
   return `<div class="roads-atlas">
     <div class="roads-left">
       <div class="roads-chart" style="background-image:url('${chart}')">${places.map(zoneButton).join('')}</div>
       <div class="roads-location"><b>${hereName(r.here,run)}</b> ${next}</div>
+      ${district==='town'&&save?townGuide(b,save):''}
       <div class="road-floors"><b>Lối Tháp</b>${list.map(n=>`<button data-zone="${n}" aria-pressed="${r.here===n}" title="${hereName(n,run)}">${n}</button>`).join('')}${!limit?'<small>Qua cổng để mở đường về tầng trước.</small>':''}</div>
     </div>
     <section class="roads-log">
-      <small>CHUYẾN ĐÒ MẤT BÓNG · ${Math.min(9,r.step+1)}/9</small>
+      <small>${r.step===9?'SAU CHUYẾN ĐÒ':'CHUYẾN ĐÒ MẤT BÓNG · '+(r.step+1)+'/9'}</small>
       <h3>${task.title}</h3>
       <p>${task.line} <b>${task.subtitle}</b></p>
       ${busy?'<p role="status">'+busy+'</p>':row}
@@ -44,9 +51,9 @@ export function roadBook(b:TowerBattle,run:Run){
       ${r.step===9?'<p>Quà lần đầu về làng · 3 tinh hoa, 2 gạo đỏ, 2 gừng và 2 hạt sen.</p>':''}
       ${b.roadSkill?'<small>Q · Chiêu riêng khi còn ô trống</small>':''}
       ${r.step>=3?'<small>Khinh công · Nhảy hai lần, né trên không</small>':''}
-      <details><summary>Việc của dân trấn</summary>
+      <details><summary>Việc của dân làng</summary>
       <p>Dạ Vũ · Sổ đường núi ${r.archive?'đã trả':r.pages.length+'/3'}<br>Gác cao tầng 2, 4, 7 · +2 Linh Ấn.</p>
-      <p>Bạch Ngọc · Dọn đường đồi trà ${r.jobs.includes('tea')?'đã trả':count(r,'tea')+'/3'} và bến đò ${r.jobs.includes('port')?'đã trả':count(r,'port')+'/4'}. Về trấn nhận vàng và Linh Ấn.</p>
+      <p>Bạch Ngọc · Dọn đường đồi trà ${r.jobs.includes('tea')?'đã trả':count(r,'tea')+'/3'} và bến đò ${r.jobs.includes('port')?'đã trả':count(r,'port')+'/4'}. Về làng nhận vàng và Linh Ấn.</p>
       <p>Ngọc sương ${r.pearls.length}/3 · ${(['grove','tea','port'] as const).map(id=>(r.pearls.includes(id)?'✓ ':'')+districts[id].name).join(' · ')}.</p></details>
       ${district?'<small>Đường nối · '+districts[district].links.map(id=>'<button data-zone="'+id+'">'+districts[id].name+'</button>').join(' ')+'</small>':''}
       <button class="secondary" data-tower="trail">Xem địa hình</button>
@@ -62,14 +69,20 @@ export function conversation(b:TowerBattle){
   const t=nearest(b);
   if(!t)return '';
   const speech=speak(b,t.key);
+  const r=b.roads!;
+  const hearth=t.key==='lilia'&&r.here==='town'&&r.step===9&&r.archive&&!r.hearth;
   const portrait=t.actor==='npc_lilia'?lilia:t.actor?portraits[t.actor as SpiritId]:null;
   return `<article class="road-talk">${portrait?`<img src="${portrait}" alt="">`:icon('lotus_charm')}
    <div><small>${b.map.name}</small><h3>${t.title}</h3><p>${speech.line}</p>
    <div class="tower-dialog-actions">${speech.choices.map(([id,text])=>`<button data-say="${id}">${text}</button>`).join('')}
+   ${r.here==='town'&&t.key==='scribe'?'<button data-tower="memories">Đọc Hồi ức Vị Linh</button>':''}
+   ${r.here==='town'&&t.key==='lilia'&&r.step===1?'<button data-walk="grove">Đi tới Rừng Hạt Dẻ</button>':''}
+   ${hearth?'<button data-tower="serve">Mời một bát cháo · Thắp lửa</button>':''}
+   ${r.here==='town'&&t.key==='lilia'?'<button data-walk="kitchen">Đến bếp</button><button data-walk="road">Lên Tháp</button>':''}
    <button data-tower="roads" class="secondary">Địa đồ</button></div></div></article>`;
 }
 export function indicator(b:TowerBattle){
   const r=b.roads!,task=tracker(b);
   const next=signs(b).find(t=>t.key===task.key);
-  return r.step===9?'Bếp sáng đèn':next||r.here!==null?task.label:task.title;
+  return r.step===9?task.title:next||r.here!==null?task.label:task.title;
 }

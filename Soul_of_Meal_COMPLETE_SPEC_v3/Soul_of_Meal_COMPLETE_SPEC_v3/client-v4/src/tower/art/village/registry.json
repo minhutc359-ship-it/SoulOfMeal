@@ -1,0 +1,1166 @@
+{
+  "chr_goicuon_diepnhi": {
+    "page": "goicuon",
+    "frames": {
+      "0": {
+        "x": 2,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "1": {
+        "x": 262,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "2": {
+        "x": 522,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "3": {
+        "x": 782,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "4": {
+        "x": 2,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "5": {
+        "x": 262,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "6": {
+        "x": 522,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "7": {
+        "x": 782,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "8": {
+        "x": 2,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "9": {
+        "x": 262,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "10": {
+        "x": 522,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "11": {
+        "x": 782,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "12": {
+        "x": 2,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "13": {
+        "x": 262,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "14": {
+        "x": 522,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "15": {
+        "x": 782,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 4,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "jump": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "2"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "fall": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "3"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "8",
+              "9",
+              "10",
+              "11"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "12",
+              "13"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "14"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "15"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "8",
+              "9",
+              "10",
+              "11"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "ultimate_01": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "12",
+              "13"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "chr_pho_lamvu": {
+    "page": "pho",
+    "frames": {
+      "0": {
+        "x": 2,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "1": {
+        "x": 262,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "2": {
+        "x": 522,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "3": {
+        "x": 782,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "4": {
+        "x": 2,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "5": {
+        "x": 262,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "6": {
+        "x": 522,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "7": {
+        "x": 782,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "8": {
+        "x": 2,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "9": {
+        "x": 262,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "10": {
+        "x": 522,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "11": {
+        "x": 782,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "12": {
+        "x": 2,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "13": {
+        "x": 262,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "14": {
+        "x": 522,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "15": {
+        "x": 782,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 4,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "jump": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "2"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "fall": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "3"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "8",
+              "9",
+              "10",
+              "11"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "12",
+              "13"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "14"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "15"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "8",
+              "9",
+              "10",
+              "11"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "ultimate_01": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "12",
+              "13"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "chr_banhbao_bachngoc": {
+    "page": "banhbao",
+    "frames": {
+      "0": {
+        "x": 2,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "1": {
+        "x": 262,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "2": {
+        "x": 522,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "3": {
+        "x": 782,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "4": {
+        "x": 2,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "5": {
+        "x": 262,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "6": {
+        "x": 522,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "7": {
+        "x": 782,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "8": {
+        "x": 2,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "9": {
+        "x": 262,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "10": {
+        "x": 522,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "11": {
+        "x": 782,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "12": {
+        "x": 2,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "13": {
+        "x": 262,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "14": {
+        "x": 522,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "15": {
+        "x": 782,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 4,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "jump": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "2"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "fall": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "3"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "8",
+              "9",
+              "10",
+              "11"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "12",
+              "13"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "14"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "15"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "8",
+              "9",
+              "10",
+              "11"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "ultimate_01": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "12",
+              "13"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  },
+  "chr_caphe_davu": {
+    "page": "caphe",
+    "frames": {
+      "0": {
+        "x": 2,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "1": {
+        "x": 262,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "2": {
+        "x": 522,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "3": {
+        "x": 782,
+        "y": 2,
+        "w": 256,
+        "h": 256
+      },
+      "4": {
+        "x": 2,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "5": {
+        "x": 262,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "6": {
+        "x": 522,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "7": {
+        "x": 782,
+        "y": 262,
+        "w": 256,
+        "h": 256
+      },
+      "8": {
+        "x": 2,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "9": {
+        "x": 262,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "10": {
+        "x": 522,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "11": {
+        "x": 782,
+        "y": 522,
+        "w": 256,
+        "h": 256
+      },
+      "12": {
+        "x": 2,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "13": {
+        "x": 262,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "14": {
+        "x": 522,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      },
+      "15": {
+        "x": 782,
+        "y": 782,
+        "w": 256,
+        "h": 256
+      }
+    },
+    "clips": {
+      "idle": {
+        "fps": 4,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "1",
+              "0"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "jump": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "2"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "fall": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "3"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "run": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_a": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "8",
+              "9",
+              "10",
+              "11"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "skill_01": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "12",
+              "13"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "hit": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "14"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "defeat": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "15"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "attack_b": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "8",
+              "9",
+              "10",
+              "11"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "ultimate_01": {
+        "fps": 10,
+        "loop": false,
+        "directions": {
+          "E": {
+            "frames": [
+              "12",
+              "13"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      },
+      "walk": {
+        "fps": 12,
+        "loop": true,
+        "directions": {
+          "E": {
+            "frames": [
+              "4",
+              "5",
+              "6",
+              "7"
+            ],
+            "anchor_normalized": [
+              0.5,
+              0.9
+            ]
+          }
+        }
+      }
+    }
+  }
+}
