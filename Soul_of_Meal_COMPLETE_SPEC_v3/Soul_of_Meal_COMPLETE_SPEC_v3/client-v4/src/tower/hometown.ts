@@ -33,7 +33,7 @@ export function townGuide(b:TowerBattle, save:Save){
   const text=next&&!r.archive?'Tìm trang sổ ở tầng 2, 4 và 7. Gặp Dạ Vũ để ghép lại.':next&&hasBowl?'Mang cháo đến Lilia để thắp lại lửa làng.':next?'Nấu Cháo hạt sen rồi đem về cho Lilia. Giữ món trong túi.':line;
   return `<div class="town-guide"><b>${order}</b><p>${text}</p>
     <div class="road-floors">
-      ${signs(b).filter(t=>house(t.key)||['road','scribe','cook','bed','lilia'].includes(t.key)).map(t=>
+      ${signs(b).filter(t=>house(t.key)||['road','board','scribe','cook','bed','lilia'].includes(t.key)).map(t=>
         `<button data-walk="${t.key}">${t.key===target?'★ ':''}${t.title}</button>`).join('')}
     </div></div>`;
 }

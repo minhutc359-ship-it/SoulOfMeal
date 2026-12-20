@@ -145,7 +145,7 @@ export const RECIPES = [
 ] as const;
 export type Find = { kind: ChestKind | Landmark['type']; floor: number; item: string | null; traded: boolean;
   gold: number; ingredients: number; hp: number; mana: number; points: number; shield?: number };
-export type Build = { seal?: import('./first-feast.ts').Seal; blessing?: 'lantern'|'moon'; supplies?: Keepsakes; level: number; exp: number; points: number; gold: number; ingredients: number; primary: Element | null;
+export type Build = { history?:string[]; seal?: import('./first-feast.ts').Seal; blessing?: 'lantern'|'moon'; supplies?: Keepsakes; level: number; exp: number; points: number; gold: number; ingredients: number; primary: Element | null;
   secondary: Element | null; attributes: Record<Attribute, number>; learned: string[]; skills: string[]; ultimate: string | null;
   inventory: string[]; gear: Partial<Record<Slot, string>>; meal: number | null; ascension: number; awakened: boolean; mastery: number; lastFind?: Find; pendingAttributes?: number[] };
 export function newBuild(): Build {

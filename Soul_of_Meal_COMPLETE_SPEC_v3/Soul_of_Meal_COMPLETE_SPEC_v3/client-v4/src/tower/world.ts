@@ -2,7 +2,9 @@ import { createSeededRng } from '../core/clock.ts';
 
 import { chapter } from './first-feast.ts';
 import { river, fragments } from './river.ts';
-export const GENERATOR = 6;
+import {raiseGallery} from './pass.ts';
+import type {Gallery} from './pass.ts';
+export const GENERATOR = 7;
 export const WIDTH = 480;
 export const HEIGHT = 270;
 export const HZ = 60;
@@ -82,7 +84,7 @@ export function detourFor(floor:number):Detour|null {
   const step=floor%10;
   return step===3||step===7?'lantern':step===5||step===9?'moon':null;
 }
-export type Floor = { district?: string; detour?: Detour; floor: number; seed: number; biome: Biome; name: string; type: FloorType; variant: number;
+export type Floor = { gallery?:Gallery; district?: string; detour?: Detour; floor: number; seed: number; biome: Biome; name: string; type: FloorType; variant: number;
   width: number; surfaces: Surface[]; route: Surface[]; decor: Decor[]; spawn: Point; portal: Landmark;
   landmarks: Landmark[]; encounters: Encounter[]; hazards: Hazard[]; layout: FloorLayout; version: number; fallback: boolean; threat: number };
 
@@ -184,13 +186,29 @@ export function validateFloor(floor: Floor) {
     if (!canJump(a, b) || !canJump(b, a) || b.x <= a.x + a.width) return false;
     reached.add(b.id);
   }
-  for (const surface of floor.surfaces.filter(item => item.ledge)) {
+  const gallery=floor.gallery;
+  const high=new Set(gallery?[...gallery.walk,...gallery.crown,...gallery.left.slice(1),...gallery.right.slice(1)]:[]);
+  for (const surface of floor.surfaces.filter(item => item.ledge&&!high.has(item.id))) {
     const owner = floor.route.find(item => surface.x > item.x && surface.x + surface.width < item.x + item.width);
     if (!owner || !canJump(owner, surface) || !canJump(surface, owner)) return false;
     reached.add(surface.id);
   }
   const loft=floor.surfaces.filter(s=>s.id.startsWith('loft'));
   if( loft.length && (loft.length!==2 || !canJump(loft[0]!,loft[1]!) || !canJump(loft[1]!,loft[0]!)) ) return false;
+  if(gallery){
+    const connect=(path:string[])=>{
+      if(!reached.has(path[0]!))return false;
+      for(let i=1;i<path.length;i++){
+        const a=ids.get(path[i-1]!),b=ids.get(path[i]!);
+        if(!a||!b||!canJump(a,b)||(a.y===b.y&&!canJump(b,a)))return false;
+        reached.add(b.id);
+      }
+      return true;
+    };
+    if(!connect(gallery.left)||!connect(gallery.right)||!connect(gallery.walk)||
+       !connect([gallery.crown[0]!.replace('crown-','gallery-'),...gallery.crown])||
+       !reached.has(gallery.flower))return false;
+  }
   const supported = (point: Point, id: string) => {
     const platform = ids.get(id);
     return platform && reached.has(id) && point.x > platform.x + 10 && point.x < platform.x + platform.width - 10 && point.y === platform.y;
@@ -407,9 +425,10 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
 export function generateFloor(run: number, floor: number, hardcore = false, version = GENERATOR, detour?:Detour) {
   if(detour!==undefined && (detour!==detourFor(floor)||hardcore||version<3)) throw new RangeError('Invalid detour');
   if (!Number.isSafeInteger(run) || run < 0 || run > 0xffff_ffff || !Number.isSafeInteger(floor) || floor < 1 ||
-    floor >= Number.MAX_SAFE_INTEGER || ![1,2,3,4,5,GENERATOR].includes(version)) throw new RangeError('Invalid tower seed or floor');
+    floor >= Number.MAX_SAFE_INTEGER || ![1,2,3,4,5,6,GENERATOR].includes(version)) throw new RangeError('Invalid tower seed or floor');
   for (let trial = 0; trial <= 5; trial++) {
     const candidate = build(run, floor, trial, hardcore, version, detour);
+    if(!hardcore)raiseGallery(candidate);
     if (validateFloor(candidate)) return candidate;
   }
   throw new Error('The authored fallback floor must be traversable');

@@ -1,3 +1,5 @@
+import {sale,spoils} from './forge.ts';
+import {counts,quarry} from './orders.ts';
 import { createSeededRng } from '../core/clock.ts';
 import { castValue,castTicks,BASIC, BASIC_CHAIN, ITEMS, REACTIONS, SKILLS, gainExperience, loot, powerOf } from './progression.ts';
 import type { Build, Element, Find, Skill } from './progression.ts';
@@ -99,6 +101,7 @@ const enemyElement = (enemy: Encounter, floor: Floor): Affinity =>
 
 function spawnEnemy(encounter: Encounter, floor: Floor, hardcore: boolean): Enemy {
   const hp = Math.max(1, Math.round(enemyStats[encounter.type].hp * scaling(floor.floor).hp
+    * (floor.version<6 ? 1 : encounter.type==='boss'?1.32:encounter.affixes.length?1.44:floor.floor===1?1.18:1.30)
     * (encounter.affixes.length ? 1.35 : 1) * (hardcore ? 1.18 : 1)));
   return {...encounter, hp, maxHp: hp, vx:0, vy:0, grounded:encounter.home, cast:null, ready:0, hurt:0, dead:null, phase:0,
     face:-1,phaseGuard:0, shield:encounter.affixes.includes('shielded') ? Math.round(hp * .32) : 0, count:0, statuses:status(), element:enemyElement(encounter,floor)};
@@ -126,7 +129,7 @@ export class TowerBattle {
     this.build = build;
     this.power = powerOf(build);
     this.surfaces = new Map(map.surfaces.map(item => [item.id,item]));
-    this.hpMultiplier = scaling(map.floor).attack * (hardcore ? 1.16 : 1);
+    this.hpMultiplier = scaling(map.floor).attack * (map.version>=6&&map.floor>1?1.09:1) * (hardcore ? 1.16 : 1);
     const ground = map.route[0]!.id;
     this.state = saved ?? { tick:0, hero: {...map.spawn, vx:0, vy:0, grounded:ground, safe:ground, facing:1, jumps:0,
       hp: Math.min(life?.hp ?? this.power.hp,this.power.hp), mana: Math.min(life?.mana ?? this.power.mana,this.power.mana),
@@ -244,6 +247,11 @@ export class TowerBattle {
         }
       }
     }
+    if(this.roads){
+      const work=this.roads.work??=counts();
+      if(item&&!traded)work.satchel++;
+      if(object.type==='herbs')work.herb+=3;
+    }
     if (object.type==='pouch') this.build.gold += 12 + Math.floor(Math.sqrt(this.map.floor)*3);
     if (object.type==='potion') this.hero.hp = bounded(hp+Math.ceil(this.power.hp*.24),this.power.hp);
     if (object.type==='ward') {
@@ -262,7 +270,7 @@ export class TowerBattle {
     const item=ITEMS[id];
     if (!item) return false;
     if (this.build.inventory.includes(id) || this.build.inventory.length >= 48) {
-      this.build.gold += 8 + item.tier * 3;
+      this.build.gold += sale(item);
       return false;
     }
     this.build.inventory.push(id);
@@ -850,9 +858,27 @@ export class TowerBattle {
     const exp = enemy.type==='boss'?80:elite?42:12+Math.floor(Math.sqrt(this.map.floor)*4);
     gainExperience(this.build,Math.floor(exp*(this.hardcore?1.18:1)),this.map.floor);
     if (this.map.floor >= 2) for (let lv=old+1;lv<=this.build.level;lv++) this.state.choices.push(lv);
-    this.build.gold += enemy.type==='boss' ? 36 : elite ? 14 : 3;
-    if (enemy.type === 'boss' || elite || this.state.nextId % 3 === 0) this.build.ingredients++;
-    if (enemy.type==='boss' || elite) this.give(loot(this.map.seed,this.map.floor,this.state.nextId,enemy.type==='boss'));
+    const gold=this.build.gold;
+    if(!enemy.id.startsWith('summon')){
+      const prize=spoils(this.map,enemy,enemy.id.startsWith('hunt-')?this.roads?.patrol?.round:0);
+      this.build.gold+=prize.gold;
+      this.build.ingredients+=prize.ingredients;
+      const kept=prize.item&&this.give(prize.item);
+      const boss=enemy.type==='boss';
+      if(this.roads){
+        const work=this.roads.work??=counts();
+        work.kill++;work.herb+=prize.ingredients;
+        if(boss)work.boss++;else if(elite)work.elite++;
+        if(kept)work.satchel++;
+      }
+      const name=boss?bossName(this.map):(elite?'Tinh anh · ':'')+quarry[enemy.type];
+      const coins=this.build.gold-gold;
+      const extra=prize.item?' · '+ITEMS[prize.item]!.name+(kept?'':' (quy đổi)'):'';
+      const text='+'+coins+' vàng'+(prize.ingredients?' · +'+prize.ingredients+' nguyên liệu':'')+extra;
+      this.build.history=[(this.map.district?this.map.name:'Tầng '+this.map.floor)+' · '+name+' · '+text+' · +'+Math.floor(exp*(this.hardcore?1.18:1))+' EXP',
+        ...this.build.history??[]].slice(0,8);
+      this.emit('reward',enemy,{fx:kept?'pickups/collect-burst':'ui/coin-collect',label:kept?ITEMS[prize.item!]!.name:'+'+coins+' vàng'+(prize.ingredients?' · +'+prize.ingredients+' NL':'')});
+    }
     if (this.power.relic === 3) this.hero.hp = bounded(this.hero.hp+5+this.power.relicRank,this.power.hp);
     if (this.power.key?.element==='wood'&&this.power.key.index===1) {
       this.hero.shield = Math.max(this.hero.shield,Math.ceil(this.power.hp*.14));

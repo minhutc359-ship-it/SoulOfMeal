@@ -96,3 +96,7 @@ button[data-display][aria-pressed='true'] { color: #ffe8a2; border-color: #f1cf8
   text-decoration: none;
   font-weight: 650;
 }
+
+@media (orientation:portrait){
+  body:has(#tower-field:not([hidden])) #display-notice{display:none}
+}

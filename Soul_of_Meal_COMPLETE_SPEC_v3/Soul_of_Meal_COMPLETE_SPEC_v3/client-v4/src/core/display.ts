@@ -53,7 +53,7 @@ export function initDisplay() {
   function onRotation() {
     if (!requested || !touch.matches) return;
     if (landscape.matches) report();
-    else report('Xoay ngang thiết bị để chơi toàn màn hình ngang.', true);
+    else report('Xoay ngang để mở rộng tầm nhìn.');
   }
 
   async function toggle() {

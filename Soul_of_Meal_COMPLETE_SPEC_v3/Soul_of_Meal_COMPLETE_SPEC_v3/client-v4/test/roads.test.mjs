@@ -112,7 +112,7 @@ test('Old floor stays in version 5 until the gate, side trips cannot affect dail
   const t=travel(r,b,'town');r=travel(t,battleFor(t),null);
   assert.equal(r.version,5);
   b=battleFor(r);Object.assign(b.hero,b.map.portal);Object.assign(b.state,{end:'cleared',ready:true});
-  assert.equal(nextFloor(r,b).version,6);
+  assert.equal(nextFloor(r,b).version,7);
   for(const mode of ['daily','hardcore'])assert.throws(()=>travel({...run,mode},b,'town'));
 });
 

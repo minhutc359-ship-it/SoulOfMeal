@@ -56,7 +56,7 @@ export function roadBook(b:TowerBattle,run:Run,save?:Save){
       <p>Bạch Ngọc · Dọn đường đồi trà ${r.jobs.includes('tea')?'đã trả':count(r,'tea')+'/3'} và bến đò ${r.jobs.includes('port')?'đã trả':count(r,'port')+'/4'}. Về làng nhận vàng và Linh Ấn.</p>
       <p>Ngọc sương ${r.pearls.length}/3 · ${(['grove','tea','port'] as const).map(id=>(r.pearls.includes(id)?'✓ ':'')+districts[id].name).join(' · ')}.</p></details>
       ${district?'<small>Đường nối · '+districts[district].links.map(id=>'<button data-zone="'+id+'">'+districts[id].name+'</button>').join(' ')+'</small>':''}
-      <button class="secondary" data-tower="trail">Xem địa hình</button>
+      <button data-tower="orders">Bảng việc · Săn quái</button> <button class="secondary" data-tower="trail">Xem địa hình</button>
     </section></div>`;
 }
 export function destination(b:TowerBattle,run:Run,id:Stop){

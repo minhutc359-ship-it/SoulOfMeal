@@ -1,5 +1,7 @@
 // PROPOSED. The active climb stays suspended while the party travels.
 // Only the current excursion needs a full combat snapshot.
+import {validCounts,validPatrol} from './orders.ts';
+import type {Patrol,counts} from './orders.ts';
 import { generateFloor, validateFloor, detourFor } from './world.ts';
 import type { Floor, Surface, Encounter, Point, Biome } from './world.ts';
 import type { TowerBattle, State } from './combat.ts';
@@ -11,7 +13,7 @@ export type Place = typeof places[number];
 export type Stop = Place | number;
 type District = {name:string;level:number;biome:Biome;route:number[];links:Place[];hint:string};
 export const districts:Record<Place,District>={
-  town:{name:'Làng Ẩm Thực',level:1,biome:'city',route:[0,0,0,0,0,0],links:['grove','port'],hint:'Gặp Lilia, trồng cây, nấu ăn, câu cá hoặc qua cổng lên Tháp.'},
+  town:{name:'Làng Ẩm Thực',level:1,biome:'city',route:[0,0,0,0,0,0,0],links:['grove','port'],hint:'Gặp Lilia, trồng cây, nấu ăn, câu cá hoặc qua cổng lên Tháp.'},
   grove:{name:'Rừng Hạt Dẻ',level:2,biome:'forest',route:[0,-28,-54,-12,-40,-83,-117,-72,-98,-69,-102,-66],links:['town','tea'],hint:'Sóc Hạt Dẻ • men theo tán cây tìm dấu chân'},
   tea:{name:'Trà Viện Vân Sơn',level:3,biome:'garden',route:[0,-35,-65,-105,-82,-122,-159,-128,-170,-207,-184],links:['grove','port','snow'],hint:'Ba chuông trà • nghe lời Diệp Nhi trước khi gõ'},
   port:{name:'Bến Đom Đóm',level:3,biome:'swamp',route:[0,-15,-38,-6,-32,-10,-40,-19,-4,-39,-13,0],links:['town','tea','forge'],hint:'Lam Vũ • giữ lửa qua cầu gió'},
@@ -20,6 +22,7 @@ export const districts:Record<Place,District>={
 };
 export type Roads={
   here:Stop|null; scene:State|null; visited:Place[]; dead:string[]; paths:number[];
+  work?:ReturnType<typeof counts>; patrol?:Patrol;
   townX?:number; hearth?:boolean; step:number; choice:''|'water'|'fire'; bells:number; flame:number; shop:number[];
   pages:number[]; archive:boolean; pearls:Place[]; freed:boolean; jobs:string[];
 };
@@ -32,6 +35,7 @@ export function validRoads(r:unknown,floor:number,state:(v:unknown)=>boolean){
   if(!isRecord(r))return false;
   const list=(v:unknown,n:number,check:(k:unknown)=>boolean)=>Array.isArray(v)&&v.length<=n&&v.every(check)&&new Set(v).size===v.length;
   return (r.here===null ? r.scene===null : (place(r.here)||isCount(r.here)&&r.here>0&&r.here<floor)&&state(r.scene))
+    && (r.work===undefined||validCounts(r.work)) && (r.patrol===undefined||validPatrol(r.patrol))
     && (r.townX===undefined || typeof r.townX==='number' && Number.isFinite(r.townX) && r.townX>=0 && r.townX<=4096)
     && (r.hearth===undefined || typeof r.hearth==='boolean' && (!r.hearth||r.step===9&&r.archive===true))
     && list(r.visited,6,place)&&list(r.pearls,6,place)&&list(r.pages,3,k=>[2,4,7].includes(Number(k))&&isCount(k))
@@ -45,7 +49,7 @@ export function validRoads(r:unknown,floor:number,state:(v:unknown)=>boolean){
 export const region=(r:Roads)=>place(r.here)?r.here:null;
 export function mapFor(run: Run){
   const r=run.roads,here=r?.here;
-  if(typeof here==='number')return generateFloor(run.seed,here,false,6,r?.paths.includes(here)?detourFor(here)??undefined:undefined);
+  if(typeof here==='number')return generateFloor(run.seed,here,false,run.version>=7?7:6,r?.paths.includes(here)?detourFor(here)??undefined:undefined);
   if(!here)return generateFloor(run.seed,run.floor,run.mode==='hardcore',run.version,run.detour??undefined);
   const d=districts[here],boss=here==='forge'||here==='snow';
   const map=generateFloor(run.seed,d.level,false,6);
@@ -54,7 +58,7 @@ export function mapFor(run: Run){
   const arena=d.route.length-2;
   for(const [i,rise] of d.route.entries()){
     const bridge=here==='port'&&i%2===1;
-    const width=i===0?435:boss && i===arena?560:here==='town'?310:bridge?185:245+((i*29)%71);
+    const width=i===0?435:boss && i===arena?560:here==='town'?(i===6?355:310):bridge?185:245+((i*29)%71);
     const s={id:'road'+i,x,y:228+rise,width,ledge:false,bridge};
     route.push(s);surfaces.push(s);
     if(here!=='town' && i>0 && i<d.route.length-1 && !bridge && !(here==='port'&&i===10) && !(boss&&i===arena)){
@@ -66,10 +70,11 @@ export function mapFor(run: Run){
   const roles={town:[],grove:['grunt','grunt','grunt','ranger','grunt'],tea:['ranger','grunt','mage'],
     port:['ranger','ranger','ranger','grunt'],forge:['tank','assassin','boss'],snow:['mage','healer','boss']} as const;
   roles[here].forEach((type,index)=>{
-    const id=here+'-'+index;
-    if(r!.dead.includes(id))return;
+    const hunt=r?.patrol?.camp===here?r.patrol:undefined;
+    const id=hunt?'hunt-'+index:here+'-'+index;
+    if(hunt?hunt.kills.includes(id):r!.dead.includes(id))return;
     const lane=route[type==='boss'?arena:1+index*2]!;
-    encounters.push({id,home:lane.id,type,x:lane.x+Math.round(lane.width*.64),y:lane.y,affixes:[],wave:0,gate:false});
+    encounters.push({id,home:lane.id,type,x:lane.x+Math.round(lane.width*.64),y:lane.y,affixes:hunt&&index===0?['shielded']:[],wave:0,gate:false});
   });
   const result:Floor={...map,district:here,biome:d.biome,name:d.name,type:boss?'boss':here==='town'?'rest':'combat',
     spawn:{x:90,y:228},portal:{id:'portal',type:'portal',surface:last.id,x:last.x+last.width-80,y:last.y},
@@ -100,6 +105,10 @@ export function travelIssue(b:TowerBattle){
 }
 export function remember(r:Roads,b:TowerBattle){
   if(!place(r.here))return;
+  if(r.patrol?.camp===r.here){
+    const p=r.patrol;
+    for(const e of b.enemies)if(e.hp<=0&&e.id.startsWith('hunt-')&&!p.kills.includes(e.id))p.kills.push(e.id);
+  }
   for(const e of b.enemies)if(e.hp<=0&&e.id.startsWith(r.here+'-')&&!r.dead.includes(e.id))r.dead.push(e.id);
   if(r.step===1 && count(r,'grove')>=3)r.step=2;
   if(r.step===6 && r.dead.includes('forge-2'))r.step=7;
@@ -125,6 +134,17 @@ export function signs(b:TowerBattle):Token[]{
   }
   const z=region(r);
   if(!z){
+    const g=map.gallery;
+    if(g){
+      for(const path of [g.left,g.right]){
+        const s=map.surfaces.find(n=>n.id===path[1])!;
+        nodes.push({key:'wind'+(path===g.left?'W':'E'),title:path===g.left?'Gác tây':'Gác đông',art:'wind',x:s.x+s.width*.5,y:s.y});
+      }
+      if(r.here===null&&!b.state.opened.includes('bloom')){
+        const s=map.surfaces.find(n=>n.id===g.flower)!;
+        nodes.push({key:'bloom',title:'Sen Huyết',art:'bloom',x:s.x+s.width*.5,y:s.y});
+      }
+    }
     if(map.floor===1 && r.here===null)add('village','Về làng','portal',0,18,undefined,false,'town');
     if(map.floor>1)add('back','Tầng '+(map.floor-1),'portal',0,21,undefined,false,map.floor-1);
     if(map.floor===1||map.floor%10===1)add('lilia','Lilia','kitchen',0,map.floor===1?101:178,'npc_lilia');
@@ -142,11 +162,12 @@ export function signs(b:TowerBattle):Token[]{
     add('garden','Vườn làng','garden',1,92);
     add('bag','Túi đồ · Rèn','armory',2,238);
     add('restaurant','Quán Vạn Vị','restaurant',3,227);
-    add('fishing','Bến cá','fishing',4,252);
-    add('spirits','Nhà Vị Linh','guild',5,156);
-    add('bed','Nghỉ chân','lamp',0,279);
+    add('fishing','Bến cá','fishing',4,224);
+    add('spirits','Nhà Vị Linh','hall',5,210);
+    add('board','Bảng việc','board',0,268);
+    add('bed','Nghỉ chân','inn',6,68);
     add('scribe','Dạ Vũ','guild',1,239,'chr_caphe_davu');
-    add('shop','Tiệm đồ','stall',5,51);
+    add('shop','Tiệm đồ','market',5,53);
     add('cook','Bạch Ngọc','stall',3,65,'chr_banhbao_bachngoc');
     add('grove','Rừng Hạt Dẻ','tree',2,77,undefined,false,'grove');
     add('port','Bến Đom Đóm','conch',4,68,undefined,false,'port');

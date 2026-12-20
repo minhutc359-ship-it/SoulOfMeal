@@ -1,3 +1,8 @@
+import {galleryHint} from './pass.ts';
+import {orderBoard} from './order-board.ts';
+import {claimOrder} from './save.ts';
+import {camps,canHunt} from './orders.ts';
+import {price,forge,sell} from './forge.ts';
 import {roadBook,conversation,indicator,hereName,destination} from './road-book.ts';
 import {act,tracker} from './errands.ts';
 import {exitRoad,lockReason,nearest,place,remember,travelIssue,region,signs} from './roads.ts';
@@ -53,7 +58,7 @@ const defaults = { left:'ArrowLeft', right:'ArrowRight', jump:'Space', attack:'K
 const names: Record<keyof typeof defaults,string> = {left:'Trái',right:'Phải',jump:'Nhảy',attack:'Đánh',dash:'Né',
   interact:'Tương tác',stats:'Chỉ số',tree:'Linh Ấn',slot0:'Kỹ năng 1',slot1:'Kỹ năng 2',slot2:'Kỹ năng 3',slot3:'Kỹ năng 4',ultimate:'Tuyệt kỹ' };
 type Motion = -1|0|1;
-type Panel = 'roads'|'talk'|'seals'|'reunion'|'fork'|'trail'|'lobby'|'pause'|'stats'|'tree'|'gear'|'merchant'|'camp'|'options'|'journal'|'upgrade'|'defeat';
+type Panel = 'orders'|'roads'|'talk'|'seals'|'reunion'|'fork'|'trail'|'lobby'|'pause'|'stats'|'tree'|'gear'|'merchant'|'camp'|'options'|'journal'|'upgrade'|'defeat';
 const number = new Intl.NumberFormat('vi-VN');
 
 export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void,
@@ -160,6 +165,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   let musicKey = '';
   let stopAuto = false;
   let tipTime = 0;
+  let orderNotice='';
 
   function sound() { audio ??= towerSound(levels);return audio; }
   function say(message: string) {note.textContent=message;tipTime=performance.now()+4500;}
@@ -366,6 +372,19 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       route.dataset.pinned='true';
       route.textContent=roadPoint.title+' · '+directions(b,roadPoint);
     }
+    const hunt=b.roads?.patrol;
+    if(hunt&&hunt.camp===b.map.district){
+      const quarry=b.enemies.filter(e=>e.hp>0&&e.id.startsWith('hunt-')).sort((a,c)=>Math.abs(h.x-a.x)-Math.abs(h.x-c.x))[0];
+      if(!pinned)route.textContent=quarry?'Mục tiêu · '+directions(b,quarry):'Địa đồ · Về làng';
+      get('tower-goal').textContent=hunt.kills.length<camps[hunt.camp].size?
+        'Đợt săn '+hunt.round+' · '+hunt.kills.length+'/'+camps[hunt.camp].size:'Đã dọn đường · Về làng';
+    }
+    const guard=b.map.gallery&&b.enemies.find(e=>e.hp>0&&e.home.startsWith('gallery-'));
+    if(guard&&!pinned&&b.enemies.every(e=>e.hp<=0||e===guard)){
+      route.textContent='Quái trên gác · '+directions(b,guard);
+    }else if(b.map.gallery&&!b.state.deliveryEnd&&(!pinned||pinned==='portal')&&(b.objective.complete||b.state.ready||h.x>b.map.width-360)){
+      route.textContent=galleryHint(b.map,h);
+    }
     const atPortal=b.near(b.map.portal);
     const openedChest=nearby?.type==='chest' && b.state.opened.includes(nearby.id);
     const label=token&&(!nearby || Math.abs(token.x-h.x)<Math.abs(nearby.x-h.x))?token.actor?'Trò chuyện':token.key==='back'?'Quay về':token.key.startsWith('bell')?'Gõ chuông':token.to?'Đi tới':token.title:
@@ -503,7 +522,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
         sound().victory();
         say(!practice && run?.mode==='adventure' && b.build.supplies?.meal && !saved?.quest.liliaReturned && !delivered
           ? 'Chiếc bát hiện tên Lilia! +2 tinh hoa về làng. Hãy gặp lại cô ấy.'
-          : 'Đã hoàn thành tầng. Đi tới cổng để tiếp tục.');
+          : b.map.gallery?'Đã mở cổng · '+galleryHint(b.map,b.hero)+'. Chạm trụ ngọc để lên gác.':'Đã hoàn thành tầng. Đi tới cổng để tiếp tục.');
         if(!practice&&b.build.supplies?.meal)delivered=true;
         if (practice) openPanel('defeat');
         else if (run?.mode==='adventure' && (b.map.floor===10 || finales[b.map.floor])) openPanel('reunion');
@@ -536,6 +555,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if (!battle) return;
     if(next==='gear'&&tab!=='gear'){chosenItem='';slot=undefined;}
     if(next==='trail'&&tab!=='trail')point=pinned;
+    const dialogScroll=dialog.open&&next===tab&&(next==='gear'||next==='orders')?dialog.scrollTop:0;
     tab=next;
     demo?.abort();
     runeObserver?.disconnect();
@@ -557,14 +577,16 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       runeObserver.observe(board);
     }
     dialog.querySelector('h2')?.focus({preventScroll:true});
+    dialog.scrollTop=dialogScroll;
   }
   function panelContents(next: Panel): string {
     const b=battle!, build=b.build;
-    const title={roads:'Địa đồ Vạn Vị',talk:'Chuyến đò mất bóng',seals:'Chọn Dấu bếp',reunion:'Bữa cơm đoàn tụ',fork:'Chọn đường · Tầng '+number.format(b.map.floor+1),trail:'Đường lên Tháp',lobby:'Lượt leo',pause:'Tạm dừng',stats:'Chỉ số nhân vật',tree:'Bảng Linh Ấn',gear:'Túi trang bị',merchant:'Quầy Lilia',camp:'Lửa trại',
+    const title={orders:'Bảng việc làng',roads:'Địa đồ Vạn Vị',talk:'Chuyến đò mất bóng',seals:'Chọn Dấu bếp',reunion:'Bữa cơm đoàn tụ',fork:'Chọn đường · Tầng '+number.format(b.map.floor+1),trail:'Đường lên Tháp',lobby:'Lượt leo',pause:'Tạm dừng',stats:'Chỉ số nhân vật',tree:'Bảng Linh Ấn',gear:'Túi trang bị',merchant:'Quầy Lilia',camp:'Lửa trại',
       options:'Điều khiển và âm thanh',journal:'Sổ bếp của Lilia',upgrade:'Linh hồn thức tỉnh',defeat:b.state.end==='lost'?'Vị Linh đã gục':'Đã xong lượt luyện'}[next];
-    const close = next!=='defeat'?`<button type="button" class="secondary tower-close" data-tower="${next==='pause'||next==='fork'||next==='roads'||next==='talk'?'continue':next==='upgrade'?'stats':'plan'}">${next==='pause'?'Tiếp tục':next==='roads'||next==='talk'?'Đóng':'Quay lại'}</button>`:'';
+    const close = next!=='defeat'?`<button type="button" class="secondary tower-close" data-tower="${next==='pause'||next==='orders'||next==='fork'||next==='roads'||next==='talk'?'continue':next==='upgrade'?'stats':'plan'}">${next==='pause'?'Tiếp tục':next==='orders'||next==='roads'||next==='talk'?'Đóng':'Quay lại'}</button>`:'';
     let body='';
     const button=(action:string,text:string,disabled=false)=>`<button type="button" data-tower="${action}" ${disabled?'disabled':''}>${text}</button>`;
+    if(next==='orders'&&b.roads)body=orderBoard(getSave(store),b,orderNotice);
     if(next==='roads'&&b.roads)body=roadBook(b,run!,getSave(store));
     if(next==='talk'&&b.roads)body=conversation(b);
     const ending=finales[b.map.floor];
@@ -593,7 +615,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     const talent=signature(b.heroSprite);
     const wait=seconds((b.hero.cooldowns.signature??0)-b.tick);
     if (next==='pause') body=`${b.map.version>=5?`<div class="talent-note"><b>${talent.name} · ${wait?'Còn '+wait+' s':'Sẵn sàng'}</b><br>Đòn thường thứ ba trúng địch · ${talent.desc} Hồi sau 6 giây.</div>`:''}${scene?`<div class="chapter-cue"><b>${scene.name}</b><p>${scene.hint}</p></div>`:''}<p>Mã tháp <b>${hexSeed(run!.seed)}</b> · Tầng ${run!.floor} · ${MODES[run!.mode]}</p>
-      <div class="tower-dialog-actions">${build.seal?button('seals','Dấu bếp · '+seals[build.seal].name):''}${(b.map.floor===10 || ending) && b.state.end==='cleared' && !practice && run?.mode==='adventure'?button('reunion',ending?'Xem lại kết chương':'Bữa cơm đoàn tụ'):''}${b.roads?button('roads','Địa đồ Vạn Vị'):''}${button('trail','Bản đồ tầng')}${button('stats','Chỉ số nhân vật')}${button('tree','Bảng Linh Ấn')}${button('gear','Trang bị')}${button('journal','Sổ bếp')}${button('options','Cài đặt')}
+      <div class="tower-dialog-actions">${build.seal?button('seals','Dấu bếp · '+seals[build.seal].name):''}${(b.map.floor===10 || ending) && b.state.end==='cleared' && !practice && run?.mode==='adventure'?button('reunion',ending?'Xem lại kết chương':'Bữa cơm đoàn tụ'):''}${b.roads?button('roads','Địa đồ Vạn Vị')+button('orders','Bảng việc · Săn quái'):''}${button('trail','Bản đồ tầng')}${button('stats','Chỉ số nhân vật')}${button('tree','Bảng Linh Ấn')}${button('gear','Trang bị')}${button('journal','Sổ bếp')}${button('options','Cài đặt')}
         ${button('save','Lưu lượt',practice)}${button('leave','Về sảnh Tháp')}</div>`;
     if (next==='stats') {
       const h=b.hero, stats=b.stats, percent=(n:number)=>number.format(Math.round(n*100))+'%';
@@ -664,7 +686,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       ${next==='merchant'?`<div class="tower-market">
         ${[0,1,2].map(i=>{
           const id=loot(b.map.seed,b.map.floor,55+i,b.map.floor>=7&&i===2);
-          return `<button type="button" class="secondary" data-buy-gear="${i}" ${build.gold<25+i*14||b.state.opened.includes('buy:'+i)?'disabled':''}>${icon(ITEMS[id]!.slot)}<b>${ITEMS[id]!.name}</b>+${ITEMS[id]!.value} ${ATTRIBUTES[ITEMS[id]!.stat]} · ${25+i*14} vàng</button>`;
+          return `<button type="button" class="secondary" data-buy-gear="${i}" ${build.gold<price(i,b.map.floor)||build.inventory.length>=48||build.inventory.includes(id)||b.state.opened.includes('buy:'+i)?'disabled':''}>${icon(ITEMS[id]!.slot)}<b>${ITEMS[id]!.name}</b>+${ITEMS[id]!.value} ${ATTRIBUTES[ITEMS[id]!.stat]} · ${build.inventory.includes(id)?'Đã sở hữu':build.inventory.length>=48?'Kho đầy':price(i,b.map.floor)+' vàng'}</button>`;
         }).join('')}</div>`:''}
       <div class="tower-market">${RECIPES.map((meal,index)=>`<button type="button" class="secondary" data-recipe="${index}" ${build.ingredients<meal.ingredients?'disabled':''}>
         ${icon(['river_grill','carp_soup','herb_broth','lotus_porridge','moon_broth','ginger_rice'][index]!)}
@@ -929,6 +951,25 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     }catch{dialog.close();say('Chưa thể dọn bữa. Hãy kiểm tra lượt lưu.');}
     finally{loading=false;}
   }
+  async function orders(task?:string,day?:number){
+    if(!battle?.roads||!run||loading||practice||run.mode!=='adventure'||battle.state.end==='lost')return;
+    loading=true;clear();orderNotice='';
+    try{
+      await persist();
+      if(signal.aborted||stopAuto)return;
+      if(task&&day!==undefined){
+        const next=await claimOrder(store,run,task,day);
+        if(signal.aborted)return;
+        orderNotice='Đã nhận '+(next.build.gold-run.build.gold)+' vàng Tháp và tinh hoa về làng.';
+        battle.build.gold=next.build.gold;
+        run=next;sound().victory();hud();
+      }
+      openPanel('orders');
+    }catch{
+      orderNotice='Bảng việc đã thay đổi. Kiểm tra lại phần thưởng và ngày nhận.';
+      if(!signal.aborted)openPanel('orders');
+    }finally{loading=false;}
+  }
   function interact() {
     if (!battle||loading) return;
     const token=nearest(battle),obj=battle.landmark();
@@ -936,6 +977,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       if(battle.map.district==='town'&&house(token.key)){void enter(token.key);return;}
       if(token.to!==undefined){void visit(token.to,true);return;}
 
+      if(token.key==='board'){void orders();return;}
       if(token.key==='shop'){openPanel('merchant');return;}
       confirmToken();return;
     }
@@ -1136,6 +1178,21 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if (!battle||loading) return;
     const b=battle, build=b.build;
     if(d.walk){walk(d.walk);return;}
+    if(command==='orders'){void orders();return;}
+    if(tab==='orders'&&dialog.open&&b.roads&&run){
+      const r=b.roads;
+      if(d.order){void orders(d.order,Number(d.day));return;}
+      if(d.hunt&&canHunt(r,d.hunt)){
+        if(travelIssue(b)){orderNotice=travelIssue(b);openPanel('orders');return;}
+        r.patrol={camp:d.hunt,round:(r.patrol?.round??0)+1,kills:[]};
+        void visit(d.hunt);return;
+      }
+      if(d.camp&&r.patrol?.camp===d.camp){
+        const issue=travelIssue(b);
+        if(issue){orderNotice=issue;openPanel('orders');}else void visit(r.patrol.camp);
+        return;
+      }
+    }
     if(command==='memories'&&tab==='talk'&&dialog.open){void enter('adventure');return;}
     if(command==='serve'&&tab==='talk'&&dialog.open){void serve();return;}
     if(command==='rescue'&&tab==='defeat'&&b.roads?.here!=null){void visit('town');return;}
@@ -1227,6 +1284,19 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       else openPanel('stats');
       void persist();
     }
+    if ((d.forge||d.sell)&&tab==='gear'&&dialog.open&&b.safeArea()){
+      if(d.forge){
+        const parts=Array.from(dialog.querySelectorAll<HTMLInputElement>('.forge-parts input:checked'),el=>el.value);
+        const output=forge(build,d.forge,parts);
+        if(!output){
+          dialog.querySelector('.forge-note')!.textContent='Chọn đúng hai món khác và kiểm tra số vàng.';
+          return;
+        }
+        chosenItem=output.id;
+      }else if(d.sell&&sell(build,d.sell))chosenItem='';
+      else return;
+      sound().confirm();openPanel('gear');hud();void persist();return;
+    }
     if (d.item&&build.inventory.includes(d.item)&&b.safeArea()) {
       const item=ITEMS[d.item]!;
       build.gear[item.slot]=item.id;chosenItem=item.id;sound().confirm();b.refreshPower(true);openPanel('gear');void persist();
@@ -1236,9 +1306,9 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     }
     if (d.buyGear!==undefined&&(b.map.type==='merchant'||nearest(b)?.key==='shop')) {
       const i=Number(d.buyGear);
-      const price=25+i*14;
-      if (Number.isInteger(i)&&i>=0&&i<3&&build.gold>=price&&!b.state.opened.includes('buy:'+i)) {
-        b.state.opened.push('buy:'+i);if(b.roads?.here==='town')b.roads.shop.push(i);build.gold-=price;b.give(loot(b.map.seed,b.map.floor,55+i,b.map.floor>=7&&i===2));openPanel('merchant');void persist();
+      const cost=price(i,b.map.floor);
+      if (Number.isInteger(i)&&i>=0&&i<3&&build.gold>=cost&&build.inventory.length<48&&!build.inventory.includes(loot(b.map.seed,b.map.floor,55+i,b.map.floor>=7&&i===2))&&!b.state.opened.includes('buy:'+i)) {
+        b.state.opened.push('buy:'+i);if(b.roads?.here==='town')b.roads.shop.push(i);build.gold-=cost;b.give(loot(b.map.seed,b.map.floor,55+i,b.map.floor>=7&&i===2));openPanel('merchant');void persist();
       }
     }
     if (d.recipe!==undefined&&['merchant','rest'].includes(b.map.type)) {

@@ -129,7 +129,7 @@ export function bagView(panel:Panel) {
       const owner=item?.owner&&isSpirit(item.owner)?SPIRITS[item.owner].name:null;
       title(id,spec.name);
       line('Rừng · +'+spec.power+' '+STAT_NAMES[spec.effect]);
-      line('Hành trình Tháp mới · +'+HEIRLOOM_VALUES[id]+' '+STAT_NAMES[spec.effect]+'. Chọn cùng Vị Linh khi xuất phát.');
+      line('Hành trình Tháp · +'+HEIRLOOM_VALUES[id]+' '+STAT_NAMES[spec.effect]+'. Gắn cho Vị Linh đang leo rồi rời nhà để áp dụng.');
       if(id==='spice_blade')line('Thiêu đốt · Mỗi đốm tăng từ 25% lên 30% sát thương.');
       if(id==='jade_apron')line('Hộ thân · Khiên tăng từ 10% lên 15% HP.');
       if(item){

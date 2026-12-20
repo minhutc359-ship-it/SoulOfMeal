@@ -1,3 +1,4 @@
+import {proposal,sale} from './forge.ts';
 import { seals } from './first-feast.ts';
 import { storyActors } from '../adventure/art.ts';
 import { icon } from '../village/art.ts';
@@ -22,6 +23,24 @@ export function compare(build:Build,item:Gear){
   const old=powerOf(build),next=powerOf({...build,gear});
   return (Object.keys(names) as Stat[]).filter(id=>Math.abs(next[id]-old[id])>.00001)
     .map(id=>`<div class="compare-stat"><span>${names[id]}</span>${format(old[id],id)} → <b data-up="${next[id]>old[id]}">${format(next[id],id)}</b></div>`).join('');
+}
+
+function workbench(build:Build,pick:Gear){
+  const plan=proposal(build,pick.id);
+  const parts=plan?.candidates.map(id=>{
+    const item=ITEMS[id]!;
+    return `<label><input type="checkbox" value="${id}">${icon(item.slot)}<span>${item.name}<br>+${item.value} ${ATTRIBUTES[item.stat]}</span></label>`;
+  }).join('');
+  return `<details class="forge-panel"><summary>Hợp thành</summary>
+    ${plan?`<p>Dùng <b>${pick.name}</b> và hai món ${RARITIES[pick.tier]} chưa mặc. Cả ba sẽ mất.</p>
+    <p>Nhận <b>${plan.result.name}</b> · ${RARITIES[plan.result.tier]} · +${plan.result.value} ${ATTRIBUTES[plan.result.stat]}</p>
+    <div class="forge-parts">${parts}</div>
+    <small class="forge-note" role="status">${plan.candidates.length<2?'Cần thêm đồ cùng bậc.':plan.cost>build.gold?'Chưa đủ vàng Tháp.':'Chọn hai món trong danh sách.'}</small>
+    <button type="button" data-forge="${pick.id}" ${plan.cost>build.gold||plan.candidates.length<2?'disabled':''}>Xác nhận · ${plan.cost} vàng</button>`:
+    '<p>Món này đã đạt bậc tối đa hoặc bạn đã có đủ các món bậc kế tiếp cùng loại.</p>'}
+    </details>
+    <details class="forge-panel"><summary>Bán · ${sale(pick)} vàng</summary>
+    <button type="button" data-sell="${pick.id}">Xác nhận bán ${pick.name}</button></details>`;
 }
 
 export function paperDoll(b:TowerBattle, heroId:string, chosen:string, selectedSlot:Slot|undefined, receipt:string){
@@ -52,6 +71,7 @@ export function paperDoll(b:TowerBattle, heroId:string, chosen:string, selectedS
     ${current&&!equipped&&ITEMS[current]?.relic!==undefined?'<small>Mất hiệu ứng · '+RELIC_TEXT[ITEMS[current]!.relic!]+'</small>':''}
     <button type="button" ${equipped?'data-gear-remove="'+pick.slot+'"':'data-item="'+pick.id+'"'} ${safe?'':'disabled'}>
       ${safe?equipped?'Tháo':'Trang bị':'Cần ra khỏi tầm quái'}</button>
+    ${safe?equipped?'<small>Tháo món này để hợp thành hoặc bán.</small>':workbench(build,pick):''}
     </div>`:`<div class="tower-comp"><strong>${selectedSlot?SLOTS[selectedSlot]:'Rương đầu tiên'}</strong>
       <p>${selectedSlot?'Chưa có đồ cho ô này. Chạm lại ô để xem cả túi.':'Mở rương, hạ tinh anh hoặc gom hai mảnh ký ức trên cao để nhận đồ.'}</p>
       <button type="button" data-tower="trail">Xem đường đi</button></div>`;
@@ -68,8 +88,8 @@ export function paperDoll(b:TowerBattle, heroId:string, chosen:string, selectedS
     <div class="rack">
       <div class="rack-top"><button type="button" class="secondary" data-wear-slot="">${selectedSlot?SLOTS[selectedSlot]+' · Xem hết':'Kho '+all.length+'/48'}</button>
       <span>${icon('gold')}${build.gold}</span><span>${icon('forest_herb')}${build.ingredients}</span></div>
-      <div class="rack-items">${goods}${Array.from({length:Math.max(0,10-visible.length)},()=>'<span></span>').join('')}</div>
-      <small>${safe?'Kéo đồ vào ô cùng hình hoặc chạm để so chỉ số.':'Lùi xa quái để đổi đồ.'}</small>
+      <div class="rack-items" tabindex="0" aria-label="Trang bị trong kho" role="region">${goods}${Array.from({length:Math.max(0,10-visible.length)},()=>'<span></span>').join('')}</div>
+      <small>${safe?'Cuộn kho, chạm một món để so chỉ số, bán hoặc hợp thành.':'Lùi xa quái để đổi đồ.'}</small>
       ${receipt}
     </div>
     <section class="rack-inspect">${details}
@@ -86,6 +106,8 @@ export function enableDrop(dialog:HTMLDialogElement,signal:AbortSignal){
     const id=button.dataset.inspectItem!;
     const item=ITEMS[id];
     if(!item)return;
+    const rack=button.parentElement!;
+    if(e.pointerType==='touch'&&rack.scrollHeight>rack.clientHeight)return;
     const target=dialog.querySelector<HTMLButtonElement>('[data-wear-slot="'+item.slot+'"]')!;
     const finish=()=>{ghost?.remove();delete target.dataset.drop;button.onpointermove=button.onpointerup=button.onpointercancel=button.onlostpointercapture=null;};
     let ghost:HTMLElement|undefined;

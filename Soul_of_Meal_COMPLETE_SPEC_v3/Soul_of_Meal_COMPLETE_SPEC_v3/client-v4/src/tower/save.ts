@@ -1,3 +1,4 @@
+import {complete,recordWork} from './orders.ts';
 import { signs,nearest,exitRoad, validRoads, mapFor, freshRoads, lockReason, remember, travelIssue, place } from './roads.ts';
 import type { Roads,Stop } from './roads.ts';
 import { validSeal } from './first-feast.ts';
@@ -38,6 +39,7 @@ function validBuild(value: unknown): value is Build {
   const {skills,learned,inventory,gear,primary,secondary,attributes,ultimate,meal,awakened,lastFind,pendingAttributes} = value;
   return (value.seal===undefined||validSeal(value.seal)) &&
     (value.blessing===undefined||value.blessing==='lantern'||value.blessing==='moon') &&
+    (value.history===undefined||Array.isArray(value.history)&&value.history.length<=8&&value.history.every(v=>typeof v==='string'&&v.length<210)) &&
     (value.supplies===undefined || validKeepsakes(value.supplies)) && positive(value.level) && ['exp','points','gold','ingredients','ascension','mastery'].every(key => isCount(value[key])) &&
     (primary===null || ELEMENTS.some(element => element === primary)) && (secondary===null || ELEMENTS.some(element=>element===secondary && element!==primary)) &&
     Array.isArray(skills) && skills.length<=4 && skills.every(id=>typeof id==='string'&&Object.hasOwn(SKILLS,id)) &&
@@ -68,11 +70,11 @@ function validState(value: unknown): value is State {
       (enemy.sparks===undefined||(isCount(enemy.sparks)&&enemy.sparks<=3)) &&
       isRecord(enemy.statuses) && typeof enemy.home==='string') &&
     Array.isArray(shots) && shots.length<=32 && Array.isArray(zones) && zones.length<=7 &&
-    Array.isArray(opened) && opened.length<=10 && opened.every(key=>typeof key==='string') && Array.isArray(upgrades) && upgrades.every(positive) && Array.isArray(visited) &&
+    Array.isArray(opened) && opened.length<=16 && opened.every(key=>typeof key==='string') && Array.isArray(upgrades) && upgrades.every(positive) && Array.isArray(visited) &&
     ['cleared','lost',null].includes(end as never) && typeof ready==='boolean';
 }
 function validRun(value: unknown, mode: Mode): value is Run {
-  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==3 && value.version!==4 && value.version!==5 && value.version!==GENERATOR || typeof value.id!=='string' ||
+  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==3 && value.version!==4 && value.version!==5 && value.version!==6 && value.version!==GENERATOR || typeof value.id!=='string' ||
     !isCount(value.seed) || value.seed>0xffff_ffff || !positive(value.floor) || value.floor >= Number.MAX_SAFE_INTEGER ||
     !isCount(value.seq) || !isCount(value.reached) || typeof value.ended!=='boolean' ||
     typeof value.cleared!=='boolean' || !HEROES.some(hero=>hero.id===value.hero) || !validBuild(value.build)) return false;
@@ -171,6 +173,7 @@ export function saveRun(store: SaveStore, record: Run) {
     if (!validRun(record,record.mode)) throw new Error('Invalid tower checkpoint');
     const next = { ...record, seq:record.seq+1 };
     data.runs[record.mode] = next;
+    if(next.mode==='adventure')recordWork(draft,dailyKey(),previous.roads?.work,next.roads?.work);
     if(next.mode==='adventure' && next.build.supplies?.meal && !draft.quest.liliaReturned &&
       ((next.cleared && !previous.cleared) || next.reached>previous.reached)) {
       draft.quest.liliaReturned=true;
@@ -392,6 +395,20 @@ export function serveHearth(store:SaveStore, run:Run){
       save.quest.hearthFeast=true;
       save.profile.essence+=3;
     }
+    current.seq++;
+    save.modes[KEY]=asObject(data);
+    return {changed:true,value:current};
+  });
+}
+
+export function claimOrder(store:SaveStore,run:Run,id:string,day:number){
+  return store.transact(save=>{
+    const data=readTower(save.modes[KEY]),current=data.runs.adventure;
+    if(!current||current.id!==run.id||current.seq!==run.seq||!current.roads||current.ended||day!==dailyKey())
+      throw Error('Quest or session changed');
+    const task=complete(save,day,id);
+    if(!task)throw Error('Order unavailable');
+    current.build.gold+=task.gold;
     current.seq++;
     save.modes[KEY]=asObject(data);
     return {changed:true,value:current};

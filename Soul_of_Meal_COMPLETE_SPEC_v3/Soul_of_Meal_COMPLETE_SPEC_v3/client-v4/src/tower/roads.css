@@ -84,3 +84,28 @@
   #village-path .meal-icon{display:none}
   #village-path button{min-height:32px}
 }
+
+.tower .tower-dialog[data-panel=orders]{
+  width:min(96vw,970px);max-height:94dvh;overflow:auto;padding:clamp(9px,1.6vw,21px);
+  background:linear-gradient(135deg,#551f25,#23152c 65%);color:#ffefcb;
+  border:2px solid #fac378;border-radius:20px;font:700 clamp(13px,1.2vw,16px)/1.3 'Nunito Variable',system-ui,sans-serif;
+}
+.tower-dialog[data-panel=orders]>header{position:sticky;z-index:2;top:-1.6vw;background:#431b26;padding:.4em;color:#ffdf9e}
+.tower-dialog[data-panel=orders] header h2{color:inherit;font-size:1.42em}
+.job-board{display:grid;gap:.8em;grid-template-columns:repeat(2,minmax(0,1fr))}
+.job-column{border:1px solid #efbb6e;border-radius:14px;padding:.8em;background:#301827aa}
+.job-column h3{--icon:40px;display:flex;gap:.5em;align-items:center;margin:.22em 0;color:#ffde89;font-size:1.2em}
+.job-column h3 img{width:44px;height:44px;object-fit:contain}
+.tower-dialog .job-column p{font:inherit;color:inherit;margin:.42em 0;font-size:.9em}
+.job-column small{display:block;line-height:1.3}
+.job-row{display:flex;align-items:center;gap:.6em;justify-content:space-between;background:linear-gradient(125deg,#fff5db,#ffdc9f);border-radius:12px;margin:.6em 0;color:#52221b;padding:.66em}
+.job-row[data-claimable=true]{box-shadow:inset 0 0 0 2px #ffc13c,0 0 10px #ffb13044}
+.job-row div{flex:1;min-width:0}
+.job-row progress{display:block;width:100%;height:9px;margin-top:.32em;accent-color:#288967}
+.tower-dialog .job-board button{min-height:40px;font-size:.88em;line-height:1.2;white-space:normal;padding:.58em}
+.tower-dialog .job-row button{width:6.2em}
+.tower-dialog .job-board button:disabled{opacity:.83}
+.hunt-lanes{display:grid;gap:6px;grid-template-columns:1fr 1fr;margin:.65em 0}
+.spoil-log{grid-column:1/-1}
+.spoil-log p+p{border-top:1px solid #be825e65;padding-top:.44em}
+@media(max-width:680px){.job-board{grid-template-columns:minmax(0,1fr)}}

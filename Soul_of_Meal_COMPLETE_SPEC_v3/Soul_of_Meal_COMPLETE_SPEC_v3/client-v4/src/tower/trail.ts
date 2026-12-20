@@ -55,6 +55,7 @@ export function trail(b:TowerBattle,choice:string,scene:string,pinned:string){
   const echoes=map.landmarks.some(n=>n.type==='echo');
   return `<div class="trail" data-region="${map.biome}"><div class="trail-title"><b>${map.district?'':'Tầng '+map.floor+' · '}${map.detour?DETOURS[map.detour].name:map.name} · ${layoutNames[map.layout]}</b>
       <span>${map.district?'Đường qua vùng':b.objective.complete?'Đã hoàn thành':TYPES[map.type]}${echoes?' · Ký ức '+echoCount(b)+'/2':''}</span></div>
+    ${map.gallery?'<p class="pass-hint">'+map.gallery.title+' · Hai trụ ngọc nối đường dưới với gác. Nhảy từng bậc hoặc tương tác ở trụ. Tìm Sen Huyết bên kia gác.</p>':''}
     <div class="roads-pins">${signs(b).map(t=>`<button data-pin="road:${t.key}" aria-pressed="${pinned==='road:'+t.key}">${t.title} · ${directions(b,t)}</button>`).join('')}</div>
     <div class="trail-scroll" style="--scene:url('${scene}')"><div class="trail-pan" style="min-width:${Math.ceil(map.width*.45)}px">
       ${map.surfaces.map(s=>`<div class="trail-tile" data-platform="${s.ledge?'high':'low'}" data-seen="${b.state.visited.includes(s.id)}" style="left:${x(s.x)}%;top:${y(s.y)}%;width:${92*s.width/map.width}%"></div>`).join('')}

@@ -1,4 +1,10 @@
 import { signs,exitRoad,districts } from './roads.ts';
+import market from './art/pass/market.webp';
+import hall from './art/pass/hall.webp';
+import inn from './art/pass/inn.webp';
+import board from './art/pass/board.webp';
+import wind from './art/pass/wind.webp';
+import bloom from './art/pass/bloom.webp';
 import town from './art/roads/town.webp';
 import teaGarden from './art/roads/tea.webp';
 import blade from './art/roads/blade.webp';
@@ -83,7 +89,7 @@ const ENVIRONMENTS: Record<Biome, { bg: string; band: number; ground?: string; a
   corruption:{bg:corruption,ground:depths,band:3,ambient:['weather/storm','weather/fog','critters/eyeball','critters/flying-skull'],tint:'#31152f47'},
 };
 const UTILITY = ['melee/sword-slash','holy/heal','impacts/crit-hit','impacts/parry','ui/exclamation','spawn/soul-rise','spawn/poof',
-  'spawn/respawn-beam','spawn/summon-rise','pickups/collect-burst','arcane/rune-circle','arcane/magic-circle-cast','ui/level-up','pickups/key-glint','pickups/chest-open','fire/fire-ring',
+  'spawn/respawn-beam','spawn/summon-rise','pickups/collect-burst','arcane/rune-circle','arcane/magic-circle-cast','ui/level-up','ui/coin-collect','pickups/key-glint','pickups/chest-open','fire/fire-ring',
   'arcane/blink-in','arcane/blink-out','arcane/portal','ui/achievement','holy/divine-shield','nature/healing-bloom','transitions/diamond-wipe'];
 export function warmTowerArt(biome: Biome) {
   return imageAsset(ENVIRONMENTS[biome].bg);
@@ -118,7 +124,14 @@ async function loadTowerSprites(battle: TowerBattle, heroId: string) {
   return sprites;
 }
 const SKILL_IDS = new Set([...UTILITY,...BASIC_CHAIN.map(step=>step.fx),...ENEMY_FX,...Object.values(SKILLS).map(skill=>skill.fx),...REACTIONS.flatMap(item=>item.fx)]);
-const villageProps={stove,garden,fishing,restaurant,armory,shrine};
+// Center, roof, sill and target height in world units, ignoring transparent margins.
+const facades:Partial<Record<string,[number,number,number,number]>>={
+  stove:[174,8,319,104],garden:[175,60,320,92],fishing:[176,31,333,101],
+  restaurant:[178,0,333,110],armory:[177,10,329,106],shrine:[176,0,331,87],
+  market:[179,50,325,96],hall:[176,8,324,108],inn:[176,29,323,101],
+  board:[185,26,310,66],wind:[177,8,316,39],bloom:[164,42,310,38]
+};
+const villageProps={stove,garden,fishing,restaurant,armory,shrine,market,hall,inn,board,wind,bloom};
 const landscapeProps = { ...villageProps, echo, portal, chestOpen, tree, lamp, stall, seal, hollowPot, conch, supplies, gear, relic, herbs, well, memory, guild, kitchen, bridge,spikesIdle,spikesActive,vent,ward,pouch,potion };
 const groveDecor = ['tree','ward','herbs','tree','conch','tree'] as const;
 const stoneDecor = ['memory','guild','conch','ward','hollowPot','lamp'] as const;
@@ -188,6 +201,13 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
 
   function drawProp(id: keyof typeof landscapeProps, x: number, y: number, width: number, opacity = 1) {
     const image = images.get(id)!;
+    const bounds=facades[id];
+    if(bounds){
+      const [axis,roof,sill,tall]=bounds;
+      const factor=tall/(sill-roof);
+      context.drawImage(image,Math.round(x-axis*factor),Math.round(y-sill*factor+1),image.width*factor,image.height*factor);
+      return;
+    }
     const height = width*image.height/image.width;
     context.globalAlpha = opacity;
     context.drawImage(image,Math.round(x-width/2),Math.round(y-height),width,height);
@@ -271,7 +291,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         }
         const damage = event.type==='hit' ? event.amount===0?'Chặn':event.amount===undefined?'':`${event.critical?'✦ ':''}${event.amount}`:'';
         const label = event.label ?? damage;
-        if (label && floaters.length<20) floaters.push({...event,text:label,remaining:.55,tone:event.hostile?'#ffaf92':COLORS[event.element??'neutral']});
+        if (label && floaters.length<20) floaters.push({...event,text:label,remaining:event.type==='reward'?1.12:.55,tone:event.type==='reward'?'#fff097':event.hostile?'#ffaf92':COLORS[event.element??'neutral']});
         if (!reduced && event.type==='hit' && event.amount) flash = Math.max(flash,event.critical ? .18 : .077);
       }
     },
@@ -328,18 +348,24 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       }
       combat?.tick(dt);
       combat?.draw(context,'back');
+      const tokens=signs(battle);
       for (const decoration of battle.map.decor) {
+        if(battle.map.district==='town'||tokens.some(t=>Math.abs(t.x-decoration.x)<88)||
+          battle.map.landmarks.some(n=>Math.abs(n.x-decoration.x)<69)||
+          battle.map.hazards.some(n=>Math.abs(n.x-decoration.x)<48))continue;
         if (decoration.x<sx-100 || decoration.x>sx+WIDTH+100) continue;
         const biome=battle.map.biome;
         const choices=battle.map.detour==='lantern'?warmDecor:battle.map.detour==='moon'||['forest','garden','swamp'].includes(biome)?groveDecor
           : ['crystal','frost','astral'].includes(biome)?coldDecor
             : ['city','ruins','corruption'].includes(biome)?stoneDecor:warmDecor;
         const prop=choices[decoration.variant]!;
-        const broad=['tree','guild','kitchen'].includes(prop);
+        if(prop==='guild'||prop==='kitchen'||prop==='ward'||prop==='herbs'||prop==='memory'||prop==='lamp')continue;
+        const broad=prop==='tree';
         drawProp(prop,decoration.x-sx,decoration.y-sy,broad?51+decoration.variant*3:25+decoration.variant*2,.6);
       }
       for (const surface of battle.map.surfaces) {
-        const left = Math.floor(surface.x-sx), right = Math.ceil(surface.x+surface.width-sx);
+        const join=battle.map.district==='town'&&surface!==battle.map.route.at(-1)?8:0;
+        const left = Math.floor(surface.x-sx), right = Math.ceil(surface.x+surface.width+join-sx);
         if (left>=WIDTH || right<=0) continue;
         const top = Math.round(surface.y-sy);
         if (surface.bridge) {
@@ -351,8 +377,8 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         const visibleX = Math.max(0,left);
         const drawn = Math.min(WIDTH,right)-visibleX;
         const h = surface.ledge ? 25 : 96;
-        context.drawImage(tile,Math.round((visibleX-left)/surface.width*384),env.band*96,
-          Math.max(1,Math.round(drawn/surface.width*384)),h,visibleX,top,drawn,tall);
+        context.drawImage(tile,Math.round((visibleX-left)/(surface.width+join)*384),env.band*96,
+          Math.max(1,Math.round(drawn/(surface.width+join)*384)),h,visibleX,top,drawn,tall);
       }
       for (const hazard of battle.map.hazards) {
         const x=hazard.x-sx,y=hazard.y-sy;
@@ -365,21 +391,23 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         }
       }
       const nearby=battle.landmark();
-      for(const token of signs(battle)){
+      for(const token of tokens){
         const x=token.x-sx,y=token.y-sy;
         if(x<-96||x>WIDTH+96)continue;
         const npc=token.actor,near=battle.near(token);
         const art=token.art as keyof typeof landscapeProps;
-        const building=Object.hasOwn(villageProps,art)||token.key==='spirits';
+        const building=Object.hasOwn(villageProps,art);
         if(building){
-          drawProp(art,x,y,art==='shrine'?82:art==='guild'?83:116);
+          // Let the flower show beside the character while the harvest action is available.
+          drawProp(art,near&&art==='bloom'?x+(battle.hero.x<token.x?36:-36):x,y,112);
         }else if(npc){
-          if(battle.map.district!=='town'||token.key==='lilia')drawProp(art,x+32,y,119,.88);
+          if(battle.map.district!=='town'&&battle.map.floor!==1)drawProp(art,x+32,y,112,.86);
           drawSprite(context,sprites.get(npc)!,'idle',time*30,x,y,battle.hero.x<token.x?-1:1,npc==='npc_lilia'?71:79);
         }else drawProp(art,x,y,art==='portal'?48:art==='lamp'?41:32);
-        const textY=y-(building?(art==='shrine'?90:113):npc?74:art==='portal'?58:44);
-        if(x<-5||x>WIDTH+5)continue;
-        frameText(token.title,Math.max(28,Math.min(WIDTH-29,x)),textY,near?9:8,near?'#ffffb0':'#ffde89');
+        const smallPost=art==='wind'||art==='bloom';
+        const textY=y-(near&&smallPost?80:building?(facades[art]![3]+8):npc?74:art==='portal'?58:44);
+        if(x<0||x>WIDTH)continue;
+        frameText(token.title,Math.max(33,Math.min(WIDTH-33,x)),textY,near?9:8,near?'#ffffb0':'#ffde89');
         const r=battle.roads;
         const quest=!!npc && (r?.here!=='town'||
           token.key==='lilia'&&(!r.step||r.step===8||r.step===9&&r.archive&&!r.hearth)||
@@ -392,7 +420,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         const opened = battle.state.opened.includes(node.id);
         if (opened && (['herbs','key','pouch','potion','echo'].includes(node.type))) continue;
         if (node.type==='merchant') {
-          drawProp('stall',x,y,115,.94);
+          drawProp('market',x,y,115,.94);
           drawSprite(context,sprites.get('npc_lilia')!,'idle',time*30,x-14,y,1,59);
         } else {
           const art = node.type==='chest' ? opened?'chestOpen':node.chest ?? 'gear'
@@ -404,7 +432,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           const name = node.type==='portal' ? battle.map.district&&battle.roads?districts[exitRoad(battle.roads)!].name:battle.state.ready?'Lên tầng':'Cổng đang khóa' : node.type==='echo'?
             battle.state.opened.some(id=>id==='echo0'||id==='echo1')?'Ghép ký ức':ECHO_GIFTS[echoGift(battle.map,node.id)].title
             : landmarkName(node);
-          frameText(name,x,y-(node.type==='merchant'?74:node.type==='well'?47:42),9);
+          frameText(name,x,y-(node.type==='merchant'?104:node.type==='well'?47:42),9);
         }
       }
       for(const w of battle.state.warnings??[]){
@@ -546,7 +574,8 @@ const AFFIX_LABELS = {
 };
 
 export function landscape(map:Floor) {
-  if(map.district==='town'||map.version>=6 && map.floor===1)return town;
+  if(map.district==='town'||map.version===6 && map.floor===1)return town;
+  if(map.gallery&&map.floor===1)return forest;
   if(map.district==='tea'||map.version>=6 && map.floor===3&&!map.detour&&!map.district)return teaGarden;
   if(map.district==='port')return lotus;
   if(map.district==='grove')return deepwood;

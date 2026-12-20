@@ -41,8 +41,8 @@
 .rack{background:#190e20a1}
 .rack-top{display:flex;justify-content:space-between;gap:.3em;align-items:center;font-size:.88em;--icon:26px}
 .tower-dialog .rack-top button{padding:.3em .5em}
-.rack-items{display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:7px;padding:4px;overflow-y:auto;max-height:36dvh;scrollbar-width:thin}
-.rack-items>*{aspect-ratio:1}
+.rack-items{display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(4,1fr);align-content:start;gap:7px;padding:4px;overflow-y:auto;max-height:36dvh;scrollbar-width:thin}
+.rack-items>*{aspect-ratio:1;width:100%;align-self:start}
 .rack-goods b{position:absolute;bottom:-1px;background:#255541;font-size:10px;border-radius:5px;padding:0 2px;white-space:nowrap}
 .rack-goods{--icon:86%;touch-action:none}
 .rack-ghost{position:fixed;translate:-50% -50%;z-index:18;--icon:76px;pointer-events:none}
@@ -183,3 +183,14 @@
   .tower-hud .tower-vitals{min-width:0;width:100%}
   .tower .tower-field .tower-notice{top:max(133px,18dvh);font-size:11px}
 }
+
+.tower-dialog .rack-items,.forge-parts{overscroll-behavior:auto;touch-action:pan-y;scrollbar-color:#f2ba66 #3e1f2d;scrollbar-gutter:stable}
+.tower-dialog .rack-items .rack-goods{touch-action:pan-y}
+.forge-panel{margin-top:10px;font-size:.93em}
+.forge-panel summary{font-weight:900;padding:.7em .6em;background:#622536;color:#ffe5a3;border-radius:10px;cursor:pointer}
+.forge-panel[open] summary{margin-bottom:8px}
+.forge-parts{display:grid;gap:5px;overflow-y:auto;max-height:25dvh;margin-bottom:5px}
+.forge-parts label{--icon:33px;display:flex;align-items:center;gap:.5em;background:#fff8e2;border:1px solid #ddaa68;padding:5px;border-radius:9px}
+.forge-parts label:has(:checked){background:#ffdc7f;border-color:#a24317}
+.forge-parts input{width:19px;height:19px;accent-color:#8b311b}
+.forge-note{display:block;font-weight:850}

@@ -1,3 +1,4 @@
+import {counts} from './orders.ts';
 import {count,region,remember,signs,nearest,districts} from './roads.ts';
 import type {Roads,Place} from './roads.ts';
 import type {TowerBattle} from './combat.ts';
@@ -67,6 +68,19 @@ export function act(b:TowerBattle,action=''){
   const k=token.key;
   if(action && !speak(b,k).choices.some(([id])=>id===action))return '';
   const gift=(id:string)=>b.give(id)?ITEMS[id]!.name:'Quy đổi đồ thành vàng';
+  if(k==='bloom'&&!b.state.opened.includes('bloom')&&r.here===null&&b.map.gallery){
+    b.state.opened.push('bloom');
+    (r.work??=counts()).flower++;
+    b.build.ingredients+=2;
+    return 'Hái Sen Huyết · +2 nguyên liệu. Mở Bảng việc để nhận thưởng.';
+  }
+  if((k==='windW'||k==='windE')&&b.map.gallery){
+    if(!b.hero.grounded||b.hero.cast)return 'Đáp xuống cạnh trụ trước khi lên gác.';
+    const path=k==='windW'?b.map.gallery.left:b.map.gallery.right;
+    const top=b.map.surfaces.find(s=>s.id===path.at(-1))!;
+    Object.assign(b.hero,{x:top.x+top.width*.5,y:top.y,vx:0,vy:0,grounded:top.id,jumps:0,dashEnd:0});
+    return b.map.gallery.title+' · Hái Sen Huyết, tìm cổng trên cao hoặc thả xuống đường dưới.';
+  }
   if(action==='rest'){b.hero.hp=b.stats.hp;b.hero.mana=b.stats.mana;return 'Đã hồi đầy HP và Mana.';}
   if(action==='start'){r.step=1;remember(r,b);return 'Mở chiêu riêng của Vị Linh · Phím Q hoặc chạm chiêu. Ghé bếp nấu canh hoặc tới Rừng Hạt Dẻ.';}
   if(action==='fire'||action==='water'){

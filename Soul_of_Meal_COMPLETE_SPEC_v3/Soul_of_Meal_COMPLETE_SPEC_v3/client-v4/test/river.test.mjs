@@ -55,7 +55,7 @@ test('V4.5 resumes unchanged on generator 4 and changes generator only after the
   at(original,original.map.portal);
   Object.assign(original.state,{ready:true,end:'cleared'});
   const next=await saveRun(store,nextFloor(resumed,original));
-  assert.equal(next.version,6);
+  assert.equal(next.version,7);
   assert.equal(battleFor(next).map.type,'challenge');
 });
 test('Marks are idempotent across reload, last mark starts an optional timed delivery',async()=>{
