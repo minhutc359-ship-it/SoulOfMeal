@@ -150,3 +150,31 @@ test('PixelFX act hints preserve simulation hit ticks and never introduce new co
   assert.deepEqual(retimeAct(module, { ...cast, hitTicks: [] }).contacts, []);
   assert.throws(() => retimeAct(module, { ...cast, hitTicks: [44, 36] }), /Invalid simulation timeline/);
 });
+
+test('Stationary weather reuses pixels between samples while live effects remain uncached',()=>{
+  let rasters=0,blits=0;
+  const makeCanvas=()=>{
+    const canvas=fakeCanvas();
+    canvas.getContext().putImageData=()=>rasters++;
+    return canvas;
+  };
+  const fx=new PixelFxBridge({width:64,height:64,makeCanvas});
+  const ctx={imageSmoothingEnabled:true,drawImage:()=>blits++};
+  const module={meta:{size:[12,12],duration:1,loop:true},draw:p=>p.dot(0,0,hex('#fff'))};
+  fx.spawn('weather',module,{layer:'front',anchor:()=>({x:30,y:18})});
+  for(let frame=0;frame<60;frame++){
+    fx.update(1/60);
+    const snapshot=Math.floor(frame/2);
+    fx.draw(ctx,'front',undefined,{snapshot});
+    fx.draw(ctx,'back',undefined,{snapshot});
+  }
+  assert.equal(rasters,30);
+  assert.equal(blits,60);
+  fx.draw(ctx,'front');
+  fx.draw(ctx,'front');
+  assert.equal(rasters,32);
+  fx.clear();
+  fx.draw(ctx,'front',undefined,{snapshot:29});
+  assert.equal(blits,62);
+  fx.dispose();
+});

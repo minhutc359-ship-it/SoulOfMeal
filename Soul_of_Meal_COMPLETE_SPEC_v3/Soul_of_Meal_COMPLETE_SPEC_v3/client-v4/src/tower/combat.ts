@@ -37,7 +37,9 @@ export type State = { warnings?: Warning[]; deliveryEnd?: number; tick: number; 
   wave: number; end: End | null; ready: boolean; lastClear: number; choices: number[]; selected: number; nextId: number; visited: string[] };
 export type Event = { type: 'cast' | 'effect' | 'hit' | 'defeat' | 'reward' | 'wave' | 'phase' | 'jump' | 'land' | 'portal';
   x: number; y: number; fx?: string; element?: Affinity; direction?: -1 | 1; amount?: number; critical?: boolean; label?: string;
-  source?: string; skill?: string; hostile?: boolean; size?: number; seconds?: number; chain?: number };
+  source?: string; skill?: string; hostile?: boolean; size?: number; seconds?: number; chain?: number;
+  // Transient presentation metadata, never written to State.
+  projectile?: boolean; contactX?: number; grounded?: boolean; periodic?: boolean };
 
 const enemyStats = {
   grunt: { hp: 27, atk: 8, speed: 1.05, reach: 34, windup: 24, recovery: 68, ranged: false },
@@ -666,7 +668,7 @@ export class TowerBattle {
     }
     if (action.skill === 'ranged') {
       const fx = ELEMENT_SHOT[unit.element];
-      this.emit('effect',unit,{fx,element:unit.element,direction:action.direction,hostile:true,source:actorSprite(unit,this.map), seconds:.42});
+      this.emit('effect',unit,{fx,element:unit.element,direction:action.direction,hostile:true,source:actorSprite(unit,this.map), projectile:true, seconds:.42});
       this.addShot({id:this.state.nextId++,x:unit.x+action.direction*14,y:unit.y-22,vx:4.1*action.direction,
         life:43,damage,skill:'enemy',hostile:true,element:unit.element,source:unit.id});
       if (unit.type === 'healer') {
@@ -711,7 +713,7 @@ export class TowerBattle {
     if (amount && element === 'ice') h.statuses.slow = this.tick+70;
     if (amount && element === 'storm') h.statuses.stun = this.tick+14;
     if (amount && element === 'shadow') h.mana = bounded(h.mana-3,this.power.mana);
-    this.emit('hit',h,{amount,element,hostile:true,fx:amount ? ELEMENT_HIT[element] : 'impacts/parry'});
+    this.emit('hit',h,{amount,element,hostile:true,grounded:!!h.grounded,periodic:!direct,fx:amount ? ELEMENT_HIT[element] : 'impacts/parry'});
     if (!h.hp && !h.revived && (this.power.relic === 0 || this.power.key?.element === 'fire' && this.power.key.index === 2)) {
       h.revived = true;
       h.hp = Math.round(this.power.hp*(.42+(this.power.relic===0?this.power.relicRank*.035:0)));
@@ -791,13 +793,15 @@ export class TowerBattle {
     const amount = Math.max(0,Math.min(raw-blocked,enemy.hp-checkpoint));
     enemy.hp = bounded(enemy.hp-amount,enemy.maxHp);
     enemy.hurt = this.tick;
+    // Damage numbers follow knockback, the contact effect stays at collision.
+    const contactX = enemy.x;
     if (amount && enemy.type !== 'boss') this.shove(enemy,sign(enemy.x-this.hero.x)*(critical ? 13 : 6));
     if (amount) {
       this.hero.hp = bounded(this.hero.hp+amount*(this.power.lifesteal+(this.build.meal===4?.08:0)),this.power.hp);
       this.hero.combo++;
       this.hero.comboEnd = this.tick+135;
     }
-    this.emit('hit',enemy,{amount,element,critical,fx:amount ? critical ? 'impacts/crit-hit' : ELEMENT_HIT[element] : 'impacts/parry'});
+    this.emit('hit',enemy,{amount,element,critical,contactX,grounded:!!enemy.grounded,periodic:!mark,fx:amount ? critical ? 'impacts/crit-hit' : ELEMENT_HIT[element] : 'impacts/parry'});
     if (!enemy.hp) {
       this.kill(enemy);
       if (mark && element==='fire' && key?.element==='fire' && key.index===1) {

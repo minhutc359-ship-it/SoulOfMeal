@@ -14,6 +14,7 @@ import registry from './art/roads/registry.json';
 import { ring, stamp } from '../art/marks.ts';
 import { drawSprite, imageAsset, loadSprites } from '../adventure/art.ts';
 import type { Sprite } from '../adventure/art.ts';
+import { createStrikeFx } from '../fx/strike.js';
 import { shieldArt, trails } from '../fx/art.ts';
 import { sceneEffects } from '../fx/scene.js';
 import { spriteActor } from '../fx/bridge.js';
@@ -164,9 +165,15 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   ]);
   if (signal.aborted) throw new Error('Tower view was closed');
   const images = new Map(props);
-  const projectiles = new Map(bolts);
-  const combat = sceneEffects({width:WIDTH,height:HEIGHT},SKILL_IDS,{signal,reduced:!options.effects || reduced});
-  const ambiance = sceneEffects({width:WIDTH,height:HEIGHT},env.ambient,{signal,reduced:!options.effects || reduced || !options.ambience});
+  const enhanced = options.effects && !reduced;
+  const strikes = createStrikeFx({
+    context, textures:new Map(bolts), shield, width:WIDTH, height:HEIGHT, enabled:enhanced, compact:scale===2,
+    mark:(element:keyof typeof shotArt,x:number,y:number,w:number,h:number) =>
+      stamp(context,ring[AUDIO_GROUP[element]],x,y,w,h),
+  });
+  signal.addEventListener('abort',strikes.dispose,{once:true});
+  const combat = sceneEffects({width:WIDTH,height:HEIGHT},SKILL_IDS,{signal,reduced:!enhanced});
+  const ambiance = sceneEffects({width:WIDTH,height:HEIGHT},env.ambient,{signal,reduced:!enhanced || !options.ambience,weatherHz:scale===2 ? 30 : 60});
   const masks = new Map<string, ReturnType<typeof spriteActor>>();
   if (combat) {
     const frame = document.createElement('canvas');
@@ -182,6 +189,8 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   await Promise.all([combat?.ready, ambiance?.ready]);
   if (signal.aborted) throw new Error('Tower view was closed');
   const camera = battle.camera();
+  // All world-anchored effects use the same rounded camera and shake as the sprites.
+  let sx = Math.round(camera.x), sy = Math.round(camera.y);
   let portraitWidth=0, lastOffset=-1;
   const sizeField=()=>{
     portraitWidth=window.innerWidth<window.innerHeight?canvas.offsetWidth:0;lastOffset=-1;
@@ -279,12 +288,14 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
     },
     events(events: Event[]) {
       for (const event of events) {
+        strikes.contact(event,battle.tick);
         if (event.fx) {
           const id = event.source ?? heroId;
           const foot = event.type === 'jump' || event.type === 'defeat' || event.type === 'reward' || zoneFx.has(event.fx);
           const offset = foot ? 0 : 21;
-          const anchor = () => ({x:event.x-camera.x,y:event.y-camera.y-offset});
-          const bolt = event.skill && SKILLS[event.skill]?.shape==='bolt';
+          const anchor = () => ({x:(event.contactX ?? event.x)-sx,y:event.y-sy-offset});
+          // The simulated shot owns flight. Never launch a second, time-based projectile.
+          const bolt = event.projectile || (event.skill && SKILLS[event.skill]?.shape==='bolt');
           if (!bolt) combat?.play(event.fx,anchor,{ id:undefined, seconds:event.seconds??.55, durationScale:event.type==='hit'?.30:.37,
             reach:event.size??55,radius:event.size??45, flip:event.direction===-1, actor:masks.get(id), critical:event.hostile,
             seed:(battle.map.seed+Math.round(event.x*7)+battle.tick)>>>0 });
@@ -292,7 +303,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         const damage = event.type==='hit' ? event.amount===0?'Chặn':event.amount===undefined?'':`${event.critical?'✦ ':''}${event.amount}`:'';
         const label = event.label ?? damage;
         if (label && floaters.length<20) floaters.push({...event,text:label,remaining:event.type==='reward'?1.12:.55,tone:event.type==='reward'?'#fff097':event.hostile?'#ffaf92':COLORS[event.element??'neutral']});
-        if (!reduced && event.type==='hit' && event.amount) flash = Math.max(flash,event.critical ? .18 : .077);
+        if (enhanced && event.type==='hit' && !event.periodic && event.amount) flash = Math.max(flash,event.critical ? .18 : .077);
       }
     },
     render(delta: number, paused: boolean) {
@@ -300,11 +311,13 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       time += dt;
       flash = Math.max(0,flash-dt);
       const ideal = battle.camera();
-      const weight = reduced ? 1 : 1-Math.exp(-Math.max(.016,dt)*9);
+      const weight = paused ? 0 : reduced ? 1 : 1-Math.exp(-Math.max(.016,dt)*9);
       camera.x += (ideal.x-camera.x)*weight;
       camera.y += (ideal.y-camera.y)*weight;
       const shift = reduced ? 0 : Math.sin(time*75)*flash*9;
-      const sx = Math.round(camera.x + shift), sy = Math.round(camera.y);
+      sx = Math.round(camera.x + shift);
+      sy = Math.round(camera.y);
+      strikes.begin(dt,battle.state.shots);
       if(portraitWidth){
         const offset=Math.round(Math.max(0,Math.min(portraitWidth-window.innerWidth,
           (battle.hero.x-sx)/WIDTH*portraitWidth-window.innerWidth*.5)));
@@ -324,7 +337,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       context.fillStyle = shade;
       context.fillRect(0,0,WIDTH,HEIGHT);
       context.imageSmoothingEnabled = true;
-      if (time >= nextAmbient && ambiance) {
+      if (!paused && time >= nextAmbient && ambiance) {
         nextAmbient = time+3.8;
         const phase = Math.round(time/3.8) % env.ambient.length;
         const effect = env.ambient[phase]!;
@@ -343,7 +356,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       }
       if (battle.state.ready&&battle.state.end==='cleared'&&!portalCue) {
         portalCue=true;
-        combat?.play('arcane/portal',()=>({x:battle.map.portal.x-camera.x,y:battle.map.portal.y-camera.y-26}),
+        combat?.play('arcane/portal',()=>({x:battle.map.portal.x-sx,y:battle.map.portal.y-sy-26}),
           {seconds:30,durationScale:.65,ambient:true});
       }
       combat?.tick(dt);
@@ -435,26 +448,16 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           frameText(name,x,y-(node.type==='merchant'?104:node.type==='well'?47:42),9);
         }
       }
-      for(const w of battle.state.warnings??[]){
-        const wait=w.hit-battle.tick;
-        const x=w.x-sx,y=w.y-sy;
-        context.save();
-        context.globalAlpha=wait<=0?.8:Math.max(.45,1-wait/90);
-        stamp(context,wait>0?ring.danger:battle.map.district==='snow'?ring.water:ring.wood,x,y,2*w.radius,w.kind==='quake'?19:26);
-        if(wait>0){
-          stamp(context,8,x,y-17,13);
-          if(!reduced)stamp(context,ring.danger,x,y,2*w.radius*Math.min(1,wait/47),15);
-        }
-        context.restore();
-        if(w.kind==='quake')frameText('Nhảy · '+(wait/60).toFixed(1)+' s',x,y-29,9,'#ffdf89');
-      }
-      for (const enemy of battle.activeEnemies) {
+      strikes.ground(sx,sy);
+      let danger = Boolean(battle.state.warnings?.length);
+      const enemies=battle.activeEnemies;
+      for (const enemy of enemies) {
         const x=enemy.x-sx,y=enemy.y-sy;
         if (x < -100 || x > WIDTH+100) continue;
         const age = enemy.dead===null?0:battle.tick-enemy.dead;
         if (enemy.dead!==null && age>=25) continue;
         const id = actorSprite(enemy,battle.map);
-        const size = enemy.type==='boss'?125:enemy.affixes.length?77:id==='mob_tower_bat'?70:66;
+        const size = enemyHeight(enemy.type,enemy.affixes.length,id);
         const cast = enemy.cast;
         const hit = enemy.hurt>0 && battle.tick-enemy.hurt<10;
         const clip = !enemy.hp?'defeat':cast?cast.skill==='ranged'?'skill_01':'attack_a':hit?'hit':
@@ -470,21 +473,10 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           bar(x,warnY,enemy.hp/enemy.maxHp,enemy.type==='boss'?57:23,'#ef996c');
           if (enemy.sparks && battle.build.seal==='ember') frameText('Lửa ×'+enemy.sparks,x+28,warnY+10,8,'#ffb26b');
           if (cast && battle.tick<cast.hit) {
-            const threat = cast.phase>0 && cast.skill==='melee' ? cast.target-sx : x;
-            const charge = reduced ? 1 : Math.max(.25, 1-(cast.hit-battle.tick)/22);
-            context.save();
-            context.globalAlpha=.52+charge*.45;
-            if(!battle.state.warnings?.length || enemy.type!=='boss' || cast.skill!=='ranged') stamp(context,ring.danger,threat,y,enemy.type==='boss'?(cast.phase===2?124:96):52,18);
-            stamp(context,8,x,warnY-13,16+charge*6);
-            context.restore();
-            if(enemy.type==='boss') {
-              const wave=battle.map.version>=4 && battle.map.floor===10 && cast.skill==='ranged';
-              const pattern=cast.skill==='ranged' && battle.state.warnings?.[0]?.kind;
-              const hint=pattern==='quake'?'Chày đá · Nhảy!':pattern==='bloom'?'Tránh đầm độc!':wave?(cast.phase===2?'Sóng kép · Nhảy!':'Sóng nấm · Nhảy!'):cast.skill==='ranged'?'Né đạn!':cast.phase?'Rời vòng sáng!':'Lùi lại!';
-              frameText(hint,x,warnY-24,9,'#ffdf89');
-            }
-
-            if (cast.phase>0 && cast.skill==='melee') frameText('Né!',cast.target-sx,y-9,10,'#ffd583');
+            // Charging sparks stay at the caster. The danger zone is painted last.
+            const progress = (battle.tick-cast.from)/Math.max(1,cast.hit-cast.from);
+            if (cast.skill==='ranged') strikes.charge(enemy.element,x+enemy.face*14,y-22,enemy.face,progress,enemy.type==='boss');
+            danger = true;
           } else if (enemy.type==='boss' && !battle.state.end) frameText(`${bossName(battle.map)} · ${enemy.phase+1}`,x,warnY-6);
           else if(enemy.type==='healer') frameText('Hồi máu',x,warnY-6,8,'#a8ffb6');
           else if (enemy.affixes.length) frameText(enemy.affixes.map(affix=>AFFIX_LABELS[affix]).join(' · '),x,warnY-6,8,'#ffd477');
@@ -503,6 +495,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         if (skill) {
           const windup = (battle.tick-cast.from)/Math.max(1,cast.hit-cast.from);
           const amount = reduced ? 1 : Math.max(.1, Math.min(1,windup,(cast.end-battle.tick)/8));
+          strikes.charge(skill.element,hx+cast.direction*16,hy-29,cast.direction,windup,skill.ultimate);
           const size = (skill.ultimate?110:68)*(.72+.28*amount);
           context.save();
           context.translate(hx,hy-2);
@@ -519,15 +512,6 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       if (h.shield>0) context.drawImage(shield,hx-24,hy-55,48,48);
       if (h.combo>=3 && h.comboEnd>battle.tick) frameText(`${h.combo} liên kích`,hx,hy-62,9,'#ffd783');
       if((h.riposteUntil??0)>battle.tick && battle.build.seal==='riposte') frameText('Phản công ×2',hx,hy-64,9,'#ffdd85');
-      for (const shot of battle.state.shots) {
-        const img = projectiles.get(shot.element)!;
-        const size = shot.hostile?23:29;
-        context.save();
-        context.translate(Math.round(shot.x-sx),Math.round(shot.y-sy));
-        context.scale(shot.vx<0?-1:1,1);
-        context.drawImage(img,-size*.5,-6,size,12);
-        context.restore();
-      }
       if (ambiance?.count) {
         context.save();
         context.beginPath();
@@ -537,8 +521,9 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         context.restore();
       }
       combat?.draw(context,'front');
+      strikes.burst(sx,sy);
       // A brief portrait on the opposite flank. The simulation and inputs continue uninterrupted.
-      if(cut && cast && SKILLS[cast.skill]?.ultimate && battle.tick<=cast.hit+7){
+      if(!danger && cut && cast && SKILLS[cast.skill]?.ultimate && battle.tick<=cast.hit+7){
         const age=battle.tick-cast.from;
         const alpha=Math.min(1,age/6,(cast.hit+8-battle.tick)/8);
         const right=hx<WIDTH/2;
@@ -551,16 +536,56 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         frameText(SKILLS[cast.skill]!.name,right?WIDTH-68:68,164,10,COLORS[SKILLS[cast.skill]!.element]);
         context.restore();
       }
+      strikes.missiles(battle.state.shots,sx,sy,battle.tick);
       for (let i=floaters.length-1;i>=0;i--) {
         const f=floaters[i]!;
         f.remaining-=dt;
         if (f.remaining<=0) {floaters.splice(i,1);continue;}
         frameText(f.text,f.x-sx,f.y-sy-41-(reduced?0:15*(.55-f.remaining)),8,f.tone);
       }
+      // These warnings must remain visible through weather, blasts and cut-ins.
+      if (!danger) return;
+      for(const w of battle.state.warnings??[]){
+        const wait=w.hit-battle.tick;
+        const x=w.x-sx,y=w.y-sy;
+        context.save();
+        context.globalAlpha=wait<=0?.8:Math.max(.45,1-wait/90);
+        stamp(context,wait>0?ring.danger:battle.map.district==='snow'?ring.water:ring.wood,x,y,2*w.radius,w.kind==='quake'?19:26);
+        if(wait>0){
+          stamp(context,8,x,y-17,13);
+          if(!reduced)stamp(context,ring.danger,x,y,2*w.radius*Math.min(1,wait/47),15);
+        }
+        context.restore();
+        if(w.kind==='quake' && wait>0)frameText('Nhảy · '+(wait/60).toFixed(1)+' s',x,y-29,9,'#ffdf89');
+      }
+      for (const enemy of enemies) {
+        const cast=enemy.cast;
+        if (!enemy.hp || !cast || battle.tick>=cast.hit) continue;
+        const x=enemy.x-sx,y=enemy.y-sy;
+        const warnY=y-enemyHeight(enemy.type,enemy.affixes.length,actorSprite(enemy,battle.map))*.83;
+        const threat = cast.phase>0 && cast.skill==='melee' ? cast.target-sx : x;
+        const charge = reduced ? 1 : Math.max(.25, 1-(cast.hit-battle.tick)/22);
+        context.save();
+        context.globalAlpha=.52+charge*.45;
+        if(!battle.state.warnings?.length || enemy.type!=='boss' || cast.skill!=='ranged') stamp(context,ring.danger,threat,y,enemy.type==='boss'?(cast.phase===2?124:96):52,18);
+        stamp(context,8,x,warnY-13,16+charge*6);
+        context.restore();
+        if(enemy.type==='boss') {
+          const wave=battle.map.version>=4 && battle.map.floor===10 && cast.skill==='ranged';
+          const pattern=cast.skill==='ranged' && battle.state.warnings?.[0]?.kind;
+          const hint=pattern==='quake'?'Chày đá · Nhảy!':pattern==='bloom'?'Tránh đầm độc!':wave?(cast.phase===2?'Sóng kép · Nhảy!':'Sóng nấm · Nhảy!'):cast.skill==='ranged'?'Né đạn!':cast.phase?'Rời vòng sáng!':'Lùi lại!';
+          frameText(hint,x,warnY-24,9,'#ffdf89');
+        }
+
+        if (cast.phase>0 && cast.skill==='melee') frameText('Né!',cast.target-sx,y-9,10,'#ffd583');
+      }
     },
     get pending() { return Boolean(combat?.pending) || floaters.length>0; },
-    dispose() {combat?.dispose();ambiance?.dispose();},
+    dispose() {strikes.dispose();combat?.dispose();ambiance?.dispose();},
   };
+}
+function enemyHeight(type:string,affixes:number,id:string) {
+  return type==='boss'?125:affixes?77:id==='mob_tower_bat'?70:66;
 }
 function retimedAge(action: {from:number;hit:number;end:number}, tick: number) {
   const duration=action.end-action.from;

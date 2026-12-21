@@ -22,15 +22,16 @@ export function preloadEffects(ids) {
 /**
  * @param {Pick<HTMLCanvasElement, 'width' | 'height'>} canvas
  * @param {Iterable<string>} ids
- * @param {{ reduced?: boolean, signal?: AbortSignal, quality?: 'low' | 'high' }} [settings]
+ * @param {{ reduced?: boolean, signal?: AbortSignal, quality?: 'low' | 'high', weatherHz?: number }} [settings]
  */
-export function sceneEffects(canvas, ids, { reduced = false, signal, quality = 'low' } = {}) {
+export function sceneEffects(canvas, ids, { reduced = false, signal, quality = 'low', weatherHz = 0 } = {}) {
   if (reduced || signal?.aborted) return undefined;
   const bridge = new PixelFxBridge({ width: canvas.width, height: canvas.height, quality });
   let modules;
   let sequence = 0;
   let closed = false;
   let activeTick = 0;
+  let snapshot = 0;
   const expiry = new Map();
   const queued = new Map();
   const ready = preloadEffects(ids).then(loaded => {
@@ -64,6 +65,7 @@ export function sceneEffects(canvas, ids, { reduced = false, signal, quality = '
     const module = modules.get(name);
     if (!module || !bridge.spawn(id, module, { anchor: typeof at === 'function' ? at : () => at,
       flashReduction: true, maxInstances: 3, ...options })) return;
+    snapshot++;
     if (module.meta.loop && seconds !== undefined) expiry.set(id, activeTick + seconds);
     return id;
   }
@@ -71,16 +73,22 @@ export function sceneEffects(canvas, ids, { reduced = false, signal, quality = '
   return {
     ready,
     play,
-    stop(id) { queued.delete(id); expiry.delete(id); bridge.stop(id); },
+    stop(id) { queued.delete(id); expiry.delete(id); bridge.stop(id); snapshot++; },
     tick(seconds) {
+      const previous = activeTick;
       activeTick += Math.min(.1, seconds);
+      if (weatherHz && Math.floor(previous*weatherHz) !== Math.floor(activeTick*weatherHz)) snapshot++;
       for (const [id, ending] of expiry) if (activeTick >= ending) {
         bridge.stop(id);
         expiry.delete(id);
       }
       bridge.update(seconds);
     },
-    draw(context, layer) { if (bridge.count) bridge.draw(context, layer); },
+    draw(context, layer) {
+      if (!bridge.count) return;
+      if (weatherHz) bridge.draw(context, layer, undefined, { snapshot });
+      else bridge.draw(context, layer);
+    },
     get count() { return bridge.count; },
     get pending() { return bridge.count > 0 || queued.size > 0; },
     dispose,

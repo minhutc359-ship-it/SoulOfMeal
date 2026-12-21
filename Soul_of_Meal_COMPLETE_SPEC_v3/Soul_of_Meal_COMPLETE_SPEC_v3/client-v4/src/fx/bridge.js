@@ -27,7 +27,7 @@ function surface(width, height, makeCanvas) {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext('2d');
-  return { frame, canvas, context, image: context.createImageData(width, height) };
+  return { frame, canvas, context, image: context.createImageData(width, height), snapshot:null, painted:false };
 }
 
 export class PixelFxBridge {
@@ -85,10 +85,24 @@ export class PixelFxBridge {
     }
   }
 
-  draw(context, layer, camera = { x: 0, y: 0 }, { scale = 1, drawX = 0, drawY = 0 } = {}) {
+  draw(context, layer, camera = { x: 0, y: 0 }, { scale = 1, drawX = 0, drawY = 0, snapshot = null } = {}) {
     if (this.#closed || !Object.hasOwn(this.#layers, layer) || !finiteAnchor(camera)) return;
-    const { frame, canvas, context: layerContext, image } = this.#layers[layer];
-    clearFrame(frame);
+    const surface = this.#layers[layer];
+    // Only the stationary weather pass supplies a snapshot key. Dynamic
+    // anchors and all gameplay effects must follow the camera every draw.
+    if (snapshot === null || snapshot !== surface.snapshot) {
+      surface.snapshot = snapshot;
+      surface.painted = this.#raster(surface, layer, camera);
+    }
+    if (!surface.painted) return;
+    const { canvas } = surface;
+    const smoothing = context.imageSmoothingEnabled;
+    context.imageSmoothingEnabled = false;
+    context.drawImage(canvas, drawX, drawY, canvas.width * scale, canvas.height * scale);
+    context.imageSmoothingEnabled = smoothing;
+  }
+
+  #raster({ frame, context: layerContext, image }, layer, camera) {
     let visible = 0;
     for (const effect of this.#effects.values()) {
       if (effect.layer !== 'both' && effect.layer !== layer) continue;
@@ -100,20 +114,21 @@ export class PixelFxBridge {
       // Rotation and mirroring can extend beyond the authored origin.
       const radius = Math.hypot(width, height);
       if (x < -radius || y < -radius || x > frame.w + radius || y > frame.h + radius) continue;
+      if (!visible) clearFrame(frame);
       Object.assign(effect.fx.options, { x: Math.round(x), y: Math.round(y) });
       effect.fx.draw(frame, layer);
       visible++;
     }
-    if (!visible) return;
+    if (!visible) return false;
     composite(frame, image.data);
     layerContext.putImageData(image, 0, 0);
-    const smoothing = context.imageSmoothingEnabled;
-    context.imageSmoothingEnabled = false;
-    context.drawImage(canvas, drawX, drawY, canvas.width * scale, canvas.height * scale);
-    context.imageSmoothingEnabled = smoothing;
+    return true;
   }
 
-  clear() { this.#effects.clear(); }
+  clear() {
+    this.#effects.clear();
+    this.#layers.front.snapshot = this.#layers.back.snapshot = null;
+  }
 
   dispose() {
     this.clear();
