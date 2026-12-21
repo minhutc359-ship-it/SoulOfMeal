@@ -2,7 +2,9 @@ import { checksum, isCount, isId, isJsonObject, isRecord } from './contracts.ts'
 import type { JsonObject } from './contracts.ts';
 
 export const LEGACY_KEY = 'soul-of-meal.save.v2';
+export const OLDEST_GUEST_KEY = 'soul-of-meal.save.v1';
 export const SAVE_KEY = 'soul-of-meal.save.v3';
+export const RESTART_KEY = 'soul-of-meal.v4.restart';
 export const BACKUP_KEY = 'soul-of-meal.save.v3.backup';
 export const CONTENT_VERSION = 1;
 
@@ -171,6 +173,8 @@ export class SaveStore {
     const recovered = decode(backup);
     if (recovered) return { kind: 'backup', save: recovered };
     if (primary !== null || backup !== null) return { kind: 'damaged' };
+    // An explicit restart starts a clean adventure even when guest strategy data was kept.
+    if (this.storage.getItem(RESTART_KEY) !== null) return { kind: 'empty' };
     const legacy = this.storage.getItem(LEGACY_KEY);
     if (legacy === null) return { kind: 'empty' };
     try { return { kind: 'legacy', save: migrateLegacy(legacy) }; }
@@ -182,6 +186,7 @@ export class SaveStore {
       format: 'soul-of-meal.local-export', version: 1,
       primary: this.storage.getItem(SAVE_KEY), backup: this.storage.getItem(BACKUP_KEY),
       legacy: this.storage.getItem(LEGACY_KEY),
+      legacyV1: this.storage.getItem(OLDEST_GUEST_KEY),
     }, null, 2);
   }
 
@@ -222,9 +227,15 @@ export class SaveStore {
   }
 }
 
+export async function withSaveLock<T>(action: () => T) {
+  return navigator.locks ? navigator.locks.request(SAVE_KEY, action) : action();
+}
+
 export function browserSaveStore() {
-  const locks = navigator.locks;
-  return new SaveStore(localStorage, locks
-    ? operation => locks.request(SAVE_KEY, operation)
-    : async operation => operation());
+  const epoch = localStorage.getItem(RESTART_KEY);
+  return new SaveStore(localStorage, operation => withSaveLock(() => {
+    // A background tab can flush a running Tower battle on pagehide.
+    if (epoch !== localStorage.getItem(RESTART_KEY)) throw Error('Session restarted');
+    return operation();
+  }));
 }

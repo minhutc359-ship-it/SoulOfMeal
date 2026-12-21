@@ -41,7 +41,8 @@
       </div>
     </section>
     <div class="title-toolbar">
-      <button id="sound-settings" type="button" title="Nhạc và hiệu ứng" aria-haspopup="dialog">
+      <button type="button" id="open-restart" data-open-restart aria-haspopup="dialog" title="Chơi lại hoặc xóa cache">Đặt lại</button>
+      <button id="sound-settings" aria-label="Âm thanh" type="button" title="Nhạc và hiệu ứng" aria-haspopup="dialog">
         <i class="mark music"></i><span>Âm thanh</span>
       </button>
       <button id="music-toggle" type="button" aria-label="Tắt nhạc" aria-pressed="false">
@@ -77,6 +78,29 @@
       <button value="reset">Tạo lại</button>
     </form>
   </dialog>
+  <dialog class="home-modal" id="restart-dialog" aria-labelledby="restart-title" aria-describedby="restart-desc">
+    <header>
+      <h2 id="restart-title">Đặt lại game</h2>
+      <button type="button" data-dismiss aria-label="Đóng" autofocus>×</button>
+    </header>
+    <section id="restart-choose">
+      <p id="restart-desc">Chỉ áp dụng cho Soul of Meal trên trình duyệt này. Tài khoản trên máy chủ được giữ nguyên.</p>
+      <button type="button" id="restart-export">Tải bản sao lưu</button>
+      <button type="button" id="choose-cache"><b>Chỉ xóa cache</b><span>Gỡ gói ngoại tuyến, giữ tiến độ và cài đặt.</span></button>
+      <button type="button" id="choose-restart"><b>Chơi lại từ đầu</b><span>Xóa hành trình, túi đồ, nhiệm vụ và cài đặt V4.</span></button>
+    </section>
+    <section id="restart-confirm" hidden>
+      <p id="restart-warning"></p>
+      <label id="restart-guest-row"><input type="checkbox" id="restart-guest"><span>Xóa cả hồ sơ khách V3.2, gồm TCG, Auto Chess và Triệu hồi.</span></label>
+      <label id="restart-cache-row"><input type="checkbox" id="restart-cache"><span>Xóa cache và gỡ gói ngoại tuyến</span></label>
+      <p id="restart-offline"></p>
+      <div class="restart-actions">
+        <button type="button" data-dismiss id="restart-cancel">Hủy</button>
+        <button type="button" id="restart-accept">Xóa và chơi lại</button>
+      </div>
+    </section>
+    <p role="status" id="restart-status" hidden></p>
+  </dialog>
   <dialog id="sound-dialog" class="home-modal" aria-labelledby="sound-title">
     <header><h2 id="sound-title">Nhạc và hiệu ứng</h2><form method="dialog"><button aria-label="Đóng" autofocus>×</button></form></header>
     <div class="score-choices" role="group" aria-label="Phong cách âm thanh">
@@ -90,7 +114,9 @@
     <label class="mix">Nhạc nền<input type="range" id="bgm" min="0" max="100" step="1"><output for="bgm"></output></label>
     <label class="mix">Hiệu ứng<input type="range" id="sfx" min="0" max="100" step="1"><output for="sfx"></output></label>
     <label class="less"><input type="checkbox" id="less-motion">Giảm chuyển động</label>
-    <details id="device"><summary>Dữ liệu trên thiết bị</summary><div class="data-controls"></div></details>
+    <details id="device"><summary>Dữ liệu trên thiết bị</summary><div class="data-controls">
+      <button type="button" data-open-restart aria-haspopup="dialog">Đặt lại game</button>
+    </div></details>
   </dialog>
   <dialog id="activity-list" class="home-modal" aria-labelledby="activity-title">
     <header><h2 id="activity-title">Hội quán Vạn Vị</h2><form method="dialog"><button aria-label="Đóng" autofocus>×</button></form></header>

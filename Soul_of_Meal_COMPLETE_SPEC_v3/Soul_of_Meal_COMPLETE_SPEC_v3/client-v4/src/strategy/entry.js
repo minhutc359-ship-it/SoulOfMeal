@@ -4,6 +4,7 @@ import { lessonsDialog } from './lessons.js';
 import { deckAdvice, openingAdvice, combatStats, planAdvice, roundAdvice } from './advice.js';
 import { liveBoard } from './live-board.js';
 import { normalize, pendingMix, prefsKey } from '../core/mix.ts';
+import { watchRestart } from '../core/restart.ts';
 import { browserSaveStore } from '../core/save.ts';
 import { handheldTrack, menuTone, musicMuted, muteKey } from '../core/handheld.ts';
 import { configureStrategyPreview } from '../../../client/src/main.js';
@@ -39,6 +40,8 @@ function cue(kind, at, point) {
 window.addEventListener('resize', clear);
 window.addEventListener('pagehide', clear);
 
+// An open guest game must not write the retired roster back after another tab resets.
+watchRestart(() => location.replace(new URL('../../', location.href)));
 const mode = new URL(location.href).searchParams.get('mode');
 document.documentElement.classList.add('strategy-preview');
 document.documentElement.dataset.mode = mode;

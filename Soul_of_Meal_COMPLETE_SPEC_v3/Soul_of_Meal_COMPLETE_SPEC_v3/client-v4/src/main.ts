@@ -4,6 +4,7 @@ import type { SaveLoad, SaveStore } from './core/save.ts';
 import { musicScene, resumeMusic } from './core/music.ts';
 import { initOffline } from './core/offline.ts';
 import { initDisplay } from './core/display.ts';
+import { initRestart } from './home/restart.ts';
 import { setupAudio } from './home/settings.ts';
 import { claimTask, strategyStamps, tasks, taskState } from './home/missions.ts';
 import type { Activity } from './adventure/world-layout.ts';
@@ -209,8 +210,8 @@ reset.addEventListener('click', () => {
 });
 dialog.addEventListener('close', () => { if (dialog.returnValue === 'reset') void openSave('adventure', true); });
 retry.addEventListener('click', () => showTitle());
-exportButton.addEventListener('click', () => {
-  if (!store) return;
+function downloadSave() {
+  if (!store) return false;
   try {
     const url = URL.createObjectURL(new Blob([store.exportData()], { type: 'application/json' }));
     const link = document.createElement('a');
@@ -218,10 +219,15 @@ exportButton.addEventListener('click', () => {
     link.download = 'soul-of-meal-sao-luu.json';
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
   } catch {
-    message('Chưa tải được bản sao lưu. Hãy thử lại.');
+    return false;
   }
+}
+exportButton.addEventListener('click', () => {
+  if (!downloadSave()) message('Chưa tải được bản sao lưu. Hãy thử lại.');
 });
+initRestart(combined, downloadSave, () => busy);
 
 function missionList() {
   const save = current && 'save' in current ? current.save : undefined;

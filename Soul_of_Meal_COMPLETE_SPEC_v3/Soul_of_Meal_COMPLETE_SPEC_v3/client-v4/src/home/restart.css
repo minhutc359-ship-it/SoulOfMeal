@@ -1,0 +1,64 @@
+#game .title-toolbar #open-restart {
+  padding:0 14px;
+  font-size:.92rem;
+  font-weight:900;
+}
+#restart-dialog {
+  width:min(92vw,26rem);
+  max-height:92dvh;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+#restart-dialog header { margin:0; gap:8px; }
+#restart-dialog header button { flex:none; }
+#restart-title { line-height:1.14; }
+#restart-dialog p { margin:.75rem 0; }
+#restart-dialog button { line-height:1.2; }
+#restart-choose button { width:100%; }
+#restart-choose button + button { margin-top:10px; }
+#restart-choose button b { display:block; font-size:1.04rem; }
+#restart-choose button span { display:block; font-size:.84rem; margin-top:3px; font-weight:750; }
+#restart-dialog :is(#choose-restart,#restart-accept) {
+  background:linear-gradient(#b74027,#88241f);
+  color:#fff8df;
+  border-color:#8d3525;
+  box-shadow:inset 0 1px 0 #ffcb80,0 3px 0 #612722;
+}
+#restart-dialog #restart-export { color:#692b1e; background:#fff9e5; }
+#restart-dialog label {
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  margin-top:9px;
+  padding:.7rem;
+  border-radius:12px;
+  background:#ffedc8;
+  border:1px solid #e0b774;
+  font-size:.9rem;
+  cursor:pointer;
+}
+#restart-dialog input { margin:0; width:21px; height:21px; flex:none; accent-color:#913329; }
+#restart-dialog label:has(:checked) { border-color:#a85928; background:#ffe1a7; }
+#restart-dialog #restart-offline { font-size:.86rem; }
+#restart-dialog #restart-status { background:#fff8e7; margin:14px 0 0; padding:.68rem; border-radius:10px; color:#722410; }
+.restart-actions { display:grid; grid-template-columns:1fr 1.6fr; gap:9px; padding-block:5px; }
+.restart-actions button { padding:.5rem; }
+#restart-dialog :focus-visible { outline-color:#7a3826; outline-offset:2px; }
+#device .data-controls { display:grid; gap:10px; }
+@media (orientation:portrait), (max-width:620px) {
+  #game .title-toolbar { gap:5px; right:max(7px,env(safe-area-inset-right)); }
+  #game .title-toolbar #open-restart { padding-inline:9px; font-size:.83rem; }
+  #game:has(.purse:not([hidden])) #sound-settings { padding-inline:0; }
+  #game .purse { left:6px; padding:7px; max-width:calc(100vw - 226px); flex-wrap:wrap; gap:3px 7px; }
+  #game .purse span { gap:4px; }
+}
+@media (max-width:370px) {
+  #game .title-toolbar #sound-settings span { display:none; }
+  #game .title-toolbar #sound-settings { padding-inline:0; }
+}
+@media (max-height:440px) {
+  #restart-dialog { padding:12px 16px; }
+  #restart-dialog p { margin:.45rem 0; }
+  #restart-dialog header h2 { font-size:1.23rem; }
+  #restart-dialog label { padding:7px; margin-top:5px; }
+}

@@ -282,3 +282,9 @@ Passed local V4 typecheck, 125 unit tests including collision checks across 140 
 ### V4.9 · Atlas return check · M3-04, M10-01
 
 The full local runs passed 90 development and 32 preview checks. A separate walk through each street section exposed a return bug at x=1390. Grounded feet spanned the joint while the atlas looked only for a platform under the exact center. The return lookup and legacy terrace recovery now use the horizontal contact test from the movement code. Verified 18 positions across the six joints, 126 unit tests, typecheck and preview build.
+
+### 2026-12-21 · V4.9.1 · Local restart · M0-04, M10-01
+
+Remake preview from a970716, PROPOSED. Title toolbar, device settings and Tower options now offer local save export, game cache cleanup and confirmed replay. See ADR-006 for guest opt-in, cross-tab invalidation and backup handling. The cache action unregisters matching offline workers only. Restart keeps downloaded files while offline. No changes to server saves, production V3.2, art or licenses.
+
+Passed V4 typecheck, 131 unit tests, preview build and focused Chromium checks on desktop and mobile. The tests cover cancellation, export, scope isolation, a busy cache, a second tab with a live TCG match and resuming in the village with 120 gold. Reproduced an offline reset from the extracted package with all 580 core files and the manifest retained, then verified zero registrations and zero game caches after online cleanup. Screenshots are emitted by the restart specs. Existing bundle size and JSON import warnings remain. Next check on physical iOS and Android devices, especially browser storage restrictions and downloads. This version offers export only. Reverting does not restore deleted data.

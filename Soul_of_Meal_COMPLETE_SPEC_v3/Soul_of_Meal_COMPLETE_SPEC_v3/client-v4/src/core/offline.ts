@@ -2,6 +2,9 @@ import { enableOfflinePractice, inspectOfflinePractice } from '../../../client/s
 
 type OfflineEnvironment = Pick<typeof globalThis, 'isSecureContext' | 'navigator' | 'location' | 'caches' | 'fetch'>;
 
+let pending = false;
+export const downloadingOffline = () => pending;
+
 const env: OfflineEnvironment = {
   isSecureContext,
   navigator,
@@ -24,7 +27,6 @@ export function offlineControls() {
 
 export function initOffline() {
   if (!import.meta.env.PROD || !env.navigator.serviceWorker || !env.caches || !env.isSecureContext) return;
-  let pending = false;
   void env.navigator.serviceWorker.getRegistration().then(registration => registration?.update()).catch(() => {});
   document.addEventListener('click', async event => {
     const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>('[data-offline-download]');

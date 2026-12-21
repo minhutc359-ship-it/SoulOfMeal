@@ -699,7 +699,8 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if (next==='options') body=`<div class="tower-mix">${Object.entries({music:'Nhạc nền',ambience:'Môi trường',sfx:'Chiến đấu',ui:'Giao diện'})
       .map(([id,label])=>`<label>${label}<input type="range" min="0" max="100" step="5" value="${levels[id as keyof typeof levels]}" data-volume="${id}"></label>`).join('')}</div>
       <div class="tower-market">${Object.entries(keys).map(([id,key])=>`<button type="button" class="secondary" data-binding="${id}">${names[id as keyof typeof keys]} · ${key}</button>`).join('')}</div>
-      <p id="tower-bind-msg" role="status"></p>`;
+      <p id="tower-bind-msg" role="status"></p>
+      <button type="button" class="secondary" data-open-restart aria-haspopup="dialog">Đặt lại game</button>`;
     if (next==='defeat') body=`<p>Tầng ${run!.floor} · Cấp ${build.level} · ${practice?'Luyện tập miễn phí':`Mốc cao nhất lượt này ${Math.max(run!.reached,b.state.end==='cleared'?run!.floor:0)}`}</p>
        <div class="tower-dialog-actions">${!practice&&run!.mode==='adventure'&&b.state.end==='lost'?b.roads?.here!=null?button('rescue','Hồi sinh ở làng'):button('checkpoint','Quay về mốc lưu'):''}${button('leave','Về sảnh Tháp')}</div>`;
     return `<header><h2 id="tower-dialog-title" tabindex="-1">${title}</h2>${close}</header>${body}`;
@@ -1026,7 +1027,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   }
   function requestAttack(id: string) { if (battle&&battle.hero.hp>0&&!dialog.open) action.attack=id; }
   window.addEventListener('keydown',event=>{
-    if (host.hidden||event.ctrlKey||event.metaKey||event.altKey) return;
+    if (host.hidden||document.querySelector('#restart-dialog[open]')||event.ctrlKey||event.metaKey||event.altKey) return;
     if (changingBinding) {
       const code=event.code;
       if (code==='Escape') {changingBinding=null;openPanel('options');return;}
