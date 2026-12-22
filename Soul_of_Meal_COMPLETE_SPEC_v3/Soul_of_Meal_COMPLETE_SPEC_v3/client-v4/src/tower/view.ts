@@ -19,6 +19,10 @@ import { shieldArt, trails } from '../fx/art.ts';
 import { sceneEffects } from '../fx/scene.js';
 import { spriteActor } from '../fx/bridge.js';
 import { AUDIO_GROUP, BASIC_CHAIN, SKILLS, COLORS, REACTIONS } from './progression.ts';
+import { signature } from './heroes.ts';
+import { flourish, guardSeal } from './flourish.ts';
+import { guardFrame, legendFrame, flank } from './performance.ts';
+import { impactArt } from '../fx/element-art.js';
 import { actorSprite, bossName, ENEMY_FX } from './combat.ts';
 import type { Event, TowerBattle } from './combat.ts';
 import { ECHO_GIFTS, echoGift, HEIGHT, WIDTH, hazardPhase, landmarkName } from './world.ts';
@@ -157,17 +161,22 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
     battle.map.detour==='moon'?{...base,ambient:['weather/fireflies','weather/shooting-stars','critters/wisp','critters/frog']}:base;
   const panorama=landscape(battle.map);
   const cutUrl=heroCuts['../../../client/assets/original/cutins/'+heroId+'.webp'];
-  const [sky, tile, shield, sprites, props, bolts, cut] = await Promise.all([
+  const enhanced=options.effects && !reduced;
+  const signatureElement=SKILLS[signature(heroId).ultimate]!.element;
+  const theme=AUDIO_GROUP[signatureElement];
+  const [sky, tile, shield, sprites, props, bolts, cut, burst] = await Promise.all([
     imageAsset(panorama),imageAsset(env.ground ?? terrain),imageAsset(shieldArt),loadTowerSprites(battle,heroId),
     Promise.all(Object.entries(landscapeProps).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
     Promise.all(Object.entries(shotArt).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
-    !reduced && options.effects && cutUrl ? imageAsset(cutUrl).catch(()=>null) : null,
+    enhanced && cutUrl ? imageAsset(cutUrl).catch(()=>null) : null,
+    enhanced && cutUrl ? imageAsset(impactArt[theme]).catch(()=>undefined) : undefined,
   ]);
   if (signal.aborted) throw new Error('Tower view was closed');
   const images = new Map(props);
-  const enhanced = options.effects && !reduced;
+  const textures = new Map(bolts);
+  const signatureTrail = textures.get(signatureElement);
   const strikes = createStrikeFx({
-    context, textures:new Map(bolts), shield, width:WIDTH, height:HEIGHT, enabled:enhanced, compact:scale===2,
+    context, textures, shield, width:WIDTH, height:HEIGHT, enabled:enhanced, compact:scale===2,
     mark:(element:keyof typeof shotArt,x:number,y:number,w:number,h:number) =>
       stamp(context,ring[AUDIO_GROUP[element]],x,y,w,h),
   });
@@ -459,6 +468,11 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         const id = actorSprite(enemy,battle.map);
         const size = enemyHeight(enemy.type,enemy.affixes.length,id);
         const cast = enemy.cast;
+        const guard = enemy.type==='boss' && enemy.hp ? guardFrame(enemy.phase,enemy.phaseGuard,battle.tick) : undefined;
+        if (guard) {
+          danger=true;
+          if (enhanced) guardSeal(context,guard,ring[AUDIO_GROUP[enemy.element]],x,y);
+        }
         const hit = enemy.hurt>0 && battle.tick-enemy.hurt<10;
         const clip = !enemy.hp?'defeat':cast?cast.skill==='ranged'?'skill_01':'attack_a':hit?'hit':
           enemy.vx && !battle.state.end?'walk':'idle';
@@ -477,7 +491,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
             const progress = (battle.tick-cast.from)/Math.max(1,cast.hit-cast.from);
             if (cast.skill==='ranged') strikes.charge(enemy.element,x+enemy.face*14,y-22,enemy.face,progress,enemy.type==='boss');
             danger = true;
-          } else if (enemy.type==='boss' && !battle.state.end) frameText(`${bossName(battle.map)} · ${enemy.phase+1}`,x,warnY-6);
+          } else if (enemy.type==='boss' && !battle.state.end && !guard) frameText(`${bossName(battle.map)} · ${enemy.phase+1}`,x,warnY-6);
           else if(enemy.type==='healer') frameText('Hồi máu',x,warnY-6,8,'#a8ffb6');
           else if (enemy.affixes.length) frameText(enemy.affixes.map(affix=>AFFIX_LABELS[affix]).join(' · '),x,warnY-6,8,'#ffd477');
           if (enemy.shield||enemy.phaseGuard>battle.tick) context.drawImage(shield,x-24,y-49,48,48);
@@ -522,19 +536,18 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       }
       combat?.draw(context,'front');
       strikes.burst(sx,sy);
-      // A brief portrait on the opposite flank. The simulation and inputs continue uninterrupted.
-      if(!danger && cut && cast && SKILLS[cast.skill]?.ultimate && battle.tick<=cast.hit+7){
-        const age=battle.tick-cast.from;
-        const alpha=Math.min(1,age/6,(cast.hit+8-battle.tick)/8);
-        const right=hx<WIDTH/2;
-        const w=91*cut.width/cut.height;
-        const left=right?WIDTH-w-16:16;
-        context.save();
-        context.globalAlpha=alpha;
-        context.imageSmoothingEnabled=true;
-        context.drawImage(cut,left+(right?1:-1)*28*(1-alpha),65,w,91);
-        frameText(SKILLS[cast.skill]!.name,right?WIDTH-68:68,164,10,COLORS[SKILLS[cast.skill]!.element]);
-        context.restore();
+      if (!danger && cut && cast && signatureTrail) {
+        const pose=legendFrame(heroId,cast,battle.tick);
+        const span=portraitWidth ? Math.min(WIDTH,WIDTH*window.innerWidth/portraitWidth) : WIDTH;
+        const place=flank(hx,portraitWidth ? lastOffset*WIDTH/portraitWidth : 0,span);
+        if (pose && place) {
+          const skill=SKILLS[cast.skill]!;
+          flourish(context,pose,place,cut,signatureTrail,burst);
+          context.save();
+          context.globalAlpha=pose.alpha;
+          frameText(skill.name,place.x,111+68*place.scale,10,COLORS[skill.element]);
+          context.restore();
+        }
       }
       strikes.missiles(battle.state.shots,sx,sy,battle.tick);
       for (let i=floaters.length-1;i>=0;i--) {
@@ -560,6 +573,14 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       }
       for (const enemy of enemies) {
         const cast=enemy.cast;
+        if(enemy.hp && enemy.type==='boss') {
+          const guard=guardFrame(enemy.phase,enemy.phaseGuard,battle.tick);
+          if (guard) {
+            const duration=guard.seconds.toFixed(1).replace('.',',');
+            frameText('Pha '+guard.stage+' · Miễn sát thương '+duration+' s',enemy.x-sx,
+              Math.max(14,enemy.y-sy-110),10,'#ffe8a3');
+          }
+        }
         if (!enemy.hp || !cast || battle.tick>=cast.hit) continue;
         const x=enemy.x-sx,y=enemy.y-sy;
         const warnY=y-enemyHeight(enemy.type,enemy.affixes.length,actorSprite(enemy,battle.map))*.83;

@@ -1,0 +1,56 @@
+.tcg-unit-avatar .summon-arrival {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  display:grid;
+  container-type:size;
+  place-items:center;
+  animation:arrival-light .59s ease-out both;
+}
+.summon-arrival::before,.summon-arrival::after {
+  content:'';
+  grid-area:1/1;
+  width:min(100cqw,100cqh);
+  height:min(100cqw,100cqh);
+}
+.summon-arrival::before {
+  background:var(--seal-art) var(--seal-x) var(--seal-y) / 400% 400% no-repeat;
+  animation:arrival-spin .57s ease-out both;
+}
+.summon-arrival::after {
+  background:var(--burst-art) center bottom / contain no-repeat;
+  animation:arrival-bloom .44s ease-out both;
+}
+.summon-arrival[data-element="water"]::after { transform-origin:10% 100%; }
+.summon-arrival[data-element="shadow"]::before { animation-direction:reverse; }
+.summon-arrival[data-element="light"]::after { transform-origin:50% 20%; }
+.summon-arrival[data-element="wood"]::after { transform-origin:50% 100%; }
+.summon-arrival[data-intensity="revive"]::after { animation-duration:.58s; }
+.summon-arrival[data-intensity="low"]::before { animation:none; }
+.summon-arrival[data-intensity="low"]::after { display:none; }
+#app[data-motion="reduced"] .summon-arrival { display:none; }
+@keyframes arrival-light { 0%{opacity:.45} 25%{opacity:.96} 100%{opacity:0} }
+@keyframes arrival-spin { from{transform:scale(.56) rotate(-42deg)} to{transform:scale(1.16) rotate(36deg)} }
+@keyframes arrival-bloom { from{transform:translateY(30%) scale(.72)} to{transform:translateY(-6%);opacity:0} }
+
+/* Keep the lane portraits and both stat lines outside the central ribbon. */
+.strategy-preview .tcg-cutin[data-invocation="summon"] {
+  width:max-content;
+  max-width:94%;
+  min-height:0;
+  padding:2px 14px 2px 6px;
+  gap:9px;
+  border:1px solid var(--unit-color,#f5cb83);
+  border-radius:14px;
+  background:linear-gradient(115deg,#392334f7,#21192df2);
+  box-shadow:0 2px 9px #130a1d91,inset 0 0 0 2px #fff1ba18;
+}
+.strategy-preview .tcg-cutin[data-invocation="summon"][data-owner="1"] { padding-inline:14px 6px; }
+.strategy-preview .tcg-cutin[data-invocation="summon"] .tcg-cutin-art {
+  width:clamp(39px,8dvh,70px);
+  height:clamp(39px,8dvh,70px);
+  filter:drop-shadow(0 1px 4px #edb45566);
+}
+.strategy-preview .tcg-cutin[data-invocation="summon"] small { font-size:clamp(9px,1.45dvh,12px); }
+.strategy-preview .tcg-cutin[data-invocation="summon"] strong { font-size:clamp(13px,2.2dvh,19px); }

@@ -13,6 +13,7 @@ import { riverScene } from './river.ts';
 export type Warning=Point & {hit:number;radius:number;kind:'quake'|'bloom'};
 const FALL_TICKS = 25;
 const GEL = 30;
+export const PHASE_GUARD_TICKS = 38;
 const MAX_SHOTS = 32;
 const MAX_FIELDS = 7;
 const RANGE = 245;
@@ -816,7 +817,7 @@ export class TowerBattle {
       enemy.phase++;
       if (sceneFor(this.map)) enemy.count=1;
       delete this.state.warnings;
-      enemy.phaseGuard=this.tick+38;
+      enemy.phaseGuard=this.tick+PHASE_GUARD_TICKS;
       enemy.ready=this.tick+49;
       enemy.cast=null;
       enemy.shield += Math.ceil(enemy.maxHp*.05);

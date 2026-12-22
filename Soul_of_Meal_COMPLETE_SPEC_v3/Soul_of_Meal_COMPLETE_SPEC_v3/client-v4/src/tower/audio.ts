@@ -63,7 +63,8 @@ export function towerSound(levels: Mixer) {
             else if (accent) effects.play(accent,.9+tone*.021);
           }
         } else if (e.type==='land') effects.play('step',.94);
-        else if (e.type==='reward' || e.type==='phase') ui.play('ready');
+        else if (e.type==='phase') effects.play('guard',.78);
+        else if (e.type==='reward') ui.play('ready');
       }
     },
     scene(biome: Biome) {

@@ -12,10 +12,10 @@ export class TcgCardMotion {
     this.#overlays.clear();
   }
 
-  collect(field, { kind, card, art, from, to }) {
+  collect(field, { kind, card, art, from, to, onArrival }) {
     if (!field) return;
     const origin = (from ?? field).getBoundingClientRect();
-    this.#queue.push({ kind, card, art, origin, to });
+    this.#queue.push({ kind, card, art, origin, to, onArrival });
   }
 
   render(app, hand, reduced, onDeal) {
@@ -40,7 +40,7 @@ export class TcgCardMotion {
     queue.forEach((item, index) => this.#fly(app, item, Math.min(index * 95, 285)));
   }
 
-  #fly(app, { kind, card, art, origin, to }, delay) {
+  #fly(app, { kind, card, art, origin, to, onArrival }, delay) {
     const destination = (app.querySelector(to) ?? app.querySelector('.duel-mid'))?.getBoundingClientRect();
     if (!destination?.width) return;
     const x = origin.left + origin.width / 2;
@@ -75,10 +75,34 @@ export class TcgCardMotion {
     }
     faces.append(back, front);
     flight.append(faces);
-    const cleanup = () => { flight.remove(); this.#overlays.delete(flight); };
-    flight.addEventListener('animationend', event => { if (event.target === flight) cleanup(); });
+    let frame;
+    const arrive = () => {
+      if (!onArrival || !flight.isConnected) return;
+      const notify = onArrival;
+      onArrival = null;
+      if (app.dataset.motion !== 'reduced') notify();
+    };
+    const cleanup = () => {
+      if (frame) cancelAnimationFrame(frame);
+      flight.remove();
+      this.#overlays.delete(flight);
+    };
+    flight.addEventListener('animationend', event => {
+      if (event.target === flight) { arrive(); cleanup(); }
+    });
     document.body.append(flight);
     this.#overlays.add(flight);
     setTimeout(cleanup, 1200 + delay);
+    if (!onArrival) return;
+    // The card lands at the 75% keyframe, then dissolves. Follow its actual
+    // playback clock (including stagger and pause), not a second game timer.
+    const motion = flight.getAnimations?.().find(a => a.animationName === 'tcg-card-flight');
+    const check = () => {
+      if (!flight.isConnected || !onArrival) return;
+      const timing = motion?.effect?.getComputedTiming();
+      if (!timing || timing.progress >= .75) arrive();
+      else frame = requestAnimationFrame(check);
+    };
+    frame = requestAnimationFrame(check);
   }
 }

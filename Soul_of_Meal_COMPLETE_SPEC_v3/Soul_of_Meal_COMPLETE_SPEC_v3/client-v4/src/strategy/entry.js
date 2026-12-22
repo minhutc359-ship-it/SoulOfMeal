@@ -8,6 +8,7 @@ import { watchRestart } from '../core/restart.ts';
 import { browserSaveStore } from '../core/save.ts';
 import { handheldTrack, menuTone, musicMuted, muteKey } from '../core/handheld.ts';
 import { configureStrategyPreview } from '../../../client/src/main.js';
+import { summon } from './summon.js';
 import { cardCues } from '../fx/card-cues.js';
 import './strategy.css';
 import { strategyDisplay } from './display.js';
@@ -63,7 +64,7 @@ function updateMix(settings, key) {
   } catch { /* The in-memory mix still works. */ }
 }
 configureStrategyPreview({
-  review:duelReview(), tacticsDialog,lineUp,preparation, lessonsDialog, planAdvice, roundAdvice, liveBoard, deckAdvice, openingAdvice, combatStats, mode: ['gacha', 'chess'].includes(mode) ? mode : 'tcg',
+  summon, review:duelReview(), tacticsDialog,lineUp,preparation, lessonsDialog, planAdvice, roundAdvice, liveBoard, deckAdvice, openingAdvice, combatStats, mode: ['gacha', 'chess'].includes(mode) ? mode : 'tcg',
   audio: { levels, updateMix, track: handheldTrack, muted: musicMuted, cue: menuTone }, cue, clear, display, towerRewards,
   pending: () => Boolean(paint?.pending()),
 });

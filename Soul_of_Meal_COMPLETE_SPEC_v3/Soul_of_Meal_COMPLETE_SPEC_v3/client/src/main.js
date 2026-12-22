@@ -130,6 +130,12 @@ function handleTcgPresentation(detail) {
   const { element, target_player, target_lane, defeated, ultimate } = payload;
   const now = performance.now();
   const reduced = app.dataset.motion === 'reduced';
+  const onArrival = type === 'unit_summoned' && strategyPreview?.summon && !reduced ? () => {
+    if (runtime.page !== 'tcg' || runtime.tcg?.battleId !== matchId || app.dataset.motion === 'reduced') return;
+    const avatar = app.querySelector(`.tcg-unit[data-duel-id="${CSS.escape(targetId)}"] .tcg-unit-avatar`);
+    if (avatar) strategyPreview.summon(avatar, element, runtime.save.settings.effectsLimited, payload.revived);
+  } : undefined;
+  if (payload.revived && onArrival) requestAnimationFrame(onArrival);
   if (['trap_set', 'trap_revealed', 'card_played', 'unit_summoned'].includes(type) && !payload.revived) {
     const { player_index: owner, slot, card_id: cardId } = payload;
     const set = type === 'trap_set';
@@ -144,12 +150,8 @@ function handleTcgPresentation(detail) {
     const to = set ? trap : summon ? `[data-duel-id="${CSS.escape(targetId)}"]` : '.duel-mid';
     const kind = set ? card ? 'set' : 'hidden' : reveal ? 'reveal' : 'place';
     const field = app.querySelector('.duel-field');
-    tcgCardMotion.collect(field, { kind, card, art: card && matchCardArt(card), from, to });
+    tcgCardMotion.collect(field, { kind, card, art: card && matchCardArt(card), from, to, onArrival });
     if (reveal && from) strategyPreview?.cue(payload.trigger === 'scout' ? 'reveal' : 'trap', from);
-    if (summon && strategyPreview) requestAnimationFrame(() => {
-      const unit = runtime.tcg?.battleId === matchId && app.querySelector(to);
-      if (unit) strategyPreview.cue('summon', unit.querySelector('.tcg-unit-avatar') ?? unit);
-    });
   }
   if (type === 'tcg_unit_changed') {
     const impact = { element, matchId, actionSeq, text: payload.label, style: 'support', contact: now, expires: now + 850 };
@@ -2767,15 +2769,17 @@ function tcgStageBanners(match) {
   const cut = runtime.tcgCutIn;
   const card = cut?.matchId === match.battleId && cut.expires > now && runtime.cards.cards.find(card => card.card_id === cut.card_id);
   const trap = reveal?.matchId === match.battleId && reveal.expires > now && runtime.cards.cards.find(card => card.card_id === reveal.card_id);
-  const commander = cut?.quote && cut.player_index === 0;
-  const art = commander ? TCG_COMMANDER_ART : card && matchCardArt(card);
+  const summoned = strategyPreview && card && cut.kind === 'summon';
+  const commander = !summoned && cut?.quote && cut.player_index === 0;
+  const art = summoned && Object.hasOwn(characterNames, card.character_id) ? cutinArt(card.character_id)
+    : commander ? TCG_COMMANDER_ART : card && matchCardArt(card);
   return `${trap ? `<div class="tcg-trap-flash element-${trap.element}" role="status" style="--flash-duration:${Math.round(reveal.expires - now)}ms">
     <img src="${escapeAttr(cardArt(trap))}" alt=""><span><small>${reveal.trigger === 'scout' ? 'Lộ bẫy' : 'Lật bẫy'}</small><b>${escapeHtml(cardName(trap))}</b></span></div>` : ''}
   ${card ? `<div class="tcg-cutin element-${card.element}" data-invocation="${cut.kind}" data-owner="${cut.player_index}" role="status"
       style="--flash-duration:${Math.round(cut.expires - now)}ms">
     <img class="tcg-cutin-art" src="${escapeAttr(art)}" alt="">
-    <div><small>${cut.player_index === 1 ? 'Đối thủ · ' : ''}${cut.title}</small><strong>${escapeHtml(cardName(card))}</strong>
-      ${cut.quote ? `<span>“${cut.quote}”</span>` : ''}</div>
+    <div><small>${cut.player_index === 1 ? 'Đối thủ · ' : ''}${cut.title}${summoned ? ' · ' + escapeHtml(ELEMENT_NAMES[card.element] ?? '') : ''}</small><strong>${escapeHtml(cardName(card))}</strong>
+      ${!summoned && cut.quote ? `<span>“${cut.quote}”</span>` : ''}</div>
     ${commander ? `<img class="tcg-cutin-card" src="${escapeAttr(matchCardArt(card))}" alt="">` : ''}
   </div>` : ''}`;
 }

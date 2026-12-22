@@ -1,0 +1,65 @@
+import {test,expect} from '@playwright/test';
+
+test('All five ultimate portraits respect the camera, pause and phase protection',async({page},info)=>{
+  test.setTimeout(60000);
+  await page.goto('/');
+  if(info.project.use.isMobile)await page.setViewportSize({width:355,height:768});
+  else await page.setViewportSize({width:1440,height:1215});
+  const result=await page.evaluate(async()=>{
+    const {TowerBattle}=await import('/src/tower/combat.ts');
+    const {HEROES,signature}=await import('/src/tower/heroes.ts');
+    const {generateFloor}=await import('/src/tower/world.ts');
+    const {newBuild,SKILLS}=await import('/src/tower/progression.ts');
+    const {towerView}=await import('/src/tower/view.ts');
+    const gallery=document.createElement('div');
+    gallery.style.cssText='position:fixed;top:0;inset-inline:0;display:grid;grid-template-columns:repeat(2,1fr);background:#20132d;z-index:9999';
+    gallery.id='legend-gallery';
+    document.body.append(gallery);
+    const frames=[];
+    for(const hero of HEROES){
+      const skill=signature(hero.id).ultimate;
+      const b=new TowerBattle(generateFloor(23338,1),{...newBuild(),ultimate:skill},false,undefined,undefined,hero.id);
+      const canvas=document.createElement('canvas'),controller=new AbortController();
+      const stage=await towerView(canvas,b,hero.id,{signal:controller.signal,reduced:false,effects:true,ambience:0});
+      b.inputState({attack:skill,motion:0,jump:false,dash:false});
+      b.advance(1);
+      const cast=b.hero.cast;
+      b.advance(cast.hit-b.tick-3);
+      stage.events(b.drain());
+      const state=JSON.stringify(b.state);
+      const labels=[];
+      const ctx=canvas.getContext('2d'),text=ctx.fillText.bind(ctx);
+      ctx.fillText=(value,...args)=>{labels.push(value);text(value,...args)};
+      stage.render(1/60,false);
+      const before=canvas.toDataURL();
+      stage.render(0,true);
+      frames.push([labels.includes(SKILLS[skill].name),state===JSON.stringify(b.state),before===canvas.toDataURL()]);
+      canvas.style.cssText='width:100%;display:block';
+      gallery.append(canvas);
+      controller.abort();stage.dispose();
+    }
+    const b=new TowerBattle(generateFloor(118,10),newBuild(),false);
+    const boss=b.enemies.find(e=>e.type==='boss');
+    Object.assign(b.hero,{x:boss.x-85,y:boss.y,grounded:boss.home,safe:boss.home});
+    const canvas=document.createElement('canvas'),controller=new AbortController();
+    const stage=await towerView(canvas,b,b.heroSprite,{signal:controller.signal,reduced:false,effects:true,ambience:0});
+    const ctx=canvas.getContext('2d'),text=ctx.fillText.bind(ctx);
+    const labels=[];
+    ctx.fillText=(value,...args)=>{labels.push(value);text(value,...args)};
+    boss.phase=2;boss.phaseGuard=b.tick+19;
+    stage.render(.016,false);
+    const protectedLabel=labels.some(t=>t.startsWith('Pha 3 · Miễn sát thương'));
+    canvas.style.cssText='width:100%;display:block';
+    gallery.append(canvas);
+    const snapshot=document.createElement('canvas');
+    snapshot.width=canvas.width;snapshot.height=canvas.height;
+    snapshot.getContext('2d').drawImage(canvas,0,0);snapshot.style.width='100%';canvas.replaceWith(snapshot);
+    labels.length=0;b.state.tick=boss.phaseGuard;
+    stage.render(.016,false);
+    controller.abort();stage.dispose();
+    return {frames,protectedLabel,expired:!labels.some(t=>t.includes('Miễn sát thương'))};
+  });
+  await page.locator('#legend-gallery').screenshot({path:info.outputPath('legend.png')});
+  expect(result.frames).toEqual(Array(5).fill([true,true,true]));
+  expect(result.protectedLabel && result.expired).toBe(true);
+});
