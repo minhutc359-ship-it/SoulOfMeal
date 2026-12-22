@@ -1,5 +1,5 @@
 import type {Floor,Surface} from './world.ts';
-export type Gallery={title:string;left:string[];right:string[];walk:string[];crown:string[];flower:string};
+export type Gallery={sky?:{lift:string;path:string[];title:string};title:string;left:string[];right:string[];walk:string[];crown:string[];flower:string};
 const center=(s:Surface)=>s.x+s.width/2;
 
 // Keep the seed's road, then connect two different points to an upper return route.
@@ -46,6 +46,15 @@ export function raiseGallery(map:Floor){
   Object.assign(map.portal,{surface:gate.id,x:Math.round(center(gate)),y:gate.y});
   map.gallery={left,right,walk,crown,flower:variant===0?walk.at(-1)!:walk[0]!,
     title:['Cầu Nguyệt Khuyết','Gác Chuông Đôi','Đường Mây Ngược'][variant]!};
+  if(map.version>=8){
+    // A separate, optional skyline. Falling through a gap returns to the old road.
+    const lift=surfaces.find(s=>s.id===crown[variant===2?0:1])!;
+    const x=center(lift),dir=x>map.width/2?-1:1;
+    const index=(seed>>>8)%3;
+    const profile=[[0,-42,-76,-42,-88],[0,26,-22,14,-32],[0,-46,-6,-46,-6]][index]!;
+    const path=profile.map((dy,i)=>put('sky-'+i,x+dir*i*161,y-320+dy,i%2?106:142,i%2===1).id);
+    map.gallery.sky={lift:lift.id,path,title:['Bậc gió','Đò mây','Mái chợ'][index]!};
+  }
   if(map.type==='combat'&&map.floor>1&&map.encounters.length>=3){
     const s=deck[mid]!;
     Object.assign(map.encounters.at(-1)!,{home:s.id,x:Math.round(center(s)),y:s.y});

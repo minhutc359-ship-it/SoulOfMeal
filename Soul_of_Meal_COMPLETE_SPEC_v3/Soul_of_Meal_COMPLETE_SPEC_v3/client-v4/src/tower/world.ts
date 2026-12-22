@@ -4,7 +4,7 @@ import { chapter } from './first-feast.ts';
 import { river, fragments } from './river.ts';
 import {raiseGallery} from './pass.ts';
 import type {Gallery} from './pass.ts';
-export const GENERATOR = 7;
+export const GENERATOR = 8;
 export const WIDTH = 480;
 export const HEIGHT = 270;
 export const HZ = 60;
@@ -187,7 +187,7 @@ export function validateFloor(floor: Floor) {
     reached.add(b.id);
   }
   const gallery=floor.gallery;
-  const high=new Set(gallery?[...gallery.walk,...gallery.crown,...gallery.left.slice(1),...gallery.right.slice(1)]:[]);
+  const high=new Set(gallery?[...(gallery.sky?.path??[]),...gallery.walk,...gallery.crown,...gallery.left.slice(1),...gallery.right.slice(1)]:[]);
   for (const surface of floor.surfaces.filter(item => item.ledge&&!high.has(item.id))) {
     const owner = floor.route.find(item => surface.x > item.x && surface.x + surface.width < item.x + item.width);
     if (!owner || !canJump(owner, surface) || !canJump(surface, owner)) return false;
@@ -205,6 +205,17 @@ export function validateFloor(floor: Floor) {
       }
       return true;
     };
+    const sky=gallery.sky;
+    if(sky){
+      const origin=ids.get(sky.path[0]!);
+      if(!origin||!gallery.crown.includes(sky.lift)||sky.path.some(id=>{
+        const s=ids.get(id);
+        return !s || s.x<0 || s.x+s.width>floor.width;
+      }))return false;
+      // The wind gate connects the two elevations in both directions.
+      reached.add(origin.id);
+      if(!connect(sky.path)||!connect([...sky.path].reverse()))return false;
+    }
     if(!connect(gallery.left)||!connect(gallery.right)||!connect(gallery.walk)||
        !connect([gallery.crown[0]!.replace('crown-','gallery-'),...gallery.crown])||
        !reached.has(gallery.flower))return false;
@@ -425,7 +436,7 @@ function build(run: number, floor: number, trial: number, hardcore: boolean, ver
 export function generateFloor(run: number, floor: number, hardcore = false, version = GENERATOR, detour?:Detour) {
   if(detour!==undefined && (detour!==detourFor(floor)||hardcore||version<3)) throw new RangeError('Invalid detour');
   if (!Number.isSafeInteger(run) || run < 0 || run > 0xffff_ffff || !Number.isSafeInteger(floor) || floor < 1 ||
-    floor >= Number.MAX_SAFE_INTEGER || ![1,2,3,4,5,6,GENERATOR].includes(version)) throw new RangeError('Invalid tower seed or floor');
+    floor >= Number.MAX_SAFE_INTEGER || ![1,2,3,4,5,6,7,GENERATOR].includes(version)) throw new RangeError('Invalid tower seed or floor');
   for (let trial = 0; trial <= 5; trial++) {
     const candidate = build(run, floor, trial, hardcore, version, detour);
     if(!hardcore)raiseGallery(candidate);

@@ -1,3 +1,4 @@
+import {letter,postAction} from './post.ts';
 import {counts} from './orders.ts';
 import {count,region,remember,signs,nearest,districts} from './roads.ts';
 import type {Roads,Place} from './roads.ts';
@@ -36,6 +37,9 @@ export type Speech={line:string;choices:[string,string][]};
 export function speak(b:TowerBattle,key:string):Speech{
   const r=b.roads!,s=r.step;
   const say=(line:string,...choices:[string,string][])=>({line,choices});
+  const n=letter(r);
+  if(n && r.mail?.carrying && n.place===r.here && key===n.key)
+    return say(n.line+' Chọn quà mỗi khi né được sóng chuông của thủ lĩnh.', ['send-guard','Bùa hộ thân · +5 khiên'],['send-focus','Trà tĩnh tâm · +4 Mana']);
   if(key==='lilia'){
     if(s===0)return say('Đêm Thất Vị, lửa trên Tháp tắt dần. Đến sáng thì bát trong làng bắt đầu mất bóng. Cậu thử soi vào chiếc bát này xem. Mọi người đều thấy bóng mình, trừ bà bán trà. Tối qua lũ sóc tha ba mảnh men của bà lên rừng. Cậu tìm giúp tớ nhé?', ['start','Nhận việc · Dấu men xanh']);
     if(s===8&&r.here!=='town')return say('Bà bán trà đang đợi cả hai chúng ta ở Làng Ẩm Thực. Về đó dọn bữa với tớ nhé.');
@@ -67,6 +71,8 @@ export function act(b:TowerBattle,action=''){
   if(!r||!token||b.hero.hp<=0)return '';
   const k=token.key;
   if(action && !speak(b,k).choices.some(([id])=>id===action))return '';
+  const result=postAction(b,k,action);
+  if(result)return result;
   const gift=(id:string)=>b.give(id)?ITEMS[id]!.name:'Quy đổi đồ thành vàng';
   if(k==='bloom'&&!b.state.opened.includes('bloom')&&r.here===null&&b.map.gallery){
     b.state.opened.push('bloom');

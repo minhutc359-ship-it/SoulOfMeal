@@ -61,8 +61,8 @@ function validState(value: unknown): value is State {
   const {hero,enemies,shots,zones,opened,choices:upgrades,visited,end,ready} = value;
   if(value.warnings!==undefined && (!Array.isArray(value.warnings)||value.warnings.length>3 ||
     !value.warnings.every(w=>isRecord(w)&&finite(w.x)&&finite(w.y)&&isCount(w.hit)&&
-      (w.kind==='quake'&&w.radius===200 || w.kind==='bloom'&&w.radius===36))))return false;
-  return (value.deliveryEnd===undefined||isCount(value.deliveryEnd)) && isCount(value.tick) && isCount(value.nextId) && isCount(value.wave) && isCount(value.lastClear) && isCount(value.selected) &&
+      (w.kind==='quake'&&w.radius===200 || w.kind==='bloom'&&w.radius===36 || (w.kind==='bell'||w.kind==='chime')&&w.radius===172))))return false;
+  return (value.gustUntil===undefined || isCount(value.gustUntil)) && (value.deliveryEnd===undefined||isCount(value.deliveryEnd)) && isCount(value.tick) && isCount(value.nextId) && isCount(value.wave) && isCount(value.lastClear) && isCount(value.selected) &&
     isRecord(hero) && finite(hero.x) && finite(hero.y) && finite(hero.hp) && finite(hero.mana) && typeof hero.safe==='string' &&
     (hero.riposteUntil===undefined||isCount(hero.riposteUntil)) && (hero.wardReady===undefined||isCount(hero.wardReady)) &&
     isRecord(hero.statuses) && isRecord(hero.cooldowns) && Array.isArray(enemies) && enemies.length<=53 && enemies.every(enemy =>
@@ -74,7 +74,7 @@ function validState(value: unknown): value is State {
     ['cleared','lost',null].includes(end as never) && typeof ready==='boolean';
 }
 function validRun(value: unknown, mode: Mode): value is Run {
-  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==3 && value.version!==4 && value.version!==5 && value.version!==6 && value.version!==GENERATOR || typeof value.id!=='string' ||
+  if (!isRecord(value) || value.mode!==mode || value.version!==1 && value.version!==2 && value.version!==3 && value.version!==4 && value.version!==5 && value.version!==6 && value.version!==7 && value.version!==GENERATOR || typeof value.id!=='string' ||
     !isCount(value.seed) || value.seed>0xffff_ffff || !positive(value.floor) || value.floor >= Number.MAX_SAFE_INTEGER ||
     !isCount(value.seq) || !isCount(value.reached) || typeof value.ended!=='boolean' ||
     typeof value.cleared!=='boolean' || !HEROES.some(hero=>hero.id===value.hero) || !validBuild(value.build)) return false;

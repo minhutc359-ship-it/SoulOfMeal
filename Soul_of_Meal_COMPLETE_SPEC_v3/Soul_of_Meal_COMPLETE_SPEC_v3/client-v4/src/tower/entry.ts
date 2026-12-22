@@ -385,6 +385,13 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     }else if(b.map.gallery&&!b.state.deliveryEnd&&(!pinned||pinned==='portal')&&(b.objective.complete||b.state.ready||h.x>b.map.width-360)){
       route.textContent=galleryHint(b.map,h);
     }
+    if(b.map.gallery?.sky && b.roads && h.y<b.map.portal.y-200){
+      const parcel=signs(b).find(t=>t.key==='parcel');
+      const left=Math.ceil(((b.state.gustUntil??0)-b.tick)/60);
+      get('tower-floor').textContent=b.map.gallery.sky.title+' · Thư trên mây';
+      get('tower-goal').textContent=parcel?'Giao thư · '+(b.roads.mail?.sent??0)+'/3':'Xem người nhận ở Địa đồ';
+      route.textContent=parcel?(left>0?'Gió · '+left+'s · +12 vàng · ':'')+parcel.title+' · '+directions(b,parcel):'Chạm Về gác để quay lại';
+    }
     const atPortal=b.near(b.map.portal);
     const openedChest=nearby?.type==='chest' && b.state.opened.includes(nearby.id);
     const label=token&&(!nearby || Math.abs(token.x-h.x)<Math.abs(nearby.x-h.x))?token.actor?'Trò chuyện':token.key==='back'?'Quay về':token.key.startsWith('bell')?'Gõ chuông':token.to?'Đi tới':token.title:
@@ -457,7 +464,8 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       field.setAttribute('aria-busy','false');
       view.render(0,false);
       const message=battle.map.detour ? DETOURS[battle.map.detour].desc : record.floor===1 ? (matchMedia('(pointer: coarse)').matches ? 'Giữ hướng bên trái. Chạm Nhảy hoặc Đánh bằng ngón kia.' : 'Giữ A/D hoặc ← → và bấm Space để vượt khe. J đánh · K né · E tương tác') : chapterEntry(record.floor,battle.map.biome);
-      say(battle.map.district==='town'&&!battle.roads?.step?'Gặp Lilia trước bếp. Chạm người hoặc mái nhà để tự đi đến đó.':battle.roads?.here!=null?tracker(battle).line:battle.roads && record.floor===1 && !battle.roads.step?
+      say(battle.map.gallery?.sky&&battle.hero.y<battle.map.portal.y-200?'Thư trên mây · Qua cầu lấy thư. Chạm Về gác để xuống.':
+        battle.map.district==='town'&&!battle.roads?.step?'Gặp Lilia trước bếp. Chạm người hoặc mái nhà để tự đi đến đó.':battle.roads?.here!=null?tracker(battle).line:battle.roads && record.floor===1 && !battle.roads.step?
         'Gặp Lilia · Chạm Trò chuyện hoặc bấm E. Mở Địa đồ bằng phím M.':practice && record.floor===1 ? 'Thử chiêu 1 và tuyệt kỹ R · '+signature(record.hero).name+' · '+signature(record.hero).desc : message||sceneFor(battle.map)?.hint||(record.floor===3?'Chạm Linh Ấn trên HUD để chọn hệ chính.':record.floor===5?'Đã mở kỹ năng nguyên tố đầu tiên trong Linh Ấn.':''));
       previous=performance.now();clock.reset();lastHud=-1;lastAutosave=previous;
       canvas.focus({preventScroll:true});

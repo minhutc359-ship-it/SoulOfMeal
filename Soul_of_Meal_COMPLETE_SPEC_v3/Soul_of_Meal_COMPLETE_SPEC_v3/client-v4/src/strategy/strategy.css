@@ -424,3 +424,9 @@
 .tcg-tactics article img{width:44px;height:53px;object-fit:cover;border-radius:.4rem;border:1px solid #a76c38}
 .tcg-tactics>b{margin-top:.4em;color:#822d22}
 .strategy-preview .match-menu[open]>div{max-height:calc(100dvh - 5rem);overflow:auto}
+
+.strategy-preview .team-plan {display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;background:#40183d42;border-radius:12px}
+.strategy-preview .team-plan img {width:54px;height:60px;object-fit:cover;border-radius:9px}
+.strategy-preview .team-plan span {flex:1 1 145px;line-height:1.4}
+.strategy-preview .duel-review [data-note] {display:block;max-height:3em;overflow:auto;line-height:1.35}
+.strategy-preview .duel-review-dialog .duel-review {overflow:auto;max-height:80dvh}

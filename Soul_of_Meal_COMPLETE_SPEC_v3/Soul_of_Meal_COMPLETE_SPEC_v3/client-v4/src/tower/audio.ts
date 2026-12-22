@@ -52,7 +52,9 @@ export function towerSound(levels: Mixer) {
           e.critical?.8:1.08);
         else if (e.type==='effect' && e.element) {
           const skill = e.skill ? SKILLS[e.skill] : undefined;
-          if (e.skill==='basic') effects.play(e.chain===1?'slashB':'slashA',e.chain===2?.79:e.chain===1?1.18:1);
+          if(e.skill==='basic'&&e.fx==='melee/hammer-smash')effects.play('impact',.73);
+          else if(e.skill==='basic'&&e.fx==='melee/claw-swipe')effects.play('slashB',1.31);
+          else if (e.skill==='basic') effects.play(e.chain===1?'slashB':'slashA',e.chain===2?.79:e.chain===1?1.18:1);
           else {
             const text=e.skill??e.fx??'';
             const tone=[...text].reduce((sum,letter)=>(sum*31+letter.charCodeAt(0))>>>0,0)%13;
@@ -63,7 +65,7 @@ export function towerSound(levels: Mixer) {
             else if (accent) effects.play(accent,.9+tone*.021);
           }
         } else if (e.type==='land') effects.play('step',.94);
-        else if (e.type==='phase') effects.play('guard',.78);
+        else if (e.type==='phase') effects.play('guard',e.skill==='chime'?1.36:e.skill==='bell'?.66:.78);
         else if (e.type==='reward') ui.play('ready');
       }
     },

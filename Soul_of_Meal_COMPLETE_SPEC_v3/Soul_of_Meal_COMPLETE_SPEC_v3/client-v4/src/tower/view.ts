@@ -1,8 +1,10 @@
 import { signs,exitRoad,districts } from './roads.ts';
+import cloudPost from './art/pass/cloud-post.webp';
 import market from './art/pass/market.webp';
 import hall from './art/pass/hall.webp';
 import inn from './art/pass/inn.webp';
 import board from './art/pass/board.webp';
+import {strike} from './weapon.ts';
 import wind from './art/pass/wind.webp';
 import bloom from './art/pass/bloom.webp';
 import town from './art/roads/town.webp';
@@ -164,12 +166,13 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   const enhanced=options.effects && !reduced;
   const signatureElement=SKILLS[signature(heroId).ultimate]!.element;
   const theme=AUDIO_GROUP[signatureElement];
-  const [sky, tile, shield, sprites, props, bolts, cut, burst] = await Promise.all([
+  const [sky, tile, shield, sprites, props, bolts, cut, burst, postSky] = await Promise.all([
     imageAsset(panorama),imageAsset(env.ground ?? terrain),imageAsset(shieldArt),loadTowerSprites(battle,heroId),
     Promise.all(Object.entries(landscapeProps).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
     Promise.all(Object.entries(shotArt).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
     enhanced && cutUrl ? imageAsset(cutUrl).catch(()=>null) : null,
     enhanced && cutUrl ? imageAsset(impactArt[theme]).catch(()=>undefined) : undefined,
+    battle.map.gallery?.sky&&battle.roads?imageAsset(cloudPost).catch(()=>null):null,
   ]);
   if (signal.aborted) throw new Error('Tower view was closed');
   const images = new Map(props);
@@ -343,6 +346,14 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         context.fillStyle = panorama===town?'#0000':['#0000','#334c5530','#461a3c32','#98541622'][battle.map.variant]!;
         context.fillRect(0,0,WIDTH,HEIGHT);
       }
+      const altitude=battle.map.portal.y-sy-HEIGHT*.75;
+      if(postSky&&altitude>100){
+        context.save();
+        context.globalAlpha=Math.min(1,(altitude-100)/100);
+        const shift=Math.max(0,Math.min(1,camera.x/battle.map.width))*.10;
+        context.drawImage(postSky,postSky.width*shift,0,postSky.width*.90,postSky.height,0,0,WIDTH,HEIGHT);
+        context.restore();
+      }
       context.fillStyle = shade;
       context.fillRect(0,0,WIDTH,HEIGHT);
       context.imageSmoothingEnabled = true;
@@ -390,6 +401,11 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         const left = Math.floor(surface.x-sx), right = Math.ceil(surface.x+surface.width+join-sx);
         if (left>=WIDTH || right<=0) continue;
         const top = Math.round(surface.y-sy);
+        if(surface.id.startsWith('sky-')&&top>-40&&top<HEIGHT+63){
+          if(surface.id==='sky-2')drawProp('tree',left+22,top,70,.83);
+          if(surface.bridge)drawProp('lamp',left+12,top,28);
+          if(surface.id==='sky-4')drawProp('stall',left+29,top,52,.95);
+        }
         if (surface.bridge) {
           const art=images.get('bridge')!;
           context.drawImage(art,left,top,right-left,Math.max(18,Math.round((right-left)*art.height/art.width)));
@@ -427,7 +443,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           drawSprite(context,sprites.get(npc)!,'idle',time*30,x,y,battle.hero.x<token.x?-1:1,npc==='npc_lilia'?71:79);
         }else drawProp(art,x,y,art==='portal'?48:art==='lamp'?41:32);
         const smallPost=art==='wind'||art==='bloom';
-        const textY=y-(near&&smallPost?80:building?(facades[art]![3]+8):npc?74:art==='portal'?58:44);
+        const textY=y-(near&&(smallPost||art==='portal'||token.key==='parcel')?88:building?(facades[art]![3]+8):npc?74:art==='portal'?58:44);
         if(x<0||x>WIDTH)continue;
         frameText(token.title,Math.max(33,Math.min(WIDTH-33,x)),textY,near?9:8,near?'#ffffb0':'#ffde89');
         const r=battle.roads;
@@ -501,7 +517,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       const cast = h.dashEnd<=battle.tick ? h.cast : null;
       const dead = h.dead!==null;
       const hurt = h.hurt>0 && battle.tick-h.hurt<9;
-      const pose = dead?'defeat':cast?cast.skill==='basic'?(BASIC_CHAIN[cast.chain??0]?.clip ?? 'attack_a'):SKILLS[cast.skill]?.ultimate?'ultimate_01':'skill_01'
+      const pose = dead?'defeat':cast?cast.skill==='basic'?strike(battle.build.gear.weapon,cast.chain).clip:SKILLS[cast.skill]?.ultimate?'ultimate_01':'skill_01'
         : h.dashEnd>battle.tick || !h.grounded?'run':hurt?'hit':Math.abs(h.vx)>.1?'run':'idle';
       const age = dead?battle.tick-h.dead!:cast?retimedAge(cast,battle.tick):hurt?battle.tick-h.hurt:time*47;
       if (cast && !dead && cast.skill !== 'basic') {
@@ -521,7 +537,13 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         }
       }
       const airborne=!h.grounded && !cast && !dead && !hurt;
-      drawSprite(context,sprites.get(heroId)!,airborne?h.vy<0?'jump':'fall':pose,reduced?0:age,hx,hy,cast?.direction??h.facing,83,dead?25:cast?cast.end-cast.from:undefined);
+      // Advance the pose towards contact and recover to the simulated root.
+      const hitPose=cast?.skill==='basic'&&battle.build.gear.weapon&&!reduced?
+        Math.max(0,1-Math.abs(battle.tick-cast.hit)/7):0;
+      const profile=cast?strike(battle.build.gear.weapon,cast.chain):null;
+      const lunge=hitPose*(profile?.reach??0)*.13*(cast?.direction??1);
+      const lift=profile?.shape==='area'&&cast?.skill==='basic'&&!reduced&&battle.tick<cast.hit?Math.sin(Math.PI*(battle.tick-cast.from)/(cast.hit-cast.from))*9:0;
+      drawSprite(context,sprites.get(heroId)!,airborne?h.vy<0?'jump':'fall':pose,reduced?0:age,hx+lunge,hy-lift,cast?.direction??h.facing,83,dead?25:cast?cast.end-cast.from:undefined);
       if(battle.roads?.flame && battle.roads.flame>battle.tick)drawProp('lamp',hx,hy-70,18);
       if (h.shield>0) context.drawImage(shield,hx-24,hy-55,48,48);
       if (h.combo>=3 && h.comboEnd>battle.tick) frameText(`${h.combo} liên kích`,hx,hy-62,9,'#ffd783');
@@ -560,7 +582,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       if (!danger) return;
       for(const w of battle.state.warnings??[]){
         const wait=w.hit-battle.tick;
-        const x=w.x-sx,y=w.y-sy;
+        const x=w.x-sx,y=w.y-sy-(w.kind==='chime'?52:0);
         context.save();
         context.globalAlpha=wait<=0?.8:Math.max(.45,1-wait/90);
         stamp(context,wait>0?ring.danger:battle.map.district==='snow'?ring.water:ring.wood,x,y,2*w.radius,w.kind==='quake'?19:26);
@@ -569,6 +591,10 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           if(!reduced)stamp(context,ring.danger,x,y,2*w.radius*Math.min(1,wait/47),15);
         }
         context.restore();
+        if((w.kind==='bell'||w.kind==='chime')&&wait>0){
+          const label=w.kind==='bell'?'Chuông trầm · Nhảy!':'Chuông cao · Đáp đất!';
+          frameText(label,Math.min(WIDTH-77,Math.max(77,hx)),Math.max(14,hy-82),10,'#fff2a4');
+        }
         if(w.kind==='quake' && wait>0)frameText('Nhảy · '+(wait/60).toFixed(1)+' s',x,y-29,9,'#ffdf89');
       }
       for (const enemy of enemies) {

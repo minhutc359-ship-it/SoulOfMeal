@@ -1,3 +1,4 @@
+import {battleNote} from './coach.js';
 // Only public board changes are retained, in RAM, for one local duel.
 export function publicBoard(match, view) {
   return {
@@ -36,7 +37,9 @@ export function duelReview() {
         <input type="range" aria-label="Diễn biến trận đấu" min="0" step="1">
         <div class="review-controls"><button class="button light" data-back>Trước</button>
           <button class="button" data-play>Phát</button><button class="button light" data-next>Tiếp</button></div>
-        <small>Các thay đổi công khai từ lúc mở bàn lần này · Công / Thủ</small>
+        <small data-note></small>
+        <div class="review-controls"><button class="button light" data-turn>Đầu vòng</button>
+          <button class="button light" data-moment>Mốc sau</button></div>
         </section>`);
       dialog.classList.add('duel-review-dialog');
       const el=s=>dialog.querySelector(s);
@@ -48,6 +51,9 @@ export function duelReview() {
       function paint(n) {
         const frame=frames[n];
         slider.value=String(n);
+        el('[data-note]').textContent=battleNote(frames[n-1],frame)||'Công / Thủ · Dữ liệu công khai';
+        el('[data-turn]').disabled=n===0;
+        el('[data-moment]').disabled=n===end;
         el('[data-at]').textContent=`Vòng ${frame.round} · ${frame.finished?'Kết trận':frame.active?'Lượt đối thủ':'Lượt của bạn'} · ${n+1}/${end+1}`;
         el('[data-back]').disabled=n===0;el('[data-next]').disabled=n===end;
         const add=(root,tag,text)=>{
@@ -80,6 +86,19 @@ export function duelReview() {
       const move=step=>{stop();paint(Math.min(end,Math.max(0,Number(slider.value)+step)));};
       el('[data-next]').onclick=()=>move(1);
       el('[data-back]').onclick=()=>move(-1);
+      el('[data-turn]').onclick=()=>{
+        stop();
+        const n=Number(slider.value);
+        let i=Math.max(0,n-1);
+        while(i>0&&frames[i-1].round===frames[i].round)i--;
+        paint(i);
+      };
+      el('[data-moment]').onclick=()=>{
+        stop();
+        let i=Number(slider.value)+1;
+        while(i<end&&!battleNote(frames[i-1],frames[i]))i++;
+        paint(Math.min(i,end));
+      };
       slider.oninput=()=>move(0);
       play.onclick=()=>{
         if(timer){stop();return;}

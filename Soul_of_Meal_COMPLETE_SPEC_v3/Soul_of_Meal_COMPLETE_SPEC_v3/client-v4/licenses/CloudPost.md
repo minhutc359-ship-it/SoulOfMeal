@@ -1,0 +1,2 @@
+# Thư trên mây · V4.10
+The panorama src/tower/art/pass/cloud-post.webp is an original AI-generated environment made on 2026-12-22 with OpenAI ImageGen for Soul of Meal. The source PNG is 1672 × 941. The game loads a WebP encoding of the scene. No reference game art was supplied. Status pending_review for human review and production clearance. The gameplay reuses the existing original props, spirit animations and recorded PixelFX licenses.

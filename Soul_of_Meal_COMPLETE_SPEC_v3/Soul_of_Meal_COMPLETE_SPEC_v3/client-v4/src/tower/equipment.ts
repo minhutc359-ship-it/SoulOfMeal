@@ -16,6 +16,7 @@ const format=(value:number,id:Stat)=>
   ['move','crit','haste'].includes(id)?(Math.round(value*1000)/10)+'%':String(Math.round(value*10)/10);
 
 // Re-evaluate the whole loadout, including caps and relic trade-offs.
+import {school} from './weapon.ts';
 export function compare(build:Build,item:Gear){
   const gear={...build.gear};
   const removing=gear[item.slot]===item.id;
@@ -64,6 +65,7 @@ export function paperDoll(b:TowerBattle, heroId:string, chosen:string, selectedS
     </button>`).join('');
   const details=pick?`<div class="tower-comp" aria-live="polite">
     <strong>${pick.name}</strong>
+    ${school(pick.id)?`<p><b>${school(pick.id)!.title}</b> · ${school(pick.id)!.detail}</p>`:''}
     <p>${RARITIES[pick.tier]} · +${pick.value} ${ATTRIBUTES[pick.stat]}</p>
     ${pick.relic!==undefined?'<p>'+RELIC_TEXT[pick.relic]+'</p>':''}
     ${current&&!equipped?'<small>Thay '+ITEMS[current]!.name+'</small>':''}

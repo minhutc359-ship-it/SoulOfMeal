@@ -1,3 +1,4 @@
+import {completeDeck,synergyPlan,applySynergy} from './coach.js';
 import { tacticsDialog,lineUp,preparation } from './tactics.js';
 import { duelReview } from './review.js';
 import { lessonsDialog } from './lessons.js';
@@ -64,7 +65,7 @@ function updateMix(settings, key) {
   } catch { /* The in-memory mix still works. */ }
 }
 configureStrategyPreview({
-  summon, review:duelReview(), tacticsDialog,lineUp,preparation, lessonsDialog, planAdvice, roundAdvice, liveBoard, deckAdvice, openingAdvice, combatStats, mode: ['gacha', 'chess'].includes(mode) ? mode : 'tcg',
+  completeDeck,synergyPlan,applySynergy,summon, review:duelReview(), tacticsDialog,lineUp,preparation, lessonsDialog, planAdvice, roundAdvice, liveBoard, deckAdvice, openingAdvice, combatStats, mode: ['gacha', 'chess'].includes(mode) ? mode : 'tcg',
   audio: { levels, updateMix, track: handheldTrack, muted: musicMuted, cue: menuTone }, cue, clear, display, towerRewards,
   pending: () => Boolean(paint?.pending()),
 });

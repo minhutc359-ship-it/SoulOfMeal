@@ -164,6 +164,11 @@ test('TCG manual trap choice waits for input, keeps the trap and survives reload
   await page.waitForTimeout(1050);
   await expect(page.locator('[data-tcg-trap-option]')).toHaveCount(1);
   await page.screenshot({path:info.outputPath('manual-trap.png')});
+  await page.locator('[data-trap-details]').click();
+  const rules=page.locator('dialog[open] .team-plan');
+  await expect(rules).toContainText('Hóa giải');
+  await page.locator('dialog[open] [data-close-info]').last().click();
+  await expect(hold).toBeVisible();
   await hold.click();
   const current=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)).modes.tcg,SAVE_KEY);
   await expect.poll(async()=>(await current()).players[0].hp).toBeLessThan(3400);
@@ -242,6 +247,10 @@ test('play an unseeded-profile duel from the home screen to a result without edi
   await page.screenshot({path:info.outputPath('duel-review.png')});
   await click(review.locator('[data-play]'));
   await expect(review.locator('[data-at]')).toContainText('Kết trận');
+  await click(review.locator('[data-turn]'));
+  const before=Number(await review.locator('input').inputValue());
+  await click(review.locator('[data-moment]'));
+  expect(Number(await review.locator('input').inputValue())).toBeGreaterThan(before);
   await click(review.locator('[data-close-info]'));
   expect(await saved()).toEqual(final);
   await expect(page.getByRole('dialog',{name:'Kết quả đấu thẻ'})).toBeVisible();

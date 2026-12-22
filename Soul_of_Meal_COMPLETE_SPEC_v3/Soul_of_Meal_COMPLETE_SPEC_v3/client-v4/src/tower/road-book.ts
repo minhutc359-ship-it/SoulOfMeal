@@ -17,6 +17,7 @@ import './roads.css';
 const points={town:[18,73],grove:[19,30],tea:[50,28],port:[48,78],forge:[81,76],snow:[83,34]};
 const chapters=[...chapter,...river];
 export const hereName=(stop:Stop|null,run:Run)=>place(stop)?districts[stop].name:'Tầng '+(stop??run.floor)+' · '+(chapters[(stop??run.floor)-1]?.name??'Vô tận');
+import {journal,letter} from './post.ts';
 export function roadBook(b:TowerBattle,run:Run,save?:Save){
   const r=b.roads!,task=tracker(b),busy=travelIssue(b);
   const zoneButton=(id:Place)=>{
@@ -47,6 +48,8 @@ export function roadBook(b:TowerBattle,run:Run,save?:Save){
       <h3>${task.title}</h3>
       <p>${task.line} <b>${task.subtitle}</b></p>
       ${busy?'<p role="status">'+busy+'</p>':row}
+      <p>${journal(r)}</p>
+      ${r.mail?.carrying&&letter(r)?.place!==r.here?`<button data-zone="${letter(r)!.place}">Gặp ${letter(r)!.name}</button>`:''}
       <div id="roads-detail" aria-live="polite">Chọn tên vùng trên địa đồ để xem đường đi.</div>
       ${r.step===9?'<p>Quà lần đầu về làng · 3 tinh hoa, 2 gạo đỏ, 2 gừng và 2 hạt sen.</p>':''}
       ${b.roadSkill?'<small>Q · Chiêu riêng khi còn ô trống</small>':''}

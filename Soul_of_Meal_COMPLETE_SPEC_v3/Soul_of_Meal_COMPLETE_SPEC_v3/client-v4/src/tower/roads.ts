@@ -1,5 +1,7 @@
 // PROPOSED. The active climb stays suspended while the party travels.
 // Only the current excursion needs a full combat snapshot.
+import {postSigns} from './post.ts';
+import type {Mail} from './post.ts';
 import {validCounts,validPatrol} from './orders.ts';
 import type {Patrol,counts} from './orders.ts';
 import { generateFloor, validateFloor, detourFor } from './world.ts';
@@ -22,7 +24,7 @@ export const districts:Record<Place,District>={
 };
 export type Roads={
   here:Stop|null; scene:State|null; visited:Place[]; dead:string[]; paths:number[];
-  work?:ReturnType<typeof counts>; patrol?:Patrol;
+  mail?:Mail; work?:ReturnType<typeof counts>; patrol?:Patrol;
   townX?:number; hearth?:boolean; step:number; choice:''|'water'|'fire'; bells:number; flame:number; shop:number[];
   pages:number[]; archive:boolean; pearls:Place[]; freed:boolean; jobs:string[];
 };
@@ -35,6 +37,8 @@ export function validRoads(r:unknown,floor:number,state:(v:unknown)=>boolean){
   if(!isRecord(r))return false;
   const list=(v:unknown,n:number,check:(k:unknown)=>boolean)=>Array.isArray(v)&&v.length<=n&&v.every(check)&&new Set(v).size===v.length;
   return (r.here===null ? r.scene===null : (place(r.here)||isCount(r.here)&&r.here>0&&r.here<floor)&&state(r.scene))
+    && (r.mail===undefined || isRecord(r.mail)&&isCount(r.mail.floor)&&r.mail.floor>0&&isCount(r.mail.sent)&&r.mail.sent<=3&&
+      typeof r.mail.carrying==='boolean'&&(!r.mail.carrying||r.mail.sent<3)&&isCount(r.mail.favor)&&r.mail.favor<=r.mail.sent)
     && (r.work===undefined||validCounts(r.work)) && (r.patrol===undefined||validPatrol(r.patrol))
     && (r.townX===undefined || typeof r.townX==='number' && Number.isFinite(r.townX) && r.townX>=0 && r.townX<=4096)
     && (r.hearth===undefined || typeof r.hearth==='boolean' && (!r.hearth||r.step===9&&r.archive===true))
@@ -136,6 +140,7 @@ export function signs(b:TowerBattle):Token[]{
   if(!z){
     const g=map.gallery;
     if(g){
+      postSigns(b,nodes);
       for(const path of [g.left,g.right]){
         const s=map.surfaces.find(n=>n.id===path[1])!;
         nodes.push({key:'wind'+(path===g.left?'W':'E'),title:path===g.left?'Gác tây':'Gác đông',art:'wind',x:s.x+s.width*.5,y:s.y});

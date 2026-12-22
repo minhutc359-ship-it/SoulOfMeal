@@ -2711,12 +2711,16 @@ function tcgTrapPanel(match) {
       `<button type="button" class="trap-option element-${card.element}" data-tcg-trap-option="${escapeAttr(card.instance_id)}" title="${escapeAttr(tcgTrapRule(card))}">
         <img src="${escapeAttr(cardArt(card))}" alt=""><span>${escapeHtml(cardName(card))}</span>
       </button>`).join('')}</div>
-    <div class="match-actions trap-actions"><span>Bấm lá để lật bẫy.</span>
+    <div class="match-actions trap-actions"><span>${strategyPreview?'<button class="button light" type="button" data-trap-details>Xem tác dụng</button>':'Bấm lá để lật bẫy.'}</span>
       <button type="button" class="button light" data-tcg-hold-trap>Giữ bẫy</button></div>
   </section>`;
 }
 
 function bindTcgTrapPanel(match) {
+  app.querySelector('[data-trap-details]')?.addEventListener('click',()=>{
+    openInfoDialog('Bẫy có thể phản đòn',tcgTrapOptions(match).map(({card})=>
+      `<article class="team-plan"><img alt="" src="${escapeAttr(cardArt(card))}"><span><b>${escapeHtml(cardName(card))}</b><br>${escapeHtml(tcgTrapRule(card,true))}</span></article>`).join(''));
+  });
   for (const button of app.querySelectorAll('[data-tcg-trap-option]')) {
     button.addEventListener('click', () => actTcg(() => decideTcgTrap(match, 0, button.dataset.tcgTrapOption)));
   }
@@ -2887,6 +2891,7 @@ function bindTcgDefense() {
   app.querySelector('[data-tcg-confirm-block]').addEventListener('click', () => actTcg(() => assignTcgBlockers(runtime.tcg, 0, blocks())));
 }
 
+const draftHistory=new WeakMap();
 function renderDeck() {
   const slots = Array.from({ length: 4 }, (_, index) => runtime.save.tcgDecks?.[index]
     ?? (index === 0 && !runtime.save.tcgDecks ? runtime.save.tcgDeck ?? tcgTableDeck(runtime.cards) : null));
@@ -2896,6 +2901,13 @@ function renderDeck() {
     runtime.deckDrafts.set(slot, tcgTableDraft(slots[slot], runtime.cards));
   }
   const draft = runtime.deckDrafts.get(slot);
+  const undo = draftHistory.get(draft) ?? [];
+  function rememberDraft(next=draft){
+    if(!strategyPreview)return;
+    undo.push({...draft});
+    if(undo.length>32)undo.shift();
+    draftHistory.set(next,undo);
+  }
   const count = Object.values(draft).reduce((sum, value) => sum + value, 0);
   const filters = runtime.deckFilters;
   const curve = [0, 0, 0, 0, 0, 0];
@@ -2916,6 +2928,8 @@ function renderDeck() {
           `<span title="${amount} lá giá ${index === 5 ? '5+' : index} mana" aria-label="${index} mana, ${amount} lá"><i style="--card-share:${amount / Math.max(1, ...curve) * 100}%"></i><b>${index === 5 ? '5+' : index}</b></span>`).join('')}</div></div>
         <div class="action-row"><label class="tcg-setup">Ô bộ bài<select data-deck-slot>${slots.map((deck, index) =>
           `<option value="${index}" ${index === slot ? 'selected' : ''}>Bộ ${index + 1}${index === activeSlot ? ' · Đang dùng' : !deck ? ' · Trống' : ''}</option>`).join('')}</select></label>
+          ${strategyPreview?.completeDeck?`<button class="button light" data-fill-deck ${count>=TCG_TABLE_DECK_SIZE?'disabled':''}>Bổ sung ${TCG_TABLE_DECK_SIZE-count} lá</button>
+          <button class="button light" data-undo-deck ${undo.length?'':'disabled'}>Hoàn tác</button>`:''}
           <button class="button" data-deck-save ${count === TCG_TABLE_DECK_SIZE ? '' : 'disabled'}>Lưu và dùng</button>
           <label class="tcg-setup"><span>Bộ mẫu</span><select data-deck-preset>${presets.map(preset => `<option value="${escapeAttr(preset.id)}">${escapeHtml(preset.name)}</option>`).join('')}</select></label>
           <button class="button light" data-deck-reset>Áp dụng</button><button type="button" class="button light" data-art-collection>Bộ sưu tập minh họa</button><button class="button light" data-page="tcg">Về trận đấu</button></div>
@@ -2972,6 +2986,7 @@ function renderDeck() {
   app.querySelectorAll('[data-view-tcg-card]').forEach(button => button.addEventListener('click', () => showTcgCard(button.dataset.viewTcgCard)));
   app.querySelectorAll('[data-deck-id]').forEach((button) => button.addEventListener('click', () => {
     const { deckId, change } = button.dataset;
+    rememberDraft();
     draft[deckId] = (draft[deckId] ?? 0) + Number(change);
     renderDeck();
     app.querySelector(`[data-deck-id="${deckId}"][data-change="${change}"]:not(:disabled)`)?.focus();
@@ -2984,15 +2999,33 @@ function renderDeck() {
       return anchor && { element: anchor, state: count < TCG_TABLE_DECK_SIZE && (draft[card.card_id] ?? 0) < 2 ? 'valid' : 'blocked' };
     },
     drop(card) {
+      rememberDraft();
       draft[card.card_id] = (draft[card.card_id] ?? 0) + 1;
       renderDeck();
     },
     preview: (card, ghost) => paintTableGhost(ghost, matchCardArt(card), cardName(card)),
   });
+  app.querySelector('[data-fill-deck]')?.addEventListener('click',()=>{
+    const next=strategyPreview.completeDeck(runtime.cards,draft);
+    rememberDraft(next);
+    runtime.deckDrafts.set(slot,next);
+    runtime.notice='Đã bổ sung bản nháp. Chọn Lưu và dùng để áp dụng cho ván sau.';
+    renderDeck();
+  });
+  app.querySelector('[data-undo-deck]')?.addEventListener('click',()=>{
+    const previous=undo.pop();
+    if(!previous)return;
+    draftHistory.set(previous,undo);
+    runtime.deckDrafts.set(slot,previous);
+    runtime.notice='Đã lùi một lần sửa bản nháp.';
+    renderDeck();
+  });
   app.querySelector('[data-deck-reset]').addEventListener('click', () => {
     const preset = app.querySelector('[data-deck-preset]').value;
     const deck = tcgTableDeck(runtime.cards, preset);
-    runtime.deckDrafts.set(slot, Object.fromEntries(deck.cards.map(({ card_id, count: amount }) => [card_id, amount])));
+    const next=Object.fromEntries(deck.cards.map(({ card_id, count: amount }) => [card_id, amount]));
+    rememberDraft(next);
+    runtime.deckDrafts.set(slot,next);
     runtime.notice = '';
     renderDeck();
     app.querySelector('[data-deck-preset]').value = preset;
@@ -3213,11 +3246,18 @@ function renderChess() {
       renderChess();
     });
     app.querySelector('[data-chess-tactics]')?.addEventListener('click', () => {
+      const plan=strategyPreview.synergyPlan?.(run);
       const dialog=openInfoDialog('Gợi ý xếp đội',
       `<p>${escapeHtml(strategyPreview.planAdvice(run))}</p><p>Bạn đấu với 7 máy. Xếp cận chiến ở phía đối thủ, bảo vệ tuyến sau. Ba quân 1 sao giống nhau ghép thành 2 sao. Hiệp lực chỉ tính các tướng khác tên.</p>
        <p>Giữ mỗi ${run.economy?.interest_gold_interval ?? 10} vàng để nhận thêm 1 vàng sau trận, tối đa ${run.economy?.interest_cap ?? 5}. Xem Chi tiết đội sau trận để biết ai cần trang bị.</p>
+       ${plan?`<div class="team-plan">${chessPortrait(plan.unit)}<span><b>${escapeHtml(plan.bonus)}</b><br>${escapeHtml(plan.unit.display_name)} ${plan.out?'thay '+escapeHtml(plan.out.display_name):'vào ô '+(plan.x+1)+', '+(plan.y+1)}</span>
+       <button class="button" data-apply-team>Mở hiệp lực</button></div>`:''}
        ${run.board.length && strategyPreview.lineUp?`<p>Xếp nhanh các quân trên sân. Bạn có thể kéo chỉnh từng ô trước khi bấm Chiến đấu.</p>
        <div class="action-row"><button class="button" data-layout-plan="spread">Dàn rộng</button><button class="button" data-layout-plan="left">Dồn trái</button><button class="button" data-layout-plan="right">Dồn phải</button></div>`:''}`);
+      dialog.querySelector('[data-apply-team]')?.addEventListener('click',()=>{
+        dialog.close();
+        if(runtime.chess===run && run.phase==='prepare')updateChess(()=>strategyPreview.applySynergy(run));
+      });
       for(const option of dialog.querySelectorAll('[data-layout-plan]'))option.addEventListener('click',()=>{
         dialog.close();
         if(runtime.chess===run)updateChess(()=>strategyPreview.lineUp(run,option.dataset.layoutPlan));
