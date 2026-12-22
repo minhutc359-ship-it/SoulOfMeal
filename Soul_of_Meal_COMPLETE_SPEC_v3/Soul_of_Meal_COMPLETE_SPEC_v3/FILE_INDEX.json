@@ -794,8 +794,8 @@
     },
     {
       "path": "client/src/main.js",
-      "bytes": 265443,
-      "sha256": "617ebcbca1de3b7ae2ed37324a46c5de6bb6278dcf7a84728f618f9258671839"
+      "bytes": 265986,
+      "sha256": "4d06ac7b4e7f22481bc7ef9899d9845b4a9157bf501068a5db62956ddc58dff5"
     },
     {
       "path": "client/src/modes/adventure.js",
@@ -2999,8 +2999,8 @@
     },
     {
       "path": "client/src/render/tcgCardMotion.js",
-      "bytes": 3113,
-      "sha256": "67a7b4689e6e975bcfd917f47d8d3ba5af8403f3d929bb830119960ba23065d0"
+      "bytes": 4011,
+      "sha256": "0bd470fe46e920d85b3fb905e02ed1cb1458802726b62d3652f3abe730faf660"
     },
     {
       "path": "client/tests/tcgTable.test.js",
