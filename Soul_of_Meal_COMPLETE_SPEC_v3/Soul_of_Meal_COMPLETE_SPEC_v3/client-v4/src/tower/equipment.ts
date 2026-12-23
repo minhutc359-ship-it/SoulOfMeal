@@ -1,3 +1,15 @@
+import {jewels} from './vault.ts';
+
+function sockets(b:TowerBattle){
+  const v=b.roads?.vault;
+  if(!v?.seals.length)return '';
+  return `<div class="gem-kit"><b>Ngọc Bếp Ngầm · ${v.inlaid.length}/2</b>${v.seals.map(id=>{
+    const gem=jewels[id],on=v.inlaid.includes(id),worn=!!b.build.gear[gem.slot];
+    const block=!b.safeArea()||b.hero.cast||b.hero.hp<=0?'Rời giao tranh':on?'':!worn?'Cần mặc '+gem.label:v.inlaid.length===2?'Tháo một ngọc':'';
+    return `<button data-inlay="${id}" aria-pressed="${on}" ${block?'disabled':''}>${icon(gem.slot)} ${gem.name} · ${block||(on?'Tháo':'Khảm')}<small>${gem.label} · ${on&&!worn?'Tạm ngưng · ':''}${gem.effect}</small></button>`;
+  }).join('')}</div>`;
+}
+
 import {proposal,sale} from './forge.ts';
 import { seals } from './first-feast.ts';
 import { storyActors } from '../adventure/art.ts';
@@ -94,7 +106,7 @@ export function paperDoll(b:TowerBattle, heroId:string, chosen:string, selectedS
       <small>${safe?'Cuộn kho, chạm một món để so chỉ số, bán hoặc hợp thành.':'Lùi xa quái để đổi đồ.'}</small>
       ${receipt}
     </div>
-    <section class="rack-inspect">${details}
+    <section class="rack-inspect">${details}${sockets(b)}
       ${build.seal?`<button class="secondary" data-tower="seals">${icon(seals[build.seal].icon)} Dấu bếp · ${seals[build.seal].name}</button>`:''}
       <div class="rack-supplies">${icon('bag')}<b>Hành trang làng</b>
       <p>${support|| (build.supplies?'Gói món trong Túi đồ làng rồi tiếp tục Hành trình để nhận một lần.':'Chỉ Hành trình nhận đồ từ Làng.')}</p></div>

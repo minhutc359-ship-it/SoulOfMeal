@@ -16,7 +16,8 @@ import './roads.css';
 
 const points={town:[18,73],grove:[19,30],tea:[50,28],port:[48,78],forge:[81,76],snow:[83,34]};
 const chapters=[...chapter,...river];
-export const hereName=(stop:Stop|null,run:Run)=>place(stop)?districts[stop].name:'Tầng '+(stop??run.floor)+' · '+(chapters[(stop??run.floor)-1]?.name??'Vô tận');
+import vaultArt from './art/signature/vault.webp';
+export const hereName=(stop:Stop|null,run:Run)=>stop==='vault'?'Bếp Ngầm':place(stop)?districts[stop].name:'Tầng '+(stop??run.floor)+' · '+(chapters[(stop??run.floor)-1]?.name??'Vô tận');
 import {journal,letter} from './post.ts';
 export function roadBook(b:TowerBattle,run:Run,save?:Save){
   const r=b.roads!,task=tracker(b),busy=travelIssue(b);
@@ -50,6 +51,7 @@ export function roadBook(b:TowerBattle,run:Run,save?:Save){
       ${busy?'<p role="status">'+busy+'</p>':row}
       <p>${journal(r)}</p>
       ${r.mail?.carrying&&letter(r)?.place!==r.here?`<button data-zone="${letter(r)!.place}">Gặp ${letter(r)!.name}</button>`:''}
+      ${r.here==='town'? `<button data-vault-enter class="vault-entry" style="background-image:linear-gradient(90deg,#280e09ee,#280e0966),url(${vaultArt})">Bếp Ngầm · ${r.vault?.seals.length??0}/3 ngọc<br><small>Lấy hai ấn, mở Đỉnh Vạn Vị</small></button>`:r.here==='vault'?'<p>Nhảy qua các bậc đá. Đến sát cửa và dùng Tương tác. Khảm ngọc ở mục Trang bị.</p>':''}
       <div id="roads-detail" aria-live="polite">Chọn tên vùng trên địa đồ để xem đường đi.</div>
       ${r.step===9?'<p>Quà lần đầu về làng · 3 tinh hoa, 2 gạo đỏ, 2 gừng và 2 hạt sen.</p>':''}
       ${b.roadSkill?'<small>Q · Chiêu riêng khi còn ô trống</small>':''}

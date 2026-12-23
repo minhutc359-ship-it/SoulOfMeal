@@ -64,7 +64,7 @@ function validState(value: unknown): value is State {
       (w.kind==='quake'&&w.radius===200 || w.kind==='bloom'&&w.radius===36 || (w.kind==='bell'||w.kind==='chime')&&w.radius===172))))return false;
   return (value.gustUntil===undefined || isCount(value.gustUntil)) && (value.deliveryEnd===undefined||isCount(value.deliveryEnd)) && isCount(value.tick) && isCount(value.nextId) && isCount(value.wave) && isCount(value.lastClear) && isCount(value.selected) &&
     isRecord(hero) && finite(hero.x) && finite(hero.y) && finite(hero.hp) && finite(hero.mana) && typeof hero.safe==='string' &&
-    (hero.riposteUntil===undefined||isCount(hero.riposteUntil)) && (hero.wardReady===undefined||isCount(hero.wardReady)) &&
+    (hero.tideDash===undefined||isCount(hero.tideDash)) && (hero.riposteUntil===undefined||isCount(hero.riposteUntil)) && (hero.wardReady===undefined||isCount(hero.wardReady)) &&
     isRecord(hero.statuses) && isRecord(hero.cooldowns) && Array.isArray(enemies) && enemies.length<=53 && enemies.every(enemy =>
       isRecord(enemy) && finite(enemy.x) && finite(enemy.y) && finite(enemy.hp) && Array.isArray(enemy.affixes) &&
       (enemy.sparks===undefined||(isCount(enemy.sparks)&&enemy.sparks<=3)) &&
@@ -326,6 +326,30 @@ export function restoreCheckpoint(run: Run): Run {
 }
 
 // Travel is a single save transaction. It cannot call the floor completion path.
+import {freshVault,unlocked} from './vault.ts';
+import type {Room} from './vault.ts';
+
+export function crossVault(run:Run,b:TowerBattle,room:Room):Run{
+  const v=b.roads?.vault;
+  if(!v||run.mode!=='adventure'||run.roads?.here!=='vault'||b.roads?.here!=='vault'||travelIssue(b)||
+     (nearest(b)?.key!==room&&!(room==='hall'&&nearest(b)?.key==='returnHall'))||(v.room==='hall')===(room==='hall')||room==='heart'&&!unlocked(v))
+    throw Error('Vault passage unavailable');
+  const out=reachFloor(run,b);
+  out.roads!.vault!.room=room;
+  out.roads!.scene=null;
+  const next=battleFor(out);
+  next.state.choices=[...b.state.choices];
+  next.hero.hp=Math.min(next.stats.hp,b.hero.hp);
+  next.hero.mana=Math.min(next.stats.mana,b.hero.mana);
+  // Return beside the doorway used, facing the next destination.
+  if(room==='hall'){
+    const gate=signs(next).find(t=>t.key===v.room)!;
+    const stone=next.map.route.find(s=>s.x<=gate.x&&gate.x<s.x+s.width)!;
+    Object.assign(next.hero,{x:gate.x,y:gate.y,safe:stone.id,grounded:stone.id});
+  }
+  return reachFloor(out,next);
+}
+
 export function travel(run:Run,b:TowerBattle,to:Stop|null,edge=false):Run{
   const rescue=b.state.end==='lost' && b.state.ready && b.roads?.here!=null && to==='town';
   if(!b.roads || run.mode!=='adventure' || !rescue && travelIssue(b) || lockReason(run,to) || to===b.roads.here)
@@ -335,6 +359,7 @@ export function travel(run:Run,b:TowerBattle,to:Stop|null,edge=false):Run{
   const from=r.here??run.floor;
   if(from==='town'&&b.hero.grounded)r.townX=b.hero.x;
   r.here=to;r.scene=null;r.flame=0;
+  if(to==='vault'){r.vault??=freshVault();r.vault.room='hall';}
   if(place(to)&&!r.visited.includes(to))r.visited.push(to);
   const next=battleFor(out);
   next.state.choices=[...b.state.choices];

@@ -21,6 +21,9 @@ import { shieldArt, trails } from '../fx/art.ts';
 import { sceneEffects } from '../fx/scene.js';
 import { spriteActor } from '../fx/bridge.js';
 import { AUDIO_GROUP, BASIC_CHAIN, SKILLS, COLORS, REACTIONS } from './progression.ts';
+import frames from './art/signature/frames.json';
+import vaultArt from './art/signature/vault.webp';
+const sheets=import.meta.glob('./art/signature/chr_*.webp',{eager:true,query:'?url',import:'default'}) as Record<string,string>;
 import { signature } from './heroes.ts';
 import { flourish, guardSeal } from './flourish.ts';
 import { guardFrame, legendFrame, flank } from './performance.ts';
@@ -166,13 +169,16 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
   const enhanced=options.effects && !reduced;
   const signatureElement=SKILLS[signature(heroId).ultimate]!.element;
   const theme=AUDIO_GROUP[signatureElement];
-  const [sky, tile, shield, sprites, props, bolts, cut, burst, postSky] = await Promise.all([
+  const pageUrl=sheets['./art/signature/'+heroId+'.webp'];
+  const poses=frames[heroId as keyof typeof frames];
+  const [sky, tile, shield, sprites, props, bolts, cut, burst, postSky, page] = await Promise.all([
     imageAsset(panorama),imageAsset(env.ground ?? terrain),imageAsset(shieldArt),loadTowerSprites(battle,heroId),
     Promise.all(Object.entries(landscapeProps).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
     Promise.all(Object.entries(shotArt).map(async ([id,url]) => [id,await imageAsset(url)] as const)),
     enhanced && cutUrl ? imageAsset(cutUrl).catch(()=>null) : null,
     enhanced && cutUrl ? imageAsset(impactArt[theme]).catch(()=>undefined) : undefined,
     battle.map.gallery?.sky&&battle.roads?imageAsset(cloudPost).catch(()=>null):null,
+    !reduced&&pageUrl?imageAsset(pageUrl).catch(()=>null):null,
   ]);
   if (signal.aborted) throw new Error('Tower view was closed');
   const images = new Map(props);
@@ -287,7 +293,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         if(t.actor)drawSprite(ctx,sprites.get(t.actor)!,'idle',0,x(t.x),y(t.y),1,size+10);
         else ctx.drawImage(images.get(t.art as keyof typeof landscapeProps)!,x(t.x)-size/2,y(t.y)-size,size,size);
       }
-      for(const n of [...m.landmarks,m.portal]){
+      for(const n of m.district==='vault'?[]:[...m.landmarks,m.portal]){
         if(battle.state.opened.includes(n.id)) continue;
         const art=n.type==='chest'?n.chest??'gear':n.type==='merchant'?'stall':n.type==='key'?'seal':
           n.type==='rest'?'lamp':n.type==='shrine'?'memory':n.type;
@@ -452,7 +458,7 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
           token.key==='scribe'&&!r.archive || token.key==='cook'&&r.jobs.length<2);
         if(quest||near)frameText(quest?'!':'◆',x,textY-11+(reduced?0:2*Math.sin(time*4)),12,'#ffce41');
       }
-      for (const node of [...battle.map.landmarks,battle.map.portal]) {
+      for (const node of battle.map.district==='vault'?[]:[...battle.map.landmarks,battle.map.portal]) {
         const x=node.x-sx,y=node.y-sy;
         if (x<-60||x>WIDTH+60) continue;
         const opened = battle.state.opened.includes(node.id);
@@ -543,7 +549,19 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
       const profile=cast?strike(battle.build.gear.weapon,cast.chain):null;
       const lunge=hitPose*(profile?.reach??0)*.13*(cast?.direction??1);
       const lift=profile?.shape==='area'&&cast?.skill==='basic'&&!reduced&&battle.tick<cast.hit?Math.sin(Math.PI*(battle.tick-cast.from)/(cast.hit-cast.from))*9:0;
-      drawSprite(context,sprites.get(heroId)!,airborne?h.vy<0?'jump':'fall':pose,reduced?0:age,hx+lunge,hy-lift,cast?.direction??h.facing,83,dead?25:cast?cast.end-cast.from:undefined);
+      if(page&&poses&&cast&&!dead&&(cast.skill===signature(heroId).skill||SKILLS[cast.skill]?.ultimate)){
+        // Pose 3 makes contact on the simulation hit, independent of haste or render rate.
+        const before=battle.tick<cast.hit;
+        const span=before?cast.hit-cast.from:cast.end-cast.hit;
+        const elapsed=battle.tick-(before?cast.from:cast.hit);
+        const index=(before?0:3)+Math.min(2,Math.max(0,Math.floor(3*elapsed/Math.max(1,span))));
+        const rect=poses.frames[index]!,size=94;
+        context.save();
+        context.translate(hx,hy);
+        context.scale(cast.direction,1);
+        context.drawImage(page,rect[0]!,rect[1]!,rect[2]!,rect[3]!,-size*poses.anchor[0]!,-size*poses.anchor[1]!,size,size);
+        context.restore();
+      }else drawSprite(context,sprites.get(heroId)!,airborne?h.vy<0?'jump':'fall':pose,reduced?0:age,hx+lunge,hy-lift,cast?.direction??h.facing,83,dead?25:cast?cast.end-cast.from:undefined);
       if(battle.roads?.flame && battle.roads.flame>battle.tick)drawProp('lamp',hx,hy-70,18);
       if (h.shield>0) context.drawImage(shield,hx-24,hy-55,48,48);
       if (h.combo>=3 && h.comboEnd>battle.tick) frameText(`${h.combo} liên kích`,hx,hy-62,9,'#ffd783');
@@ -610,6 +628,12 @@ export async function towerView(canvas: HTMLCanvasElement, battle: TowerBattle, 
         if (!enemy.hp || !cast || battle.tick>=cast.hit) continue;
         const x=enemy.x-sx,y=enemy.y-sy;
         const warnY=y-enemyHeight(enemy.type,enemy.affixes.length,actorSprite(enemy,battle.map))*.83;
+        if(cast.skill==='rush'||cast.skill==='salt'){
+          const tx=cast.target-sx,rush=cast.skill==='rush';
+          stamp(context,ring.danger,rush?(x+tx)/2:tx,y,rush?Math.abs(x-tx)+44:80,18);
+          frameText(rush?'Nhảy!':'Rời vòng!',tx,y-60,10,'#ffdf89');
+          continue;
+        }
         const threat = cast.phase>0 && cast.skill==='melee' ? cast.target-sx : x;
         const charge = reduced ? 1 : Math.max(.25, 1-(cast.hit-battle.tick)/22);
         context.save();
@@ -646,6 +670,7 @@ const AFFIX_LABELS = {
 };
 
 export function landscape(map:Floor) {
+  if(map.district==='vault')return map.biome==='city'||map.biome==='ruins'?vaultArt:ENVIRONMENTS[map.biome].bg;
   if(map.district==='town'||map.version===6 && map.floor===1)return town;
   if(map.gallery&&map.floor===1)return forest;
   if(map.district==='tea'||map.version>=6 && map.floor===3&&!map.detour&&!map.district)return teaGarden;

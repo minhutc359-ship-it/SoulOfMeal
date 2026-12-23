@@ -1,3 +1,6 @@
+import {claimStone,inlay,isGem,isRoom,roomLine,unlocked} from './vault.ts';
+import type {Room} from './vault.ts';
+import {crossVault} from './save.ts';
 import {galleryHint} from './pass.ts';
 import {orderBoard} from './order-board.ts';
 import {claimOrder} from './save.ts';
@@ -392,7 +395,19 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       get('tower-goal').textContent=parcel?'Giao thư · '+(b.roads.mail?.sent??0)+'/3':'Xem người nhận ở Địa đồ';
       route.textContent=parcel?(left>0?'Gió · '+left+'s · +12 vàng · ':'')+parcel.title+' · '+directions(b,parcel):'Chạm Về gác để quay lại';
     }
-    const atPortal=b.near(b.map.portal);
+    if(b.roads?.here==='vault'){
+      const v=b.roads.vault!,remaining=b.enemies.filter(e=>e.hp>0);
+      const hall=v.room==='hall',done=isGem(v.room)&&v.seals.includes(v.room);
+      const targetKey=hall?(unlocked(v)?'heart':v.seals.includes('kiln')?'tide':'kiln'):done?'hall':'claim';
+      const point=remaining.sort((a,c)=>Math.abs(a.x-h.x)-Math.abs(c.x-h.x))[0]??
+        signs(b).filter(t=>t.key===targetKey||targetKey==='hall'&&t.key==='returnHall').sort((a,c)=>Math.abs(a.x-h.x)-Math.abs(c.x-h.x))[0];
+      get('road-name').textContent='Bếp Ngầm · '+v.seals.length+'/3 ngọc';
+      get('tower-floor').textContent=b.map.name;
+      get('tower-goal').textContent=hall?(v.seals.includes('heart')?'Đã tìm lại lửa làng':unlocked(v)?'Đỉnh Vạn Vị đã mở':'Vào Lò Ớt và Hầm Muối · '+v.seals.length+'/2 ấn'):
+        done?'Đã nhận ngọc · Về sảnh':remaining.length?(v.room==='heart'?'Hạ thú giữ đỉnh':'Lính canh còn lại · '+remaining.length):v.room==='heart'?'Chạm vào ruột đỉnh':'Nhảy lên gác nhận ngọc';
+      if(!roadPoint&&point)route.textContent=hall&&v.seals.includes('heart')?'Về làng · Địa đồ':('title' in point?point.title:'Mục tiêu')+' · '+directions(b,point);
+    }
+    const atPortal=b.map.district!=='vault'&&b.near(b.map.portal);
     const openedChest=nearby?.type==='chest' && b.state.opened.includes(nearby.id);
     const label=token&&(!nearby || Math.abs(token.x-h.x)<Math.abs(nearby.x-h.x))?token.actor?'Trò chuyện':token.key==='back'?'Quay về':token.key.startsWith('bell')?'Gõ chuông':token.to?'Đi tới':token.title:
       atPortal&&b.map.district?'Đổi vùng':atPortal&&b.state.ready?'Lên tầng':openedChest?'Rương đã mở':nearby?landmarkAction(nearby):'Tương tác';
@@ -464,7 +479,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
       field.setAttribute('aria-busy','false');
       view.render(0,false);
       const message=battle.map.detour ? DETOURS[battle.map.detour].desc : record.floor===1 ? (matchMedia('(pointer: coarse)').matches ? 'Giữ hướng bên trái. Chạm Nhảy hoặc Đánh bằng ngón kia.' : 'Giữ A/D hoặc ← → và bấm Space để vượt khe. J đánh · K né · E tương tác') : chapterEntry(record.floor,battle.map.biome);
-      say(battle.map.gallery?.sky&&battle.hero.y<battle.map.portal.y-200?'Thư trên mây · Qua cầu lấy thư. Chạm Về gác để xuống.':
+      say(battle.roads?.here==='vault'?roomLine[battle.roads.vault!.room]:battle.map.gallery?.sky&&battle.hero.y<battle.map.portal.y-200?'Thư trên mây · Qua cầu lấy thư. Chạm Về gác để xuống.':
         battle.map.district==='town'&&!battle.roads?.step?'Gặp Lilia trước bếp. Chạm người hoặc mái nhà để tự đi đến đó.':battle.roads?.here!=null?tracker(battle).line:battle.roads && record.floor===1 && !battle.roads.step?
         'Gặp Lilia · Chạm Trò chuyện hoặc bấm E. Mở Địa đồ bằng phím M.':practice && record.floor===1 ? 'Thử chiêu 1 và tuyệt kỹ R · '+signature(record.hero).name+' · '+signature(record.hero).desc : message||sceneFor(battle.map)?.hint||(record.floor===3?'Chạm Linh Ấn trên HUD để chọn hệ chính.':record.floor===5?'Đã mở kỹ năng nguyên tố đầu tiên trong Linh Ấn.':''));
       previous=performance.now();clock.reset();lastHud=-1;lastAutosave=previous;
@@ -836,7 +851,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     } catch {say('Chưa chuyển được tầng. Hãy thử lại tại cổng hoặc kiểm tra tệp lưu.');}
     finally {loading=false;}
   }
-  async function visit(to:Stop|null,edge=false){
+  async function visit(to:Stop|null,edge=false,room?:Room){
     if(!run||!battle||!battle.roads||loading)return;
     const issue=travelIssue(battle);
     if(issue&&battle.state.end!=='lost'){say(issue);return;}
@@ -844,7 +859,7 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     try{
       await persist();
       if(stopAuto)return;
-      const candidate=travel(run,battle,to,edge);
+      const candidate=room?crossVault(run,battle,room):travel(run,battle,to,edge);
       const next=await saveRun(store,candidate);
       sound().confirm();
       await reloadFloor(next);
@@ -982,6 +997,20 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
   function interact() {
     if (!battle||loading) return;
     const token=nearest(battle),obj=battle.landmark();
+    if(battle.roads?.here==='vault'){
+      const v=battle.roads.vault!;
+      if(!token){say(roomLine[v.room]);return;}
+      if(token.key==='leave')void visit('town',true);
+      else if(token.key==='heart'&&!unlocked(v))say('Cần cả Hồng ngọc và Ngọc triều để mở đỉnh.');
+      else if(token.key==='returnHall')void visit('vault',false,'hall');
+      else if(isRoom(token.key))void visit('vault',false,token.key);
+      else if(token.key==='claim'){
+        const before=v.seals.length;
+        say(claimStone(battle,token));
+        if(v.seals.length>before){sound().victory();void persist();}
+      }else say(v.seals.includes('heart')?'Lilia đã nhóm lại bếp. Ngọn lửa sẽ theo con suốt hành trình.':roomLine.hall);
+      return;
+    }
     if(token&&(!obj||Math.abs(token.x-battle.hero.x)<Math.abs(obj.x-battle.hero.x))){
       if(battle.map.district==='town'&&house(token.key)){void enter(token.key);return;}
       if(token.to!==undefined){void visit(token.to,true);return;}
@@ -1186,6 +1215,11 @@ export function mountTower(host: HTMLElement, store: SaveStore, exit: () => void
     if (command&&['start','arrival','resume','restore-lobby','boss'].includes(command)) {void start(command);return;}
     if (!battle||loading) return;
     const b=battle, build=b.build;
+    if(d.vaultEnter!==undefined&&tab==='roads'&&dialog.open&&b.roads?.here==='town'){void visit('vault');return;}
+    if(isGem(d.inlay)&&tab==='gear'&&dialog.open){
+      if(inlay(b,d.inlay)){sound().confirm();openPanel('gear');void persist();}
+      return;
+    }
     if(d.walk){walk(d.walk);return;}
     if(command==='orders'){void orders();return;}
     if(tab==='orders'&&dialog.open&&b.roads&&run){

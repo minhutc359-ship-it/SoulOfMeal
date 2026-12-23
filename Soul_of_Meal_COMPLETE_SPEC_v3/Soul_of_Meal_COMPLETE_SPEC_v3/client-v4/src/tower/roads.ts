@@ -12,7 +12,9 @@ import { isRecord, isCount } from '../core/contracts.ts';
 
 export const places = ['town','grove','tea','port','forge','snow'] as const;
 export type Place = typeof places[number];
-export type Stop = Place | number;
+import {vaultMap,vaultSigns,validVault,rememberGuards} from './vault.ts';
+import type {Vault} from './vault.ts';
+export type Stop = Place | number | 'vault';
 type District = {name:string;level:number;biome:Biome;route:number[];links:Place[];hint:string};
 export const districts:Record<Place,District>={
   town:{name:'Làng Ẩm Thực',level:1,biome:'city',route:[0,0,0,0,0,0,0],links:['grove','port'],hint:'Gặp Lilia, trồng cây, nấu ăn, câu cá hoặc qua cổng lên Tháp.'},
@@ -23,7 +25,7 @@ export const districts:Record<Place,District>={
   snow:{name:'Đền Hồ Tuyết',level:9,biome:'frost',route:[0,-36,-64,-108,-74,-105,-141,-133],links:['tea','forge'],hint:'Tam Vĩ • tránh nơi băng sắp nở'},
 };
 export type Roads={
-  here:Stop|null; scene:State|null; visited:Place[]; dead:string[]; paths:number[];
+  vault?:Vault; here:Stop|null; scene:State|null; visited:Place[]; dead:string[]; paths:number[];
   mail?:Mail; work?:ReturnType<typeof counts>; patrol?:Patrol;
   townX?:number; hearth?:boolean; step:number; choice:''|'water'|'fire'; bells:number; flame:number; shop:number[];
   pages:number[]; archive:boolean; pearls:Place[]; freed:boolean; jobs:string[];
@@ -36,7 +38,7 @@ export function place(k:unknown):k is Place{return typeof k==='string'&&Object.h
 export function validRoads(r:unknown,floor:number,state:(v:unknown)=>boolean){
   if(!isRecord(r))return false;
   const list=(v:unknown,n:number,check:(k:unknown)=>boolean)=>Array.isArray(v)&&v.length<=n&&v.every(check)&&new Set(v).size===v.length;
-  return (r.here===null ? r.scene===null : (place(r.here)||isCount(r.here)&&r.here>0&&r.here<floor)&&state(r.scene))
+  return (r.vault===undefined?r.here!=='vault':validVault(r.vault)) && (r.here===null ? r.scene===null : (place(r.here)||r.here==='vault'||isCount(r.here)&&r.here>0&&r.here<floor)&&state(r.scene))
     && (r.mail===undefined || isRecord(r.mail)&&isCount(r.mail.floor)&&r.mail.floor>0&&isCount(r.mail.sent)&&r.mail.sent<=3&&
       typeof r.mail.carrying==='boolean'&&(!r.mail.carrying||r.mail.sent<3)&&isCount(r.mail.favor)&&r.mail.favor<=r.mail.sent)
     && (r.work===undefined||validCounts(r.work)) && (r.patrol===undefined||validPatrol(r.patrol))
@@ -53,6 +55,7 @@ export function validRoads(r:unknown,floor:number,state:(v:unknown)=>boolean){
 export const region=(r:Roads)=>place(r.here)?r.here:null;
 export function mapFor(run: Run){
   const r=run.roads,here=r?.here;
+  if(here==='vault')return vaultMap(run.seed,r!.vault!);
   if(typeof here==='number')return generateFloor(run.seed,here,false,run.version>=7?7:6,r?.paths.includes(here)?detourFor(here)??undefined:undefined);
   if(!here)return generateFloor(run.seed,run.floor,run.mode==='hardcore',run.version,run.detour??undefined);
   const d=districts[here],boss=here==='forge'||here==='snow';
@@ -90,6 +93,7 @@ export function mapFor(run: Run){
 }
 export function lockReason(run:Run,to:Stop|null){
   const r=run.roads??freshRoads();
+  if(to==='vault')return r.here==='town'?'':'Về làng để vào Bếp Ngầm.';
   if(to===null)return '';
   if(typeof to==='number')return Number.isSafeInteger(to)&&to>=1&&to<run.floor?'':'Chưa tới tầng này.';
   if(!place(to))return 'Điểm đến không tồn tại.';
@@ -108,6 +112,7 @@ export function travelIssue(b:TowerBattle){
   return '';
 }
 export function remember(r:Roads,b:TowerBattle){
+  if(r.here==='vault')return rememberGuards(r.vault!,b);
   if(!place(r.here))return;
   if(r.patrol?.camp===r.here){
     const p=r.patrol;
@@ -123,6 +128,7 @@ export const count=(r:Roads,where:Place)=>r.dead.filter(id=>id.startsWith(where+
 export type Token=Point&{key:string;title:string;art:string;actor?:string;to?:Stop|null};
 // Walking follows the six-stop circuit. Open the atlas for shortcuts.
 export function exitRoad(r:Roads){
+  if(r.here==='vault')return 'town';
   const z=region(r);
   if(!z)return null;
   if(z==='snow')return 'town';
@@ -131,6 +137,7 @@ export function exitRoad(r:Roads){
 export function signs(b:TowerBattle):Token[]{
   const r=b.roads;
   if(!r)return [];
+  if(r.here==='vault')return vaultSigns(b);
   const map=b.map,nodes:Token[]=[];
   function add(key:string,title:string,art:string,i:number,offset:number,actor?:string,high=false,to?:Stop|null){
     const s=high?map.surfaces.find(s=>s.id==='high'+i)!:map.route[i]!;
@@ -170,6 +177,7 @@ export function signs(b:TowerBattle):Token[]{
     add('fishing','Bến cá','fishing',4,224);
     add('spirits','Nhà Vị Linh','hall',5,210);
     add('board','Bảng việc','board',0,268);
+    add('cellar','Bếp Ngầm','hollowPot',6,183,undefined,false,'vault');
     add('bed','Nghỉ chân','inn',6,68);
     add('scribe','Dạ Vũ','guild',1,239,'chr_caphe_davu');
     add('shop','Tiệm đồ','market',5,53);

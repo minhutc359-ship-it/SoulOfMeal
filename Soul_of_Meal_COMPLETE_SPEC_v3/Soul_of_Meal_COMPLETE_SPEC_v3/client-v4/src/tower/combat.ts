@@ -2,6 +2,7 @@ import {strike} from './weapon.ts';
 import {sale,spoils} from './forge.ts';
 import {counts,quarry} from './orders.ts';
 import { createSeededRng } from '../core/clock.ts';
+import { equipped } from './vault.ts';
 import { castValue,castTicks,BASIC, BASIC_CHAIN, ITEMS, REACTIONS, SKILLS, gainExperience, loot, powerOf } from './progression.ts';
 import type { Build, Element, Find, Skill } from './progression.ts';
 import { ECHO_GIFTS, echoGift, HEIGHT, PHYSICS, RECOVERY_Y, WIDTH, floorSeed, hazardPhase, move, scaling } from './world.ts';
@@ -25,7 +26,7 @@ type Affinity = Skill['element'];
 type Attack = { skill: string; from: number; hit: number; end: number; direction: -1 | 1; target: number; phase: number; chain?: number };
 type Status = { burn: number; slow: number; stun: number; weak: number; damage: number; last: Element | null; marked: number; fusion: number };
 const status = (): Status => ({ burn: 0, slow: 0, stun: 0, weak: 0, damage: 0, last: null, marked: 0, fusion: 0 });
-type Hero = Body & { riposteUntil?: number; wardReady?: number; hp: number; mana: number; shield: number; shieldUntil: number; facing: -1 | 1; dashEnd: number;
+type Hero = Body & { tideDash?:number; riposteUntil?: number; wardReady?: number; hp: number; mana: number; shield: number; shieldUntil: number; facing: -1 | 1; dashEnd: number;
   dashReady: number; immune: number; hurt: number; dead: number | null; cast: Attack | null; jumps: number; combo: number; comboEnd: number; chainStep?: number; chainUntil?: number;
   statuses: Status; cooldowns: Record<string, number>; safe: string; revived: boolean };
 export type Enemy = Encounter & Body & { sparks?: number; hp: number; maxHp: number; face: -1 | 1; hurt: number; dead: number | null;
@@ -481,7 +482,8 @@ export class TowerBattle {
       ? {x:action.target,y:hero.y} : hero;
     this.emit('effect',point,{ fx:skill.fx, element:skill.element, direction:action.direction, skill:skill.id, size:skill.reach,
       source:this.heroSprite,chain:action.chain, seconds:skill.shape === 'field' ? .95 : .5 });
-    const power=castValue(skill,this.build,this.power);
+    let power=castValue(skill,this.build,this.power);
+    if(action.chain===2&&equipped(this,'kiln'))power=Math.round(power*1.25);
     if (skill.shape === 'heal') { hero.hp=bounded(hero.hp+power,this.power.hp);return; }
     if (skill.shape === 'shield') {
       hero.shield = Math.max(hero.shield,power);
@@ -587,6 +589,14 @@ export class TowerBattle {
     unit.face = sign(gap);
     const other = this.activeEnemies.filter(enemy => enemy !== unit && enemy.cast && enemy.cast.hit >= this.tick).length;
     const boss = unit.type === 'boss';
+    const special=unit.id==='kiln-pepper'?'rush':unit.id==='tide-mage'?'salt':null;
+    if(special&&unit.count%2===0&&this.tick>=unit.ready&&!other&&Math.abs(gap)<175&&Math.abs(h.y-unit.y)<41&&this.visibleLine(unit,h)){
+      const base=this.surfaces.get(unit.home)!;
+      const target=special==='rush'?bounded(h.x+unit.face*26,base.x+base.width-12,base.x+12):h.x;
+      unit.cast={skill:special,from:this.tick,hit:this.tick+42,end:this.tick+65,direction:unit.face,target,phase:0};
+      this.emit('cast',unit,{hostile:true,fx:'ui/exclamation',element:unit.element});
+      return;
+    }
     const ranged = stats.ranged || boss && unit.phase > 0 && unit.count % BOSSES[this.map.biome].rangedEvery === 1;
     const reach = boss ? unit.phase === 2 ? 180 : 140 : stats.reach;
     const range = ranged ? reach : Math.min(reach, boss ? 105 : stats.reach);
@@ -595,7 +605,7 @@ export class TowerBattle {
       const windup = stats.windup - (unit.affixes.includes('berserker') && unit.hp < unit.maxHp*.4 ? 6 : 0);
       if(boss && ranged && (riverScene(this.map)||this.map.district)) {
         const hit=this.tick+windup;
-        if(this.map.floor===20||this.map.district==='forge'){
+        if(this.map.floor===20||this.map.district==='forge'||this.map.district==='vault'&&unit.phase===2){
           this.state.warnings=[{kind:'quake',x:unit.x,y:unit.y,radius:200,hit}];
           if(unit.phase===2)this.state.warnings.push({kind:'quake',x:unit.x,y:unit.y,radius:200,hit:hit+50});
         } else {
@@ -688,6 +698,16 @@ export class TowerBattle {
     unit.ready = this.tick+stats.recovery;
     if(boss && action.skill==='ranged' && (riverScene(this.map)||this.map.district)) return;
     const damage = stats.atk * this.hpMultiplier * (1+action.phase*.18);
+    if(action.skill==='rush'||action.skill==='salt'){
+      const h=this.hero,rush=action.skill==='rush',x=action.target;
+      const hit=rush?h.x>=Math.min(unit.x,x)-22&&h.x<=Math.max(unit.x,x)+22&&Math.abs(h.y-unit.y)<32:
+        Math.abs(h.x-x)<=40&&Math.abs(h.y-unit.y)<56;
+      if(rush)unit.x=x;
+      const element=rush?'fire':'ice';
+      this.emit('effect',{x,y:unit.y},{hostile:true,fx:rush?'fire/fire-ring':'ice/frost-nova',element});
+      if(hit)this.hurtHero(damage*1.5,element);
+      return;
+    }
     const theme = BOSSES[this.map.biome];
     const effect = (boss && unit.element === theme.element ? theme.fx : ENEMY_EFFECTS[unit.element])[action.phase]!;
     if (boss && this.map.floor===10 && sceneFor(this.map) && action.skill==='ranged') {
@@ -724,6 +744,11 @@ export class TowerBattle {
     const h = this.hero;
     if (!h.hp) return 0;
     if (!forced && this.tick < h.immune) {
+      if(direct && h.dashEnd>this.tick && h.tideDash!==h.dashEnd && equipped(this,'tide')){
+        h.tideDash=h.dashEnd;
+        h.mana=bounded(h.mana+6,this.power.mana);
+        this.emit('reward',h,{label:'Ngọc triều +6',fx:'impacts/parry'});
+      }
       if (direct && this.build.seal==='riposte' && h.dashEnd>this.tick && (h.riposteUntil??0)<=this.tick) {
         h.riposteUntil=this.tick+180;
         if(matchingGear(this.build))h.mana=bounded(h.mana+6,this.power.mana);
@@ -851,12 +876,12 @@ export class TowerBattle {
       delete this.state.warnings;
       enemy.phaseGuard=this.tick+PHASE_GUARD_TICKS;
       enemy.ready=this.tick+49;
-      if(this.map.version>=8 && !this.hardcore && !this.map.district){
+      if(this.map.district==='vault'||this.map.version>=8 && !this.hardcore && !this.map.district){
         this.state.warnings=[{kind:enemy.phase===1?'bell':'chime',x:enemy.x,y:enemy.y,radius:172,hit:enemy.phaseGuard}];
       }
       enemy.cast=null;
       enemy.shield += Math.ceil(enemy.maxHp*.05);
-      this.emit('phase',enemy,{skill:this.state.warnings?.[0]?.kind,fx:'arcane/magic-circle-cast',label:this.map.district?(this.map.district==='forge'?'Nhảy qua chấn động':'Tránh hoa băng'):riverScene(this.map)?(this.map.floor===20?'Chày đá · Nhảy!':'Hoa độc · Tìm khe trống!'):sceneFor(this.map)?(enemy.phase===1?'Bào tử rơi':'Sóng kép'):`Pha ${enemy.phase+1}`});
+      this.emit('phase',enemy,{skill:this.state.warnings?.[0]?.kind,fx:'arcane/magic-circle-cast',label:this.map.district==='vault'?(enemy.phase===1?'Chuông trầm · Nhảy!':'Chuông cao · Đáp đất!'):this.map.district?(this.map.district==='forge'?'Nhảy qua chấn động':'Tránh hoa băng'):riverScene(this.map)?(this.map.floor===20?'Chày đá · Nhảy!':'Hoa độc · Tìm khe trống!'):sceneFor(this.map)?(enemy.phase===1?'Bào tử rơi':'Sóng kép'):`Pha ${enemy.phase+1}`});
     }
     if (mark && amount && element !== 'neutral') this.applyElement(enemy,element,amount);
   }
@@ -925,6 +950,10 @@ export class TowerBattle {
       this.hero.shieldUntil = this.tick+145;
     }
     this.refreshPower();
+    if(!enemy.id.startsWith('summon')&&equipped(this,'heart')){
+      this.hero.shield=Math.max(this.hero.shield,Math.ceil(.12*this.power.hp));
+      this.hero.shieldUntil=Math.max(this.hero.shieldUntil,this.tick+180);
+    }
     this.emit('defeat',enemy,{fx:'spawn/poof',element:enemy.element});
     if (enemy.affixes.includes('explosive')) {
       this.emit('effect',enemy,{fx:'fire/fire-ring',element:'fire',hostile:true});
