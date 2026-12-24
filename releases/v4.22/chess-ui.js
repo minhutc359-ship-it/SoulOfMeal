@@ -24,7 +24,7 @@ const somChessMobile = (() => {
     parent.append(el);
     return el;
   }
-  return function mount(root,run,opponent,xp,traits,counts,selected){
+  return function mount(root,run,opponent,xp,traits,counts,selected,elements,jobs){
     const main=root.querySelector('[data-screen="chess"] .main');
     if(!main)return;
     const q=s=>main.querySelector(s);
@@ -101,7 +101,33 @@ const somChessMobile = (() => {
     sync();
     for(const card of shop.querySelectorAll('[data-buy]')){
       const unit=run.shop[Number(card.dataset.buy)];
-      if(unit)card.dataset.cost=unit.cost;
+      if(!unit)continue;
+      card.dataset.cost=unit.cost;
+      const line=card.querySelector('.card-copy small');
+      line.className='ac-tags';
+      line.replaceChildren();
+      const tags=[
+        [unit.element,elements[unit.element],{fire:'✹',water:'◈',wood:'❧',light:'✦',shadow:'☾'}],
+        [unit.job,jobs[unit.job],{fighter:'⚔',guardian:'⬡',support:'✚',ranged:'➶',mage:'✧',assassin:'☽'}]
+      ];
+      for(const [id,name,icons] of tags){
+        if(!id)continue;
+        const tag=document.createElement('span');
+        const symbol=document.createElement('i');
+        symbol.textContent=icons[id]||'◆';
+        tag.append(symbol,name||id);
+        if(traits.some(([key])=>key===id)&&counts.get(id)>=2)tag.className='active';
+        line.append(tag);
+      }
+      const owned=[...run.board,...run.bench].filter(member=>member.id===unit.id&&member.star===1).length;
+      if(owned){
+        const badge=document.createElement('span');
+        badge.className='ac-copies';
+        badge.textContent=owned===2?'↑ 2★':owned+'/3';
+        card.append(badge);
+      }
+      card.setAttribute('aria-label',card.getAttribute('aria-label')+' · Nghề '+(jobs[unit.job]||unit.job)+
+        ' · Đang có '+owned+'/3 quân một sao');
     }
     const bonds=control(controls,'bonds',icon('bonds')+'<b>Hiệp lực</b>',proxy('[data-chess-synergy]'));
     const rows=traits.filter(([id])=>counts.get(id)>0).sort(([a],[b])=>counts.get(b)-counts.get(a));

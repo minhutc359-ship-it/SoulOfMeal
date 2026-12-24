@@ -21,9 +21,14 @@ assert(sw.includes('const OFFLINE_PACKAGE = '+raw+';'));
 // In this release, renderChess mounts the arena immediately before binding the market.
 const marker=',v.querySelector("[data-market]")?.addEventListener';
 assert.equal(script.split(marker).length,2);
-const hook=',somChessMobile(v,e,s,c,_,l,S||d)';
+const hook=',somChessMobile(v,e,s,c,_,l,S||d,Ie,mf)';
+const detail='if(t.zone==="shop"){W(n.display_name,';
+assert.equal(script.split(detail).length,2);
+const withInfo=script.replace(detail,()=> 'if(t.zone==="shop"){const stats=zr(n.id,1,n.baseStats),counts=Pr(e.board),bonds=[n.element,n.job].filter(id=>Da[id]).map(id=>P(Da[id].name)+" "+Math.min(2,counts.get(id)||0)+"/2 · "+P(Da[id].detail)).join("<br>");W(n.display_name,')
+  .replace('${n.cost} vàng · Hệ ${Ie[n.element]}</strong>',()=>
+    '${n.cost} vàng · Hệ ${Ie[n.element]} · ${mf[n.job]||P(n.job)}</strong><p>${P(n.skill_name||"")} · ${stats.maxHp} HP · ${stats.atk} ATK · ${stats.def} DEF</p><p>${bonds}</p>');
 const files=new Map([
- [js,'/* mobile */\n'+source('chess-ui.js')+script.replace(marker,()=>hook+marker)],
+ [js,'/* mobile */\n'+source('chess-ui.js')+withInfo.replace(marker,()=>hook+marker)],
  [css,styles+source('chess-mobile.css')]
 ]);
 const data=JSON.parse(raw);

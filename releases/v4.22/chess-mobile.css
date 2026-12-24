@@ -383,3 +383,25 @@
 @media (orientation:landscape) and (max-height:350px){
  #app .main[data-pocket] .chess-match .shop-heading .ac-versus {display:none}
 }
+
+/* Keep both affiliations when a third copy can merge. */
+#app .main[data-pocket] .chess-match .shop-row .shop-unit .card-copy small.ac-tags {
+ display:flex!important;gap:5px;align-items:center;justify-content:start;flex-wrap:wrap;
+ color:#ffe599;font:900 clamp(11px,1.42vw,15px)/1.12 'Nunito Variable',system-ui;
+ white-space:normal;overflow:visible;max-width:100%;background:none;padding:0;text-shadow:0 1px 2px #000;
+}
+#app .main[data-pocket] .ac-tags span {white-space:nowrap;color:#ffe89c;background:#0c1b29eb;border-radius:3px;padding:1px 0}
+#app .main[data-pocket] .ac-tags i {color:inherit;font-style:normal;margin-right:2px}
+#app .main[data-pocket] .ac-tags span+span {color:#ccefff}
+#app .main[data-pocket] .ac-tags span.active {background:#125c49;color:#adffcd;border-radius:3px;padding:0 1px}
+#app .main[data-pocket] .shop-unit .ac-copies {position:absolute;right:2px;top:3px;color:#fff;background:#102534ed;
+ font-size:12px;line-height:1.1;border-radius:5px;padding:3px;pointer-events:none}
+#app .main[data-pocket] .merge-offer .ac-copies {background:#ffe58a;color:#352309}
+@media(max-width:760px),(max-height:370px){
+ #app .main[data-pocket] .ac-tags i {display:none}
+ #app .main[data-pocket] .chess-match .shop-row .shop-unit .card-copy small.ac-tags {font-size:11px;gap:3px;letter-spacing:-.2px}
+ #app .main[data-pocket] .shop-unit .ac-copies {font-size:11px;padding:2px}
+}
+@media (orientation:portrait) and (max-height:680px){
+ #app .main[data-pocket] .chess-match .shop-row .shop-unit .card-copy {background:linear-gradient(transparent,#071723eb 18%);padding-top:6px}
+}

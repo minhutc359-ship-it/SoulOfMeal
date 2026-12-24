@@ -20,6 +20,13 @@
   };
   const test=()=>{
     count('.shop-unit',5);
+    for(const card of main.querySelectorAll('[data-buy]')){
+      const tags=card.querySelectorAll('.ac-tags span');
+      if(tags.length!==2||[...tags].some(tag=>!tag.textContent.trim()||tag.textContent.includes('undefined')))
+        throw Error('Missing element or job');
+      if(shop.getAttribute('aria-expanded')==='true'&&[...tags].some(tag=>!tag.offsetHeight))
+        throw Error('Hidden element or job');
+    }
     count('[data-chess-bench-slot]',9);
     count('[data-cell]',28);
     count('.rival-cell',28);

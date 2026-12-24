@@ -6,6 +6,10 @@ Vào Auto Chess → Vào Auto Chess. Xoay ngang để dùng cửa hàng một h�
 
 Màn hình dọc dùng hai hàng thẻ và hai hàng nút dưới 9 ô dự bị. Khi giao tranh, các nút mua bán nhường chỗ cho tạm dừng, đổi tốc độ và bỏ qua. Ở chế độ ngang, sát thương cập nhật theo sự kiện đã phát.
 
+### Thẻ cửa hàng
+
+Mỗi thẻ hiện Hệ và Nghề. Nhãn xanh chỉ hiệp lực đã kích hoạt trên bàn. Huy hiệu 1/3 đếm quân một sao trên sân và ghế. ↑ 2★ báo mua thêm một quân sẽ ghép sao. Nhấn giữ để xem tên kỹ năng, chỉ số một sao và các mốc hiệp lực được bộ luật hỗ trợ.
+
 ## Dựng bản
 
 Trong `client-v4`, chạy `npm run play:v422` sau khi cài các phụ thuộc cho cả hai client theo quy trình dự án. Chỉ dựng bản bằng `npm run build:v422`. Quy trình này chạy V4.21 trước. Luồng build mặc định giữ nguyên.
