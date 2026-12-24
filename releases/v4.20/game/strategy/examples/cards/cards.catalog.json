@@ -1,0 +1,1662 @@
+{
+ "catalog_version": "0.6-proposed",
+ "cards": [
+  {
+   "card_id": "card_demo_01",
+   "display_name": "Bún Bò Hỏa Linh",
+   "type": "unit",
+   "element": "fire",
+   "cost": 1,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 300,
+   "max_def": 500,
+   "character_id": "chr_bunbo_holinh"
+  },
+  {
+   "card_id": "card_demo_02",
+   "display_name": "Phở Lam Vũ",
+   "type": "unit",
+   "element": "water",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 500,
+   "max_def": 750,
+   "character_id": "chr_pho_lamvu"
+  },
+  {
+   "card_id": "card_demo_03",
+   "display_name": "Gỏi Cuốn Diệp Nhi",
+   "type": "unit",
+   "element": "wood",
+   "cost": 3,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 700,
+   "max_def": 1000,
+   "character_id": "chr_goicuon_diepnhi"
+  },
+  {
+   "card_id": "card_demo_04",
+   "display_name": "Bánh Bao Bạch Ngọc",
+   "type": "unit",
+   "element": "light",
+   "cost": 4,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 900,
+   "max_def": 1250,
+   "character_id": "chr_banhbao_bachngoc"
+  },
+  {
+   "card_id": "card_demo_05",
+   "display_name": "Cà Phê Dạ Vũ",
+   "type": "unit",
+   "element": "shadow",
+   "cost": 5,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 1100,
+   "max_def": 500,
+   "character_id": "chr_caphe_davu"
+  },
+  {
+   "card_id": "card_demo_06",
+   "display_name": "Tiêu Tinh",
+   "type": "unit",
+   "element": "fire",
+   "cost": 1,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 300,
+   "max_def": 750,
+   "character_id": "mob_pepper_01"
+  },
+  {
+   "card_id": "card_demo_07",
+   "display_name": "Thủy Linh Suối Mơ",
+   "type": "unit",
+   "element": "water",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 500,
+   "max_def": 1000
+  },
+  {
+   "card_id": "card_demo_08",
+   "display_name": "Nấm Lạc Vị",
+   "type": "unit",
+   "element": "wood",
+   "cost": 3,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 700,
+   "max_def": 1250,
+   "character_id": "mob_mushroom_01"
+  },
+  {
+   "card_id": "card_demo_09",
+   "display_name": "Lilia Giữ Vị",
+   "type": "unit",
+   "element": "light",
+   "cost": 4,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 900,
+   "max_def": 500,
+   "character_id": "npc_lilia"
+  },
+  {
+   "card_id": "card_demo_10",
+   "display_name": "Hỏa Đao Xẹt Lửa",
+   "type": "fast_spell",
+   "element": "fire",
+   "cost": 5,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "deal_damage",
+    "value": 470
+   }
+  },
+  {
+   "card_id": "card_demo_11",
+   "display_name": "Lam Vũ Đột Kích",
+   "type": "fast_spell",
+   "element": "water",
+   "cost": 1,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "deal_damage",
+    "value": 500
+   }
+  },
+  {
+   "card_id": "card_demo_12",
+   "display_name": "Diệp Vũ Cuộn Gió",
+   "type": "fast_spell",
+   "element": "wood",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "deal_damage",
+    "value": 530
+   }
+  },
+  {
+   "card_id": "card_demo_13",
+   "display_name": "Ánh Bếp Soi Rừng",
+   "type": "fast_spell",
+   "element": "light",
+   "cost": 3,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "deal_damage",
+    "value": 560
+   }
+  },
+  {
+   "card_id": "card_demo_14",
+   "display_name": "Bẫy Bếp Đảo Chiều",
+   "type": "trap",
+   "element": "light",
+   "cost": 4,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "trigger": {
+    "when": "attack_declared",
+    "condition": {
+     "min_attackers": 1
+    }
+   },
+   "effect": {
+    "kind": "conditional_counter",
+    "value": 590
+   }
+  },
+  {
+   "card_id": "card_demo_15",
+   "display_name": "Ấn Dập Chú",
+   "type": "trap",
+   "element": "shadow",
+   "cost": 5,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "trigger": {
+    "when": "spell_cast",
+    "condition": {
+     "card_type": "fast_spell"
+    }
+   },
+   "effect": {
+    "kind": "conditional_counter",
+    "value": 620
+   }
+  },
+  {
+   "card_id": "card_demo_16",
+   "display_name": "Màn Tro Lạc Lối",
+   "type": "trap",
+   "element": "fire",
+   "cost": 1,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "trigger": {
+    "when": "spell_cast",
+    "condition": {
+     "card_type": "fast_spell"
+    }
+   },
+   "effect": {
+    "kind": "conditional_counter",
+    "value": 650
+   }
+  },
+  {
+   "card_id": "card_demo_17",
+   "display_name": "Đốm Lửa Tức Thì",
+   "type": "slow_spell",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "deal_damage",
+    "value": 680
+   }
+  },
+  {
+   "card_id": "card_demo_18",
+   "display_name": "Giọt Sương Lấp Lánh",
+   "type": "slow_spell",
+   "element": "water",
+   "cost": 3,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "deal_damage",
+    "value": 710
+   }
+  },
+  {
+   "card_id": "card_fire_guard",
+   "display_name": "Bún Bò · Hỏa Vệ",
+   "type": "unit",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 480,
+   "max_def": 880,
+   "art_id": "card_demo_01",
+   "character_id": "chr_bunbo_holinh"
+  },
+  {
+   "card_id": "card_tide_mage",
+   "display_name": "Phở · Triều Sương",
+   "type": "unit",
+   "element": "water",
+   "cost": 3,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 850,
+   "max_def": 790,
+   "art_id": "card_demo_02",
+   "character_id": "chr_pho_lamvu"
+  },
+  {
+   "card_id": "card_wood_scout",
+   "display_name": "Gỏi Cuốn · Dẫn Đường",
+   "type": "unit",
+   "element": "wood",
+   "cost": 1,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 360,
+   "max_def": 450,
+   "art_id": "card_demo_03",
+   "character_id": "chr_goicuon_diepnhi"
+  },
+  {
+   "card_id": "card_shadow_duelist",
+   "display_name": "Cà Phê · Lưỡi Hái",
+   "type": "unit",
+   "element": "shadow",
+   "cost": 4,
+   "rarity": "R",
+   "version": "0.3-proposed",
+   "atk": 1050,
+   "max_def": 880,
+   "art_id": "card_demo_05",
+   "character_id": "chr_caphe_davu"
+  },
+  {
+   "card_id": "card_spirit_renewal",
+   "display_name": "Diệp Mộc Hồi Phục",
+   "type": "fast_spell",
+   "element": "wood",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.4-proposed",
+   "effect": {
+    "kind": "restore_defense",
+    "value": 460
+   }
+  },
+  {
+   "card_id": "card_spirit_ward",
+   "display_name": "Ấn Bạch Ngọc",
+   "type": "burst_spell",
+   "element": "light",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.4-proposed",
+   "effect": {
+    "kind": "grant_shield",
+    "value": 400
+   }
+  },
+  {
+   "card_id": "card_spirit_rally",
+   "display_name": "Khai Hỏa Tiên Phong",
+   "type": "slow_spell",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.4-proposed",
+   "effect": {
+    "kind": "boost_attack",
+    "value": 360
+   }
+  },
+  {
+   "card_id": "card_hearth_pepper",
+   "display_name": "Tiêu Tinh · Tàn Than",
+   "type": "unit",
+   "element": "fire",
+   "cost": 1,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "character_id": "mob_pepper_01",
+   "atk": 340,
+   "max_def": 390,
+   "keywords": [
+    "haste"
+   ]
+  },
+  {
+   "card_id": "card_jade_mushroom",
+   "display_name": "Nấm Lạc Vị · Cổ Mộc",
+   "type": "unit",
+   "element": "wood",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "character_id": "mob_mushroom_01",
+   "atk": 340,
+   "max_def": 720,
+   "on_play": {
+    "kind": "shield",
+    "value": 200
+   }
+  },
+  {
+   "card_id": "card_rain_keeper",
+   "display_name": "Phở · Người Giữ Suối",
+   "type": "unit",
+   "element": "water",
+   "cost": 3,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "character_id": "chr_pho_lamvu",
+   "atk": 630,
+   "max_def": 780,
+   "on_play": {
+    "kind": "draw",
+    "value": 1
+   }
+  },
+  {
+   "card_id": "card_lantern_guard",
+   "display_name": "Lilia · Đèn Trấn Vị",
+   "type": "unit",
+   "element": "light",
+   "cost": 3,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "character_id": "npc_lilia",
+   "atk": 530,
+   "max_def": 1080,
+   "on_play": {
+    "kind": "shield",
+    "value": 240
+   }
+  },
+  {
+   "card_id": "card_shadow_hunter",
+   "display_name": "Cà Phê · Dạ Ảnh",
+   "type": "unit",
+   "element": "shadow",
+   "cost": 3,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "character_id": "chr_caphe_davu",
+   "atk": 720,
+   "max_def": 630,
+   "keywords": [
+    "pierce",
+    "lifesteal"
+   ]
+  },
+  {
+   "card_id": "card_trap_mirror",
+   "display_name": "Gương Triều Phản Kích",
+   "type": "trap",
+   "element": "water",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "trigger": {
+    "when": "attack_declared",
+    "condition": {}
+   },
+   "effect": {
+    "kind": "guard_commander",
+    "value": 600
+   }
+  },
+  {
+   "card_id": "card_trap_roots",
+   "display_name": "Lá Bện Khóa Lối",
+   "type": "trap",
+   "element": "wood",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "trigger": {
+    "when": "unit_summoned",
+    "condition": {
+     "min_cost": 2
+    }
+   },
+   "effect": {
+    "kind": "bind_summon",
+    "value": 280
+   }
+  },
+  {
+   "card_id": "card_trap_embers",
+   "display_name": "Tàn Hỏa Phục Kích",
+   "type": "trap",
+   "element": "fire",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "0.5-proposed",
+   "trigger": {
+    "when": "attack_declared",
+    "condition": {
+     "min_attackers": 2
+    }
+   },
+   "effect": {
+    "kind": "burn_attackers",
+    "value": 350
+   },
+   "art_effect": "boss_cleave"
+  },
+  {
+   "card_id": "card_trap_rally",
+   "display_name": "Mâm Ngọc Hộ Trận",
+   "type": "trap",
+   "element": "light",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "trigger": {
+    "when": "attack_declared",
+    "condition": {}
+   },
+   "effect": {
+    "kind": "ward_blockers",
+    "value": 450
+   },
+   "art_effect": "shield_bubble"
+  },
+  {
+   "card_id": "card_trap_recall",
+   "display_name": "Dạ Ảnh Hoàn Hồn",
+   "type": "trap",
+   "element": "shadow",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "0.5-proposed",
+   "trigger": {
+    "when": "ally_fallen",
+    "condition": {
+     "max_cost": 4
+    }
+   },
+   "effect": {
+    "kind": "revive_unit",
+    "value": 400
+   },
+   "art_card": "card_demo_15"
+  },
+  {
+   "card_id": "card_trap_reserve",
+   "display_name": "Hòm Tinh Hoa Dự Phòng",
+   "type": "trap",
+   "element": "wood",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "trigger": {
+    "when": "unit_summoned",
+    "condition": {
+     "min_cost": 4
+    }
+   },
+   "effect": {
+    "kind": "summon_reserve",
+    "value": 450
+   },
+   "art_prop": "chest_closed"
+  },
+  {
+   "card_id": "card_ultimate_fire",
+   "display_name": "Hỏa Đao Liên Vũ",
+   "type": "slow_spell",
+   "element": "fire",
+   "cost": 4,
+   "rarity": "SR",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "sweep_damage",
+    "value": 620
+   },
+   "requires_character": "chr_bunbo_holinh"
+  },
+  {
+   "card_id": "card_ultimate_water",
+   "display_name": "Lam Vũ Triều Dâng",
+   "type": "fast_spell",
+   "element": "water",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "bind_damage",
+    "value": 450
+   },
+   "requires_character": "chr_pho_lamvu"
+  },
+  {
+   "card_id": "card_ultimate_wood",
+   "display_name": "Diệp Vũ Hồi Sinh",
+   "type": "slow_spell",
+   "element": "wood",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "team_heal",
+    "value": 480
+   },
+   "requires_character": "chr_goicuon_diepnhi"
+  },
+  {
+   "card_id": "card_ultimate_light",
+   "display_name": "Bạch Ngọc Hộ Trận",
+   "type": "fast_spell",
+   "element": "light",
+   "cost": 4,
+   "rarity": "SR",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "team_shield",
+    "value": 600
+   },
+   "requires_character": "chr_banhbao_bachngoc"
+  },
+  {
+   "card_id": "card_ultimate_shadow",
+   "display_name": "Dạ Vũ Đoạn Ảnh",
+   "type": "fast_spell",
+   "element": "shadow",
+   "cost": 4,
+   "rarity": "SR",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "execute",
+    "value": 45
+   },
+   "requires_character": "chr_caphe_davu"
+  },
+  {
+   "card_id": "card_tcg_disarm",
+   "display_name": "Phá Ấn Thất Vị",
+   "type": "slow_spell",
+   "element": "light",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "disarm_trap",
+    "value": 0
+   },
+   "art_effect": "shield_break"
+  },
+  {
+   "card_id": "card_tcg_scout",
+   "display_name": "Soi Dấu Bẫy",
+   "type": "burst_spell",
+   "element": "water",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "scout_trap",
+    "value": 1
+   },
+   "art_card": "card_demo_12"
+  },
+  {
+   "card_id": "card_tcg_refute",
+   "display_name": "Phản Chú Hư Vị",
+   "type": "fast_spell",
+   "element": "shadow",
+   "cost": 3,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "counter_reaction",
+    "value": 0
+   },
+   "art_card": "card_demo_16"
+  },
+  {
+   "card_id": "card_tcg_resupply",
+   "display_name": "Mở Kho Gia Vị",
+   "type": "burst_spell",
+   "element": "wood",
+   "cost": 3,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "draw_cards",
+    "value": 2
+   },
+   "art_prop": "chest_open"
+  },
+  {
+   "card_id": "card_tcg_tonic",
+   "display_name": "Tinh Vị Hồi Lực",
+   "type": "burst_spell",
+   "element": "light",
+   "cost": 2,
+   "rarity": "R",
+   "version": "0.5-proposed",
+   "effect": {
+    "kind": "heal_commander",
+    "value": 700
+   },
+   "art_card": "card_demo_13"
+  },
+  {
+   "card_id": "card_ember_runner",
+   "display_name": "Tiêu Tinh · Bếp Lửa",
+   "type": "unit",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "atk": 460,
+   "max_def": 420,
+   "character_id": "mob_pepper_01",
+   "keywords": [
+    "haste"
+   ]
+  },
+  {
+   "card_id": "card_mist_keeper",
+   "display_name": "Phở Lam Vũ · Bến Sương",
+   "type": "unit",
+   "element": "water",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "atk": 500,
+   "max_def": 700,
+   "character_id": "chr_pho_lamvu",
+   "on_play": {
+    "kind": "draw",
+    "value": 1
+   }
+  },
+  {
+   "card_id": "card_sprout_guard",
+   "display_name": "Diệp Nhi · Chồi Ngọc",
+   "type": "unit",
+   "element": "wood",
+   "cost": 2,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "atk": 300,
+   "max_def": 630,
+   "character_id": "chr_goicuon_diepnhi",
+   "on_play": {
+    "kind": "shield",
+    "value": 140
+   }
+  },
+  {
+   "card_id": "card_jade_watch",
+   "display_name": "Bạch Ngọc · Trấn Bếp",
+   "type": "unit",
+   "element": "light",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "atk": 470,
+   "max_def": 880,
+   "character_id": "chr_banhbao_bachngoc",
+   "keywords": [
+    "guard"
+   ]
+  },
+  {
+   "card_id": "card_night_reaper",
+   "display_name": "Dạ Vũ · Thu Hương",
+   "type": "unit",
+   "element": "shadow",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "atk": 690,
+   "max_def": 540,
+   "character_id": "chr_caphe_davu",
+   "keywords": [
+    "lifesteal"
+   ]
+  },
+  {
+   "card_id": "card_ember_break",
+   "display_name": "Lửa Rạn Khiên",
+   "type": "fast_spell",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "effect": {
+    "kind": "shatter_shield",
+    "value": 280
+   },
+   "art_effect": "shield_break"
+  },
+  {
+   "card_id": "card_mist_recall",
+   "display_name": "Triều Rút Về",
+   "type": "slow_spell",
+   "element": "water",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "effect": {
+    "kind": "recall_enemy",
+    "value": 0
+   },
+   "art_effect": "water_impact"
+  },
+  {
+   "card_id": "card_mist_dampen",
+   "display_name": "Sương Hạ Nhiệt",
+   "type": "fast_spell",
+   "element": "water",
+   "cost": 1,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "effect": {
+    "kind": "weaken_enemy",
+    "value": 300
+   },
+   "art_effect": "water_trail"
+  },
+  {
+   "card_id": "card_leaf_reclaim",
+   "display_name": "Mầm Về Đất",
+   "type": "slow_spell",
+   "element": "wood",
+   "cost": 4,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "effect": {
+    "kind": "raise_ally",
+    "value": 550
+   },
+   "art_effect": "wood_impact"
+  },
+  {
+   "card_id": "card_jade_encore",
+   "display_name": "Ngọc Tái Chiến",
+   "type": "burst_spell",
+   "element": "light",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "effect": {
+    "kind": "rally_unit",
+    "value": 0
+   },
+   "art_effect": "light_trail"
+  },
+  {
+   "card_id": "card_night_feast",
+   "display_name": "Dạ Yến",
+   "type": "slow_spell",
+   "element": "shadow",
+   "cost": 4,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "effect": {
+    "kind": "drain_unit",
+    "value": 520
+   },
+   "art_effect": "shadow_impact"
+  },
+  {
+   "card_id": "card_trap_mist",
+   "display_name": "Sương Phủ Lối",
+   "type": "trap",
+   "element": "water",
+   "cost": 2,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "trigger": {
+    "when": "attack_declared"
+   },
+   "effect": {
+    "kind": "weaken_attackers",
+    "value": 400
+   },
+   "art_effect": "water_impact"
+  },
+  {
+   "card_id": "card_trap_jade",
+   "display_name": "Ấn Ngọc Giữ Nhà",
+   "type": "trap",
+   "element": "light",
+   "cost": 2,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "trigger": {
+    "when": "unit_summoned"
+   },
+   "effect": {
+    "kind": "ward_after_summon",
+    "value": 250
+   },
+   "art_effect": "light_impact"
+  },
+  {
+   "card_id": "card_trap_night",
+   "display_name": "Dạ Hương Dư Âm",
+   "type": "trap",
+   "element": "shadow",
+   "cost": 2,
+   "rarity": "SR",
+   "version": "0.6-proposed",
+   "trigger": {
+    "when": "ally_fallen"
+   },
+   "effect": {
+    "kind": "draw_after_loss",
+    "value": 2
+   },
+   "art_effect": "shadow_impact"
+  },
+  {
+   "card_id": "card_chr_som_002",
+   "display_name": "Súp Nấm Lục Vệ",
+   "type": "unit",
+   "element": "wood",
+   "cost": 1,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 200,
+   "max_def": 700,
+   "character_id": "chr_som_002",
+   "job": "guardian",
+   "skill_name": "Rừng Nấm Kiên Cường",
+   "keywords": [
+    "guard"
+   ]
+  },
+  {
+   "card_id": "card_chr_som_003",
+   "display_name": "Cơm Nắm Tròn Trịa",
+   "type": "unit",
+   "element": "light",
+   "cost": 1,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 200,
+   "max_def": 600,
+   "character_id": "chr_som_003",
+   "job": "support",
+   "skill_name": "Nắm Cơm Tiếp Sức",
+   "keywords": [],
+   "on_play": {
+    "kind": "shield",
+    "value": 100
+   }
+  },
+  {
+   "card_id": "card_chr_som_004",
+   "display_name": "Trứng Cuộn Vàng Ươm",
+   "type": "unit",
+   "element": "fire",
+   "cost": 1,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 400,
+   "max_def": 400,
+   "character_id": "chr_som_004",
+   "job": "fighter",
+   "skill_name": "Lăn Tròn Nhiệt Huyết",
+   "keywords": []
+  },
+  {
+   "card_id": "card_chr_som_005",
+   "display_name": "Khoai Lang Mầm",
+   "type": "unit",
+   "element": "wood",
+   "cost": 1,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 200,
+   "max_def": 600,
+   "character_id": "chr_som_005",
+   "job": "support",
+   "skill_name": "Mầm Non Chữa Lành",
+   "keywords": [],
+   "on_play": {
+    "kind": "shield",
+    "value": 100
+   }
+  },
+  {
+   "card_id": "card_chr_som_006",
+   "display_name": "Đậu Hũ Mềm Mại",
+   "type": "unit",
+   "element": "water",
+   "cost": 1,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 150,
+   "max_def": 650,
+   "character_id": "chr_som_006",
+   "job": "healer",
+   "skill_name": "Tịnh Thủy Mềm Mại",
+   "keywords": [],
+   "on_play": {
+    "kind": "shield",
+    "value": 100
+   }
+  },
+  {
+   "card_id": "card_chr_som_007",
+   "display_name": "Bánh Mì Phong Tốc",
+   "type": "unit",
+   "element": "light",
+   "cost": 2,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 400,
+   "max_def": 400,
+   "character_id": "chr_som_007",
+   "job": "ranged",
+   "skill_name": "Giòn Tan Liên Kích",
+   "keywords": []
+  },
+  {
+   "card_id": "card_chr_som_008",
+   "display_name": "Trà Sữa Đào Đào",
+   "type": "unit",
+   "element": "water",
+   "cost": 2,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 200,
+   "max_def": 600,
+   "character_id": "chr_som_008",
+   "job": "support",
+   "skill_name": "Trân Châu Hồi Phục",
+   "keywords": [],
+   "on_play": {
+    "kind": "shield",
+    "value": 100
+   }
+  },
+  {
+   "card_id": "card_chr_som_009",
+   "display_name": "Bò Bít Tết Thiết Vệ",
+   "type": "unit",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 200,
+   "max_def": 700,
+   "character_id": "chr_som_009",
+   "job": "guardian",
+   "skill_name": "Thiết Bàn Bất Phá",
+   "keywords": [
+    "guard"
+   ]
+  },
+  {
+   "card_id": "card_chr_som_010",
+   "display_name": "Bánh Flan Nhật Nguyệt",
+   "type": "unit",
+   "element": "shadow",
+   "cost": 2,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 300,
+   "max_def": 500,
+   "character_id": "chr_som_010",
+   "job": "controller",
+   "skill_name": "Nguyệt Ảnh Ngọt Ngào",
+   "keywords": []
+  },
+  {
+   "card_id": "card_chr_som_011",
+   "display_name": "Mì Xào Phong Hành",
+   "type": "unit",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 400,
+   "max_def": 400,
+   "character_id": "chr_som_011",
+   "job": "fighter",
+   "skill_name": "Chảo Lửa Liên Hoàn",
+   "keywords": []
+  },
+  {
+   "card_id": "card_chr_som_012",
+   "display_name": "Cơm Chiên Kim Sa",
+   "type": "unit",
+   "element": "light",
+   "cost": 2,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 450,
+   "max_def": 350,
+   "character_id": "chr_som_012",
+   "job": "mage",
+   "skill_name": "Tinh Sa Bùng Nổ",
+   "keywords": []
+  },
+  {
+   "card_id": "card_chr_som_013",
+   "display_name": "Bánh Xèo Lôi Vũ",
+   "type": "unit",
+   "element": "fire",
+   "cost": 2,
+   "rarity": "R",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 500,
+   "max_def": 250,
+   "character_id": "chr_som_013",
+   "job": "assassin",
+   "skill_name": "Bánh Xèo Chớp Nhoáng",
+   "keywords": [
+    "haste"
+   ]
+  },
+  {
+   "card_id": "card_chr_som_016",
+   "display_name": "Chè Hoa Sen",
+   "type": "unit",
+   "element": "wood",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 250,
+   "max_def": 750,
+   "character_id": "chr_som_016",
+   "job": "healer",
+   "skill_name": "Liên Hoa Tái Sinh",
+   "keywords": [],
+   "on_play": {
+    "kind": "shield",
+    "value": 100
+   }
+  },
+  {
+   "card_id": "card_chr_som_017",
+   "display_name": "Mì Ramen Lôi Tiên",
+   "type": "unit",
+   "element": "fire",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 550,
+   "max_def": 450,
+   "character_id": "chr_som_017",
+   "job": "mage",
+   "skill_name": "Thiên Võng Mì Lửa",
+   "keywords": []
+  },
+  {
+   "card_id": "card_chr_som_019",
+   "display_name": "Xôi Gấc Hồng Tâm",
+   "type": "unit",
+   "element": "light",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 300,
+   "max_def": 700,
+   "character_id": "chr_som_019",
+   "job": "support",
+   "skill_name": "Hồng Phúc Đoàn Viên",
+   "keywords": [],
+   "on_play": {
+    "kind": "shield",
+    "value": 100
+   }
+  },
+  {
+   "card_id": "card_chr_som_020",
+   "display_name": "Lẩu Nấm Tinh Tú",
+   "type": "unit",
+   "element": "wood",
+   "cost": 3,
+   "rarity": "SR",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 550,
+   "max_def": 450,
+   "character_id": "chr_som_020",
+   "job": "mage",
+   "skill_name": "Tinh Tú Sôi Trào",
+   "keywords": []
+  },
+  {
+   "card_id": "card_chr_som_022",
+   "display_name": "Kem Trăng Tuyết",
+   "type": "unit",
+   "element": "water",
+   "cost": 5,
+   "rarity": "SSR",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 600,
+   "max_def": 800,
+   "character_id": "chr_som_022",
+   "job": "controller",
+   "skill_name": "Bạch Nguyệt Tuyết Vũ",
+   "keywords": []
+  },
+  {
+   "card_id": "card_chr_som_023",
+   "display_name": "Sushi Long Triều",
+   "type": "unit",
+   "element": "water",
+   "cost": 5,
+   "rarity": "SSR",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 700,
+   "max_def": 700,
+   "character_id": "chr_som_023",
+   "job": "ranged",
+   "skill_name": "Long Triều Vạn Tiễn",
+   "keywords": []
+  },
+  {
+   "card_id": "card_chr_som_024",
+   "display_name": "Bánh Chưng Thanh Long",
+   "type": "unit",
+   "element": "wood",
+   "cost": 5,
+   "rarity": "SSR",
+   "version": "shared-roster-v1-proposed",
+   "balance_status": "PROPOSED",
+   "atk": 500,
+   "max_def": 1000,
+   "character_id": "chr_som_024",
+   "job": "guardian",
+   "skill_name": "Tứ Phương Hộ Thế",
+   "keywords": [
+    "guard"
+   ]
+  },
+  {
+   "card_id": "card_lotus_fire",
+   "display_name": "Hỏa Linh · Lửa đầu mùa",
+   "type": "unit",
+   "element": "fire",
+   "cost": 2,
+   "atk": 380,
+   "max_def": 370,
+   "rarity": "SSR",
+   "character_id": "chr_bunbo_holinh",
+   "version": "4.19",
+   "keywords": [
+    "haste"
+   ]
+  },
+  {
+   "card_id": "card_lotus_wood",
+   "display_name": "Diệp Nhi · Lá trong mưa",
+   "type": "unit",
+   "element": "wood",
+   "cost": 2,
+   "atk": 230,
+   "max_def": 580,
+   "rarity": "SSR",
+   "character_id": "chr_goicuon_diepnhi",
+   "version": "4.19",
+   "keywords": [
+    "guard"
+   ]
+  },
+  {
+   "card_id": "card_lotus_water",
+   "display_name": "Lam Vũ · Trăng đáy giếng",
+   "type": "unit",
+   "element": "water",
+   "cost": 3,
+   "atk": 430,
+   "max_def": 610,
+   "rarity": "SSR",
+   "character_id": "chr_pho_lamvu",
+   "version": "4.19",
+   "on_play": {
+    "kind": "draw",
+    "value": 1
+   }
+  },
+  {
+   "card_id": "card_lotus_light",
+   "display_name": "Bạch Ngọc · Đèn trên đê",
+   "type": "unit",
+   "element": "light",
+   "cost": 4,
+   "atk": 490,
+   "max_def": 820,
+   "rarity": "SSR",
+   "character_id": "chr_banhbao_bachngoc",
+   "version": "4.19",
+   "on_play": {
+    "kind": "shield",
+    "value": 230
+   }
+  },
+  {
+   "card_id": "card_lotus_shadow",
+   "display_name": "Dạ Vũ · Canh cuối",
+   "type": "unit",
+   "element": "shadow",
+   "cost": 4,
+   "atk": 720,
+   "max_def": 540,
+   "rarity": "SSR",
+   "character_id": "chr_caphe_davu",
+   "version": "4.19",
+   "keywords": [
+    "lifesteal"
+   ]
+  }
+ ],
+ "presets": [
+  {
+   "id": "guard",
+   "name": "Hộ Trận",
+   "replace": {
+    "card_demo_10": "card_spirit_renewal",
+    "card_demo_13": "card_spirit_ward",
+    "card_demo_05": "card_wood_scout",
+    "card_demo_15": "card_trap_rally",
+    "card_demo_17": "card_ultimate_light",
+    "card_demo_18": "card_ultimate_wood",
+    "card_demo_09": "card_lantern_guard"
+   },
+   "description": "Giữ bàn bằng hộ thuẫn, hồi DEF và tuyệt kỹ bảo hộ."
+  },
+  {
+   "id": "assault",
+   "name": "Tiên Phong",
+   "replace": {
+    "card_demo_10": "card_spirit_rally",
+    "card_demo_15": "card_fire_guard",
+    "card_demo_09": "card_shadow_duelist",
+    "card_demo_07": "card_hearth_pepper",
+    "card_demo_18": "card_ultimate_fire",
+    "card_demo_13": "card_trap_embers",
+    "card_demo_04": "card_shadow_hunter",
+    "card_demo_17": "card_ultimate_shadow"
+   },
+   "description": "Đánh sớm bằng Xung phong, Xuyên kích và hỏa đao diện rộng."
+  },
+  {
+   "id": "tide",
+   "name": "Triều Sương",
+   "description": "Đóng đường đánh bằng Trói, Phản chú và do thám bẫy.",
+   "replace": {
+    "card_demo_03": "card_rain_keeper",
+    "card_demo_05": "card_tide_mage",
+    "card_demo_06": "card_lantern_guard",
+    "card_demo_10": "card_ultimate_water",
+    "card_demo_13": "card_tcg_refute",
+    "card_demo_14": "card_trap_mirror",
+    "card_demo_15": "card_tcg_scout",
+    "card_demo_17": "card_tcg_disarm",
+    "card_demo_18": "card_tcg_resupply"
+   }
+  },
+  {
+   "id": "grove",
+   "name": "Mầm Sống",
+   "description": "Tích bài, hồi phục và gọi lại Vị Linh bằng bẫy.",
+   "replace": {
+    "card_demo_06": "card_jade_mushroom",
+    "card_demo_09": "card_lantern_guard",
+    "card_demo_10": "card_spirit_renewal",
+    "card_demo_12": "card_tcg_tonic",
+    "card_demo_14": "card_trap_roots",
+    "card_demo_15": "card_trap_reserve",
+    "card_demo_16": "card_trap_recall",
+    "card_demo_17": "card_ultimate_wood",
+    "card_demo_18": "card_tcg_resupply"
+   }
+  }
+ ],
+ "table_decks": {
+  "starter": [
+   "card_demo_01",
+   "card_demo_02",
+   "card_wood_scout",
+   "card_lantern_guard",
+   "card_shadow_hunter",
+   "card_hearth_pepper",
+   "card_jade_mushroom",
+   "card_demo_11",
+   "card_spirit_renewal",
+   "card_spirit_ward",
+   "card_trap_mirror",
+   "card_tcg_resupply"
+  ],
+  "guard": [
+   "card_demo_04",
+   "card_jade_watch",
+   "card_wood_scout",
+   "card_demo_03",
+   "card_jade_mushroom",
+   "card_demo_02",
+   "card_spirit_ward",
+   "card_ultimate_light",
+   "card_spirit_renewal",
+   "card_tcg_tonic",
+   "card_trap_jade",
+   "card_jade_encore"
+  ],
+  "assault": [
+   "card_demo_01",
+   "card_ember_runner",
+   "card_demo_06",
+   "card_fire_guard",
+   "card_demo_05",
+   "card_shadow_hunter",
+   "card_demo_17",
+   "card_ultimate_fire",
+   "card_ultimate_shadow",
+   "card_ember_break",
+   "card_demo_16",
+   "card_tcg_refute"
+  ],
+  "tide": [
+   "card_demo_02",
+   "card_rain_keeper",
+   "card_mist_keeper",
+   "card_demo_07",
+   "card_lantern_guard",
+   "card_shadow_duelist",
+   "card_demo_11",
+   "card_ultimate_water",
+   "card_trap_mirror",
+   "card_tcg_scout",
+   "card_mist_recall",
+   "card_trap_mist"
+  ],
+  "grove": [
+   "card_wood_scout",
+   "card_demo_03",
+   "card_sprout_guard",
+   "card_demo_08",
+   "card_rain_keeper",
+   "card_lantern_guard",
+   "card_spirit_renewal",
+   "card_ultimate_wood",
+   "card_trap_roots",
+   "card_trap_recall",
+   "card_leaf_reclaim",
+   "card_tcg_tonic"
+  ],
+  "night": [
+   "card_shadow_hunter",
+   "card_night_reaper",
+   "card_demo_05",
+   "card_shadow_duelist",
+   "card_wood_scout",
+   "card_jade_watch",
+   "card_leaf_reclaim",
+   "card_night_feast",
+   "card_ultimate_shadow",
+   "card_tcg_refute",
+   "card_trap_night",
+   "card_trap_recall"
+  ],
+  "tempo": [
+   "card_demo_02",
+   "card_mist_keeper",
+   "card_ember_runner",
+   "card_fire_guard",
+   "card_demo_07",
+   "card_jade_watch",
+   "card_mist_dampen",
+   "card_mist_recall",
+   "card_ember_break",
+   "card_jade_encore",
+   "card_trap_mist",
+   "card_tcg_scout"
+  ],
+  "lotus_fire": [
+   "card_demo_01",
+   "card_ember_runner",
+   "card_demo_06",
+   "card_fire_guard",
+   "card_wood_scout",
+   "card_shadow_hunter",
+   "card_demo_17",
+   "card_ultimate_fire",
+   "card_ultimate_shadow",
+   "card_ember_break",
+   "card_demo_16",
+   "card_tcg_refute"
+  ],
+  "lotus_wood": [
+   "card_wood_scout",
+   "card_demo_03",
+   "card_sprout_guard",
+   "card_demo_08",
+   "card_rain_keeper",
+   "card_lantern_guard",
+   "card_spirit_renewal",
+   "card_ultimate_wood",
+   "card_trap_roots",
+   "card_trap_recall",
+   "card_demo_01",
+   "card_tcg_tonic"
+  ],
+  "lotus_water": [
+   "card_demo_02",
+   "card_wood_scout",
+   "card_mist_keeper",
+   "card_demo_07",
+   "card_lantern_guard",
+   "card_demo_01",
+   "card_demo_11",
+   "card_ultimate_water",
+   "card_trap_mirror",
+   "card_tcg_scout",
+   "card_mist_recall",
+   "card_trap_mist"
+  ],
+  "lotus_light": [
+   "card_demo_01",
+   "card_jade_watch",
+   "card_wood_scout",
+   "card_demo_03",
+   "card_jade_mushroom",
+   "card_demo_02",
+   "card_spirit_ward",
+   "card_ultimate_light",
+   "card_spirit_renewal",
+   "card_tcg_tonic",
+   "card_trap_jade",
+   "card_jade_encore"
+  ],
+  "lotus_shadow": [
+   "card_shadow_hunter",
+   "card_night_reaper",
+   "card_demo_01",
+   "card_shadow_duelist",
+   "card_wood_scout",
+   "card_jade_watch",
+   "card_leaf_reclaim",
+   "card_night_feast",
+   "card_ultimate_shadow",
+   "card_tcg_refute",
+   "card_trap_night",
+   "card_trap_recall"
+  ]
+ },
+ "table_guard_units": [
+  "card_demo_04",
+  "card_lantern_guard",
+  "card_jade_mushroom"
+ ],
+ "table_presets": [
+  {
+   "id": "night",
+   "name": "Dạ Yến",
+   "description": "Hút vị, đưa quân trở lại từ mộ và tích bài khi đồng minh ngã xuống."
+  },
+  {
+   "id": "tempo",
+   "name": "Triều Hỏa",
+   "description": "Đánh sớm, phá khiên, kéo địch về tay và hồi lượt đánh cho chủ lực."
+  },
+  {
+   "id": "lotus_fire",
+   "name": "Hỏa Linh · Lửa đầu mùa",
+   "description": "Dùng Hộ vệ chặn đòn đầu."
+  },
+  {
+   "id": "lotus_wood",
+   "name": "Diệp Nhi · Lá trong mưa",
+   "description": "Giữ phép diện rộng để dọn nhiều quân cùng lúc."
+  },
+  {
+   "id": "lotus_water",
+   "name": "Lam Vũ · Trăng đáy giếng",
+   "description": "Triển khai quân ít mana trước để dò bẫy."
+  },
+  {
+   "id": "lotus_light",
+   "name": "Bạch Ngọc · Đèn trên đê",
+   "description": "Phá khiên và hạ Hộ vệ để mở đường."
+  },
+  {
+   "id": "lotus_shadow",
+   "name": "Dạ Vũ · Canh cuối",
+   "description": "Giữ Tốc chú để ngắt đòn kết liễu."
+  }
+ ],
+ "table_challenges": [
+  {
+   "id": "jade",
+   "name": "Trấn Bếp Bạch Ngọc",
+   "preset": "guard",
+   "difficulty": "hard",
+   "commander_hp": 3400,
+   "opening_unit": "card_jade_watch",
+   "opening_shield": 250,
+   "description": "Bạch Ngọc mở màn ở ô giữa với 250 hộ thuẫn. Dùng Lửa Rạn Khiên hoặc Triều Rút Về để mở đường."
+  },
+  {
+   "id": "mist",
+   "name": "Bến Sương Lam Vũ",
+   "preset": "tempo",
+   "difficulty": "hard",
+   "commander_hp": 3000,
+   "opening_trap": "card_trap_mist",
+   "description": "Đối thủ có sẵn một bẫy đã kích hoạt được. Do thám, gỡ bẫy hoặc đánh bằng quân phụ trước."
+  },
+  {
+   "id": "night",
+   "name": "Dạ Yến Thất Vị",
+   "preset": "night",
+   "difficulty": "extreme",
+   "commander_hp": 3600,
+   "opening_unit": "card_night_reaper",
+   "description": "Dạ Vũ mở màn với Hút vị. Giữ Hộ vệ hoặc dùng Trói để hạn chế các đòn đánh hồi HP."
+  },
+  {
+   "id": "lotus_fire",
+   "preset": "lotus_fire",
+   "name": "Hỏa Linh",
+   "difficulty": "normal",
+   "commander_hp": 2600,
+   "opening_unit": "card_demo_01",
+   "description": "Dùng Hộ vệ chặn đòn đầu.",
+   "quote": "Bếp đang đỏ lửa. Cậu có theo kịp không?",
+   "title": "Lửa đầu mùa",
+   "prize": "card_lotus_fire"
+  },
+  {
+   "id": "lotus_wood",
+   "preset": "lotus_wood",
+   "name": "Diệp Nhi",
+   "difficulty": "normal",
+   "commander_hp": 2900,
+   "opening_unit": "card_wood_scout",
+   "description": "Giữ phép diện rộng để dọn nhiều quân cùng lúc.",
+   "quote": "Lá rụng lại về rừng. Cậu có dám đuổi theo từng chiếc?",
+   "title": "Lá trong mưa",
+   "prize": "card_lotus_wood"
+  },
+  {
+   "id": "lotus_water",
+   "preset": "lotus_water",
+   "name": "Lam Vũ",
+   "difficulty": "hard",
+   "commander_hp": 3000,
+   "opening_unit": "card_demo_02",
+   "description": "Triển khai quân ít mana trước để dò bẫy.",
+   "quote": "Nước rút một nhịp, quân của bạn sẽ trôi về tay.",
+   "title": "Trăng đáy giếng",
+   "prize": "card_lotus_water"
+  },
+  {
+   "id": "lotus_light",
+   "preset": "lotus_light",
+   "name": "Bạch Ngọc",
+   "difficulty": "hard",
+   "commander_hp": 3300,
+   "opening_unit": "card_jade_watch",
+   "description": "Phá khiên và hạ Hộ vệ để mở đường.",
+   "quote": "Sau ngọn đèn này là cả một làng đang ngủ.",
+   "title": "Đèn trên đê",
+   "prize": "card_lotus_light"
+  },
+  {
+   "id": "lotus_shadow",
+   "preset": "lotus_shadow",
+   "name": "Dạ Vũ",
+   "difficulty": "extreme",
+   "commander_hp": 3400,
+   "opening_unit": "card_shadow_hunter",
+   "description": "Giữ Tốc chú để ngắt đòn kết liễu.",
+   "quote": "Mất một nhịp là đủ để màn đêm lấy đi cả ván.",
+   "title": "Canh cuối",
+   "prize": "card_lotus_shadow"
+  }
+ ],
+ "shared_roster_version": "shared-roster-v1-proposed"
+}

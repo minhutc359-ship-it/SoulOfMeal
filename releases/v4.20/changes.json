@@ -1,0 +1,54 @@
+{
+  "30_HOI_DEN_SEN.md": {
+    "from": null,
+    "to": "419197f7ed332262b10c94fcc1fe0df89ed15103d7bccc728ae66351d8938d97"
+  },
+  "31_TIEN_PHONG.md": {
+    "from": null,
+    "to": "28db0cc79bc1d6e1bf9b73e602c0cdf0f347117f0e9c6de155cea62e9d9f430c"
+  },
+  "DOC-TRUOC.txt": {
+    "from": "f54bd88db1296fca53ebb33f15b02eff12f910e173c6a13bf154848a7951cdf1",
+    "to": "66c5ca435db7d6332f0f16ae52c3c5bbbe5e528225a83938b561ded15af6bb1b"
+  },
+  "game/assets/entry-40WRRFGc.js": {
+    "from": "e2aa56df5d6efd4a3cbb625fad059edf785c9d7250573eb6e3744fa10639aa14",
+    "to": "ecc53324c768bbc22ff4227981a96271359c3100022557720a7ec323f20c786b"
+  },
+  "game/assets/entry-CnOH0mOj.css": {
+    "from": "2b85a68b4e8fb8f937eca09d46828f0981a628943b9a8859d7dd9aaf464434db",
+    "to": "a7783dd9c0f9c3ab88677e6f957fbd2ce3b1247217568b7303141bd9dbd4b00d"
+  },
+  "game/offline-manifest.json": {
+    "from": "b4887f7787eba8ac6195fc4f97f039dc759d7f1b1622078e83d148213a039477",
+    "to": "43b2db2a316820b3a60efd16a07db9f376fb55cf2f2b24b7758b56d6f862f738"
+  },
+  "game/offline-worker.js": {
+    "from": "82043f1d378d92977cf3b144c9d05a18c1dcadebd1a3886fb571506a6b0c9cb5",
+    "to": "4a24f6e1b3fe605c2a155c8cdb2cdf5ab168e1a936fd52a2571953079f79f16f"
+  },
+  "game/strategy/assets/index-xvlw32lb.js": {
+    "from": "422bd5f7fb59b9446b72c60737f84e681dee40cc1d4a1154ac7523b0151f40f5",
+    "to": "cd97fee7cf2aef393c512f1f89dc5d90ffc6a460bc12fdae70f82e0aef2efbff"
+  },
+  "game/strategy/client/index.html": {
+    "from": "55b8ce44f248c2638d5f4ea460a3377acb47908eae4f950d795688ba18cb9d88",
+    "to": "e7e8650b1ccf89ecd48af4206732539a51bad036abe021eac2ab9062ef01b4f7"
+  },
+  "game/strategy/client/lotus.css": {
+    "from": null,
+    "to": "e8209520696e3867002de88f3146472779d82691b8f69e52a884526a3ffb60e2"
+  },
+  "game/strategy/client/offline-manifest.json": {
+    "from": "c816bf27392ea6cc4fbb696f71f6943e6143a442aac4be2a4ba221bf65e16e41",
+    "to": "bda68505569fe18c85557ff79d042077c5d9d64e214f1896c2a630d4508f1250"
+  },
+  "game/strategy/client/offline-worker.js": {
+    "from": "b3bf9c0a7d08c9d835c923b2cdd5eb8e9ac64cdee5445c376ba96e19008c0127",
+    "to": "5813852d118bd7e8abe4d2d5771cdace3147c3acc86b6a7f066cf5ff60b9155b"
+  },
+  "game/strategy/examples/cards/cards.catalog.json": {
+    "from": "11a90811d9c68150f2f8f3393e5f887f0ed160f9ac8501f631935dbfcb3dcddb",
+    "to": "b944a7d29989d6fdd30104590f6fa306907a30e0703296005e7d994b39d080ef"
+  }
+}

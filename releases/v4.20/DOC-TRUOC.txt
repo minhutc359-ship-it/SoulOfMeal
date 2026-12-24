@@ -1,0 +1,146 @@
+SOUL OF MEAL   •   TIÊN PHONG & VÕ VIỆN VẠN VỊ   •   V4.20
+Bản chơi thử cho máy tính và trình duyệt   /   24.12.2026
+
+CHƠI NGAY
+• Giải nén toàn bộ trước khi chạy. Trên Windows, mở Choi-game.bat.
+• TCG → Vào TCG. Chọn tối đa 3 lá để đổi rồi đặt quân vào ô trống.
+  Nếu đang chơi ván cũ, mở menu trong trận → Ván Tiên phong.
+  Chọn Tiên phong · Luân phiên rồi bắt đầu ván mới khi sẵn sàng thay ván cũ.
+• Hành trình → Vào làng · Võ viện → Võ viện. Chọn môn phái rồi bấm Vào thi.
+  Nếu đã có lượt chơi, bấm Tiếp tục và về Làng Ẩm Thực qua Địa đồ.
+• Xem 31_TIEN_PHONG.md để tra luật, điều khiển, cốt truyện và phạm vi kiểm thử.
+
+CẬP NHẬT TỪ V4.19
+• Nếu tải bản đầy đủ, giải nén riêng. Nếu tải bản cập nhật, sao chép thư mục
+  V4.19 rồi giải nén gói cập nhật vào bản sao, cạnh Choi-game.bat và ghi đè.
+• Xuất dữ liệu cũ trước khi đổi bản. Tệp lưu nằm trong trình duyệt.
+  Dừng máy chủ cũ và mở lại bằng cùng trình duyệt, hồ sơ, địa chỉ và cổng.
+  Chỉ mở một tab. Nhấn Ctrl+F5 nếu vẫn còn giao diện cũ. Đừng xóa dữ liệu trang.
+• Không dùng bản cũ để mở lượt đã lưu ở V4.20. Bản trước thiếu luật và bản đồ mới.
+
+
+KHỞI ĐỘNG
+1. Giải nén toàn bộ gói vào một thư mục mới. Giữ nguyên thư mục game.
+2. Trên Windows, mở Choi-game.bat. Trên macOS hoặc Linux, mở Terminal
+   trong thư mục đã giải nén và chạy sh Choi-game.command.
+   Máy cần có Node.js hoặc Python 3.8 trở lên. Bản đóng gói đã gồm
+   tài nguyên, không cần chạy npm install. Đã thử với Node.js 24.
+3. Nếu chưa tự mở trình duyệt, truy cập http://127.0.0.1:4174/
+   Giữ cửa sổ lệnh mở trong suốt lúc chơi. Ctrl+C để dừng.
+   Có thể chạy trực tiếp bằng lệnh node play.cjs.
+   Mở file game/index.html bằng nhấp đúp sẽ không tải được mô-đun.
+
+V4.11   •   BẾP NGẦM
+• Tháp Linh Hồn → Hành trình → Làng Ẩm Thực → Địa đồ → Bếp Ngầm.
+• Chọn Lò Ớt Đỏ hoặc Hầm Muối trước. Hạ hết lính rồi nhảy lên gác lấy ngọc.
+  Lấy đủ hai ấn để mở Đỉnh Vạn Vị. Xem các mẹo trong 29_VAULT.md.
+• Menu → Trang bị. Mặc đúng loại trang bị, khảm tối đa hai ngọc.
+• Luyện tập để xem chiêu riêng và tuyệt kỹ của năm Vị Linh.
+
+V4.6   •   CHIẾC CỐI THỀ VÀ BỮA CƠM MÙA LŨ
+• Từ sảnh Tháp, bấm Luyện tập để thử chiêu và tuyệt kỹ của 5 Vị Linh.
+  Tầng cũ vẫn được giữ nguyên cho tới khi bước qua cổng tiếp theo.
+• Theo đường chính qua hai chương mới ở tầng 11–30. Mở Bản đồ tầng
+  để ghim dấu. Hạ thủ lĩnh ở tầng 20 và 30, chọn Lưu và mở túi làng.
+• Tại Quán Vạn Vị, chạm Diệp Nhi hoặc Lam Vũ khi quán chưa mở ca.
+  Nấu món trong bếp, cất vào túi rồi quay lại mời khách.
+• TCG → Menu game → Đọc thế bài. Auto Chess → Menu game → Tắt đếm
+  ngược để tự bấm Chiến đấu hoặc Gợi ý xếp đội để đổi đội hình nhanh.
+
+V4.5   •   TRO BẾP CÒN ẤM
+• Tháp Linh Hồn → Hành trình → Chọn Dấu bếp → Vào tháp.
+  Nếu tiếp tục lượt cũ, tầng đang chơi giữ bản đồ cũ.
+• Tầng 6 giao ấn, tầng 8 bảo toàn HP, tầng 10 gặp Nấm Vương.
+  Về làng nấu Canh nấm hành để mời khách. Tới tầng 11 để lưu mốc.
+• TCG → Menu game → Tập đấu thẻ. Auto Chess → Menu game → Gợi ý xếp đội.
+
+V4.4   •   NHỮNG LỐI VỀ QUÁN
+• Trong Hành trình, chọn Đèo đèn đỏ ở cổng dẫn vào tầng 3 và 7,
+  hoặc Ruộng trăng trước tầng 5 và 9. Các lối rẽ lặp mỗi 10 tầng.
+  Chạm bản đồ nhỏ để xem địa hình và ghim mốc.
+• Menu → Sổ bếp lưu các trang đã ghép từ hai mảnh trên cùng tầng.
+  Ba trang khác nhau tặng Cá nguyệt và Hạt sen một lần.
+• Trả bát cho Lilia hoặc hoàn thành Chương I của Rừng rồi vào
+  Hoạt động → Quán Vạn Vị. Chọn món đủ ba phần, bấm Tự tay dọn.
+  Kéo món đúng tới khách, hoặc lần lượt chạm món và bàn.
+  Mở ca ba bàn giữ cách dọn tự động.
+• Trong TCG, mở Menu game để chỉnh Nhịp bot. Xem lại bàn đấu
+  cho phép tua các thay đổi công khai trong phiên hiện tại.
+  Chi tiết trong NGA-RE-VA-QUAN.md.
+
+V4.3   •   CHIẾC BÁT MẤT TÊN
+• Mở Hoạt động → Vườn làng và chạm chân dung Lilia. Kéo hành lá
+  và nấm hương vào hai luống. Tưới, thu hoạch rồi nấu Canh nấm hành.
+  Nếu thích câu cá, thử Bến cá → Bến sông Lam. Cả năm loại đều
+  có công thức. Trong Bếp, chạm nguyên liệu thiếu để đi tìm.
+• Mở Túi đồ, chọn món rồi Gói lên Tháp. Một lượt Hành trình dùng
+  một hộp cơm. Vượt một tầng để nhận hai tinh hoa lần đầu và về
+  gặp Lilia. Đồ rèn và bậc Vị Linh được ghi lúc bắt đầu lượt mới.
+• Trong Tháp, chạm tên tầng để mở bản đồ. Chọn mốc và Ghim đường.
+  Cầu cao có hai mảnh ký ức. Mảnh đầu cho một phúc lành. Mảnh còn
+  lại cho trang bị và một đoạn chuyện. Vào Menu → Trang bị, so chỉ
+  số trước khi kéo đồ vào một trong tám ô.
+HOẠT ĐỘNG KHÁC
+• Hoạt động → Tiệc sắc màu. Chạm hai món cạnh nhau hoặc kéo để đổi ô.
+  Ghép ít nhất 3. Ghép 4 tạo ô quét, ghép từ 5 tạo ô xóa cả loại.
+  Dùng Gợi ý nếu bí. Ván tự lưu. Lần thắng đầu mỗi ngày cho 1 nấm
+  hương và 1 hành lá. Vào Hoạt động → Bếp làng để nấu Canh nấm hành.
+• TCG → Menu game → Bẫy để chuyển giữa tự động và tự chọn.
+  Khi chọn quân đánh, đọc sát thương gây ra / phản đòn trên mục tiêu.
+  Sửa bộ bài hiển thị cơ hội rút Vị Linh giá 1 mana hoặc cảnh báo
+  thiếu Vị Linh cần cho tuyệt kỹ. Bot Cực khó có cách chọn đòn mới.
+• Auto Chess chờ người chơi xếp ít nhất một quân ở cuối thời gian
+  chuẩn bị. Mở Chi tiết đội khi kết thúc vòng để xem sát thương và kỹ năng.
+• Ở Hoạt động, vào Sân lễ hội để chọn phòng thủ hoặc Pinball.
+  Các điều kiện mở thưởng vẫn theo tiến độ ở Làng.
+
+HÀNH TRÌNH CHÍNH
+• Chọn Tháp Linh Hồn. Mở Thư nhà để chọn đặt bát hoặc treo chuông.
+  Hồ sơ ghi nhớ lời hẹn. Vượt mỗi 10 tầng để mở thư tiếp theo cho đến
+  tầng 100. Bạn có thể đọc thư sau mà vẫn bắt đầu leo ngay.
+• Chọn Hành trình, chọn Vị Linh và bấm Vào tháp. Có thể để trống Seed.
+  Di chuyển bằng A/D hoặc mũi tên, Space nhảy, J đánh, K né và E
+  tương tác. Chọn Menu để tạm dừng. Linh Ấn mở bằng B, chỉ số bằng I.
+  Phím 1–4 dùng kỹ năng đã trang bị, R dùng tuyệt kỹ khi đã mở khóa.
+• Trên điện thoại, xoay ngang, giữ phím hướng bên trái và dùng tay
+  phải để nhảy, đánh hoặc né. Chọn Menu → Về sảnh Tháp để lưu tiến độ.
+• Hành trình mở mốc lưu sau boss. Hardcore giới hạn một mạng.
+  Tháp hằng ngày dùng cùng một seed trong ngày. Nhiệm vụ một lần
+  thưởng tại các tầng 1, 5, 10 và 20.
+
+THỬ NHANH
+• Chọn Âm thanh → RPG cầm tay. Nghe thử từng cảnh ở danh sách bên
+  dưới. Chọn Nhạc gốc để quay lại. Có thanh chỉnh nhạc nền, hiệu ứng
+  và tuỳ chọn giảm chuyển động. Trình duyệt cần một lần nhấn để phát.
+• Làng Ẩm Thực mở ngoại truyện. Nhấn Đi tới mục tiêu để gặp Lilia. Chạm biển
+  tên để đi tới nơi, chạm lần nữa khi đến gần để tương tác. Trên PC
+  có thể di chuyển bằng WASD, phím mũi tên và dùng F để tương tác.
+• Võ đường → Vào trận. Tiến về bên phải, đợi quái vào tầm rồi nhấn
+  R. Chọn phím 2 để đổi sang Phở Lam Vũ và dùng R lần nữa. Tự đánh
+  chỉ giúp đánh thường lúc đứng yên. Hãy đổi sang tướng đánh xa
+  hoặc tự áp sát nếu quái đang ngoài tầm.
+• J/K đánh thường và đánh mạnh. Q/E dùng kỹ năng. Space né, L đỡ.
+  Nhấn giữ và kéo nút kỹ năng để ngắm. Dấu ! báo đòn có thể đỡ.
+  Vòng đỏ báo đòn cần né. Điều khiển cảm ứng có ngay trên màn hình.
+• Auto Chess → Vào Auto Chess. Mua quân, chọn ở băng ghế, chạm ô
+  xanh hoặc kéo thả. Có thể xem các hiệp lực trong menu. Chọn Chiến đấu
+  hoặc đợi đồng hồ chạy hết. Hai bên đánh ngay trên bàn xếp quân.
+  Nhấn 2×, tạm dừng hoặc bỏ qua tùy ý. Xem lại dùng cùng kết quả.
+  Vòng rơi linh kiện cần chọn một món trước khi sang vòng tiếp.
+• TCG → Vào TCG → Giữ bài và vào trận. Nhấn thẻ và chọn mục tiêu hợp lệ.
+• Mở Nhiệm vụ ở sảnh để nhận thưởng một lần. Còn có
+  Triệu hồi, Vị Linh, các hoạt động trong làng và những chương tiếp.
+
+LƯU TIẾN ĐỘ
+Dữ liệu gắn với trình duyệt, tên máy và cổng. Luôn dùng cùng địa chỉ,
+tránh chế độ ẩn danh và tránh xóa dữ liệu trang. Nếu máy có hồ sơ
+trước đó, hãy tải bản sao trong Âm thanh → Dữ liệu trên thiết bị.
+TCG, Auto Chess và Triệu hồi sử dụng hồ sơ khách riêng, chia sẻ một số
+mốc thưởng với V4. Bản này không đồng bộ đám mây hoặc hỗ trợ PvP trực
+tuyến. Phần chơi trên máy không cần mạng sau khi tải và giải nén đủ gói.
+
+PHẠM VI THỬ NGHIỆM
+Giao diện đã thử trong Chromium trên máy tính và mô phỏng cảm ứng.
+Chưa nghiệm thu trên iPhone hoặc Android thật. Mức thưởng, trợ đánh,
+năng lượng luyện tập và hình ảnh còn chờ duyệt trước khi phát hành.
+Xem thư mục credits để biết nguồn tài nguyên.

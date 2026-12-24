@@ -318,3 +318,9 @@ Preview from f737acc. M3-02/04 adds a village cellar, two interchangeable side r
 M2-01 uses five six-pose signature atlases and one new panorama. Original PNG sources, individual frames, atlas manifests, identity data and QA checksums in the separate V4.11 sprite bundle. Runtime WebP sheets and the exporter are in client-v4. Thirty new frames passed technical checks. Identity and production rights remain pending human review. Existing walk, basic attacks and reduced motion clips remain available. Balance is PROPOSED.
 
 M10-01 local evidence includes typecheck, 155 unit tests, combined preview build, plan and package validation, strict eight-frame legacy source check, and Chromium desktop and mobile emulation. Vault tests cover both paths, return doors, partial clear, reload, sockets, dodge timings and release pose selection. The gear test exposed a level-up shield calculation that now uses updated max HP. Remaining work includes physical iPhone testing, art signoff, mixed JSON attributes and large JS chunk warnings.
+
+### 2026-12-24 · V4.20 · Tiên phong and Võ viện Vạn Vị
+
+[Release and instructions](../../releases/v4.20/README.md) based on V4.11 at 08a973f8. This is a compiled preview update with an opt-in client-v4 build:v420 / play:v420 path. The 13 changed files include the intervening Hội Đèn Sen updates. No production configuration, backend or payment changes. Balance remains PROPOSED. No new source sprites or roadmap sign-offs.
+
+Verified against the unpacked V4.11 Play baseline. The standalone upgrade reproduced all 1,561 files in V4.20. The preview overlay also reproduced its game directory and verified 1,313 offline entries. Plan validation passed. The local GitHub connector checkout was partial, so the complete legacy package validator and a clean dependency build still need a full checkout. Next, port the release changes into maintained source modules before changing the pinned V4.11 bundles.

@@ -1,0 +1,4 @@
+# Keep release payload hashes stable on Windows as well as Unix.
+game/** -text
+*.md -text
+*.txt -text

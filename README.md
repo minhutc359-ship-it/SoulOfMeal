@@ -23,6 +23,8 @@ Mở [http://localhost:4173/client/](http://localhost:4173/client/).
 
 ## Remake V4
 
+**[Bản chơi V4.20](releases/v4.20/README.md)** bổ sung Tiên phong, Hội Đèn Sen và bốn chương Võ viện Vạn Vị. Sau khi cài phụ thuộc cho cả hai client, chạy `npm run play:v420` trong `client-v4`.
+
 Client V4 gồm Phiêu lưu Chương I, Võ đường, phòng thủ cổng làng, Pinball và sinh hoạt làng. FX Studio chạy trong máy chủ phát triển ở cổng 4174. Xem [lệnh chạy V4](Soul_of_Meal_COMPLETE_SPEC_v3/Soul_of_Meal_COMPLETE_SPEC_v3/client-v4/README.md) và [tiến độ theo đặc tả](docs/v4/10_HANDOFF.md).
 
 ## Production trên Vercel
