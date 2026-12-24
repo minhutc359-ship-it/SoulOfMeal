@@ -18,6 +18,8 @@
     "fx:contact-sheets": "node tools/fx-contact-sheets.mjs",
     "build:preview": "node build/preview.mjs",
     "build:v420": "npm run build:preview && node ../../../releases/v4.20/prepare.mjs --preview",
+    "build:v421": "npm run build:v420 && node ../../../releases/v4.21/apply.mjs && node ../../../releases/v4.21/verify.mjs",
+    "play:v421": "npm run build:v421 && npm run preview",
     "play:v420": "npm run build:v420 && npm run preview",
     "play": "npm run build:preview && npm run preview"
   },
